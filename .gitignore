@@ -1,0 +1,24 @@
+# Java and Spring Boot build output
+target/
+build/
+.gradle/
+out/
+*.class
+*.log
+
+# Frontend dependencies and generated output
+node_modules/
+dist/
+coverage/
+
+# Editor and operating system metadata
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Local environment settings
+.env
+.env.*
+!.env.example
