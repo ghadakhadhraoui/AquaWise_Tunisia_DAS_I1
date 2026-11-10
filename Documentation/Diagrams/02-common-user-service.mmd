@@ -1,0 +1,18 @@
+classDiagram
+class UserProfile {
+ UUID userId
+ String keycloakSubject
+ String displayName
+}
+class Membership {
+ UUID membershipId
+ UUID farmId
+ String role
+}
+class WorkerAssignment {
+ UUID assignmentId
+ UUID taskId
+ Instant assignedAt
+}
+UserProfile "1" -- "0..*" Membership
+Membership "1" -- "0..*" WorkerAssignment

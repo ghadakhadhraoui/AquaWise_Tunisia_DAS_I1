@@ -1,0 +1,37 @@
+flowchart TB
+  UI["Angular • placeholder built"]
+  subgraph DC["Docker Compose • planned runtime"]
+    GW["Spring Cloud Gateway"]
+    KC["Keycloak"]
+    EU["Eureka Discovery"]
+    CFG["Spring Cloud Config"]
+    MQ["RabbitMQ"]
+    C["Common • team"]
+    F["MS1 • farms"]
+    S["MS2 • crop and soil"]
+    W["MS3 • weather"]
+    I["MS4 • irrigation"]
+    A["MS5 • analytics"]
+    C --> CDB[("MySQL users")]
+    F --> FDB[("MySQL farms")]
+    S --> SDB[("MySQL cropsoil")]
+    W --> WDB[("MySQL weather")]
+    I --> IDB[("MySQL irrigation")]
+    A --> ADB[("MongoDB analytics")]
+  end
+  UI -->|OIDC| KC
+  UI -->|REST + JWT| GW
+  GW -->|Public REST routes to all six| I
+  I -->|Feign REST| C & F & S & W
+  W -->|REST| WX["Weather provider"]
+  F -. FarmRegistered .-> MQ
+  MQ -. owner provisioning .-> C
+  I -. completion event .-> MQ
+  MQ -. usage event .-> A
+  GW --- EU
+  GW --- CFG
+  EU -.- I
+  CFG -.- I
+  LEG["Green = initialized locally. Links and infrastructure are planned. Gateway, discovery and config serve all six services."]
+  classDef built fill:#cbeee2,stroke:#08776a,color:#123037
+  class UI,C,F,S,W,I,A built

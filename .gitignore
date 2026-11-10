@@ -10,6 +10,8 @@ out/
 node_modules/
 dist/
 coverage/
+.angular/
+*.tsbuildinfo
 
 # Editor and operating system metadata
 .idea/

@@ -1,0 +1,15 @@
+flowchart LR
+  M["Farmer or manager"] --> F["Register farm and field"]
+  F --> C["Record crop season and soil"]
+  A["Assigned advisor"] --> C
+  C --> I["Request estimate"]
+  W["Forecast and resource constraints"] --> I
+  I --> Q{"Inputs fresh and feasible?"}
+  Q -->|No| H["Review data and limits"]
+  H --> I
+  Q -->|Yes| S["Approve schedule"]
+  S --> T["Assign task"]
+  X["Assigned worker"] --> E["Complete task with measured volume"]
+  T --> E
+  E --> R["Review processed usage and variance"]
+  R --> M

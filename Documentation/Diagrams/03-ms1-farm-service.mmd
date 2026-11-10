@@ -1,0 +1,23 @@
+classDiagram
+class Farm {
+ UUID farmId
+ String name
+ String governorate
+}
+class Field {
+ UUID fieldId
+ decimal areaHa
+ decimal latitude
+ decimal longitude
+}
+class WaterSource {
+ UUID waterSourceId
+ decimal availableM3
+}
+class Equipment {
+ UUID equipmentId
+ decimal maxFlowM3PerHour
+}
+Farm "1" -- "0..*" Field
+Farm "1" -- "0..*" WaterSource
+Farm "1" -- "0..*" Equipment

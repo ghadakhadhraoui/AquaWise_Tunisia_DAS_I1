@@ -1,0 +1,27 @@
+:host {
+  display: grid;
+  align-items: center;
+  min-height: 100svh;
+}
+main {
+  width: min(46rem, calc(100% - 3rem));
+  margin: 0 auto;
+}
+h1 {
+  margin: 0.2em 0;
+  color: #12353d;
+  font-size: clamp(2.8rem, 8vw, 5.75rem);
+  letter-spacing: -0.045em;
+  line-height: 1;
+}
+p {
+  max-width: 36rem;
+  color: #294d51;
+  font-size: 1.2rem;
+  line-height: 1.6;
+}
+.context {
+  color: #096858;
+  font-size: 0.9rem;
+  font-weight: 700;
+}

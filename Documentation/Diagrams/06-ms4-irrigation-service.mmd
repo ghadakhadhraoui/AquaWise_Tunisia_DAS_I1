@@ -1,0 +1,24 @@
+classDiagram
+class Estimate {
+ UUID estimateId
+ UUID fieldId
+ decimal estimatedM3
+ Instant expiresAt
+}
+class Schedule {
+ UUID scheduleId
+ Instant startsAt
+ decimal plannedM3
+}
+class IrrigationTask {
+ UUID taskId
+ String status
+ decimal actualM3
+}
+class ConstraintCheck {
+ String code
+ boolean passed
+}
+Estimate "1" -- "0..*" ConstraintCheck
+Estimate "1" -- "0..1" Schedule
+Schedule "1" -- "1" IrrigationTask

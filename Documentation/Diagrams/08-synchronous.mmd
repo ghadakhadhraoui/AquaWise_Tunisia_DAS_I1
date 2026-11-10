@@ -1,0 +1,31 @@
+sequenceDiagram
+  actor Farmer
+  participant G as Gateway
+  participant I as MS4 Irrigation
+  participant F as MS1 Farms
+  participant C as Common
+  participant S as MS2 Crop and soil
+  participant W as MS3 Weather
+  Farmer->>G: POST /api/v1/fields/{fieldId}/irrigation-estimates
+  G->>I: Forward validated JWT
+  I->>F: GET /internal/v1/fields/{fieldId}/irrigation-context
+  F-->>I: Farm scope, location and limits
+  I->>C: GET /internal/v1/farms/{farmId}/access
+  C-->>I: Current access decision
+  alt Denied or scope unavailable
+    I-->>G: 403 or 503
+  else Authorized
+    par Crop and soil
+      I->>S: GET /internal/v1/fields/{fieldId}/crop-soil
+      S-->>I: Date-specific crop and soil inputs
+    and Weather
+      I->>W: GET /internal/v1/weather/forecast
+      W-->>I: Issued time, rainfall and reference ET
+    end
+    alt Stale or unavailable dependency
+      I-->>G: 503
+    else Required data missing or complete
+      I-->>G: 422 or 201 with estimate
+    end
+  end
+  G-->>Farmer: HTTP result

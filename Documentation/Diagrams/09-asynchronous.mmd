@@ -1,0 +1,21 @@
+sequenceDiagram
+  actor Worker
+  participant I as MS4 Irrigation via Gateway
+  participant D as MS4 MySQL
+  participant R as RabbitMQ
+  participant A as MS5 Analytics
+  participant M as MS5 MongoDB
+  Worker->>I: PATCH /api/v1/irrigation-tasks/{taskId}
+  Note over I: Authorize assigned worker and validate actualM3
+  I->>D: Save completion and outbox in one transaction
+  D-->>I: Commit
+  I-->>Worker: 200 COMPLETED
+  loop Until publisher confirm
+    I->>R: WaterConsumptionRecorded.v1
+    R-->>I: Confirm
+  end
+  R->>A: Deliver durable message
+  A->>M: Insert once by eventId and taskId
+  M-->>A: Stored or already processed
+  A-->>R: Acknowledge
+  Note over R,A: Retry transient errors and dead-letter exhausted messages
