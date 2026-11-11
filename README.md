@@ -14,18 +14,18 @@ AquaWise Tunisia is an academic Spring Boot microservices project organized by a
 | `Documentation/Technical-Document/` | Technical report and design decisions |
 | `Infrastructure/` | Future environment and deployment configuration |
 
-## Planned backend services
+## Final microservice architecture
 
-| Directory under `Backend/` | Planned responsibility |
-| --- | --- |
-| `common-user-service/` | User profiles, farm memberships and worker assignments |
-| `ms1-farm-service/` | Farms and plots |
-| `ms2-crop-soil-service/` | Crop and soil information |
-| `ms3-weather-service/` | Weather information |
-| `ms4-irrigation-service/` | Irrigation estimates, schedules and task completion |
-| `ms5-analytics-service/` | Consumption records, analytics and cost reporting |
+| Service | Directory under `Backend/` | Local port |
+| --- | --- | --- |
+| MS1 – User & Access Management (NEW) | `user-access-service/` | 8081 |
+| MS2 – Farm & Field Management | `farm-field-service/` | 8082 |
+| MS3 – Crop & Soil Management | `crop-soil-service/` | 8083 |
+| MS4 – Weather & Climate Intelligence | `weather-climate-service/` | 8084 |
+| MS5 – Smart Irrigation Planning | `smart-irrigation-service/` | 8085 |
+| MS6 – Water Consumption & Analytics | `water-consumption-analytics-service/` | 8086 |
 
-The service boundaries are working assumptions for the team to review during Validation 1.
+These are the team's final six service names. Detailed interfaces remain subject to the Session 4 design review.
 
 ## Verify the scaffold
 
@@ -40,7 +40,9 @@ Check for the six backend service directories, four documentation subdirectories
 
 ## Validation 1 package
 
-AquaWise Tunisia helps farmers and farm teams plan irrigation and compare measured water use with approved schedules. The proposed architecture uses Angular, Spring Cloud Gateway, Eureka, Spring Cloud Config, Keycloak, OpenFeign, RabbitMQ, Docker Compose and Swagger/OpenAPI. Common and MS1–MS4 plan private MySQL databases. MS5 plans MongoDB. See the [technical design](Documentation/Technical-Document/Validation-1.md), [diagrams](Documentation/Diagrams/README.md), [API contracts](Documentation/API-Contracts/README.md) and [team plan](Documentation/TEAM-PLAN.md).
+AquaWise Tunisia helps farmers and farm teams plan irrigation and compare measured water use with approved schedules. The proposed architecture uses Angular, Spring Cloud Gateway, Eureka, Spring Cloud Config, Keycloak, OpenFeign, RabbitMQ, Docker Compose and Swagger/OpenAPI. MS1–MS5 plan private MySQL databases. MS6 plans MongoDB. See the [technical design](Documentation/Technical-Document/Validation-1.md), [diagrams](Documentation/Diagrams/README.md), [API contracts](Documentation/API-Contracts/README.md) and [team plan](Documentation/TEAM-PLAN.md).
+
+Start with the [simple-English defense guide](Documentation/SESSION4_DEFENSE_GUIDE.md), the [data model](Documentation/DATA-MODEL.md), and the [final design review](Documentation/SESSION4_DESIGN_REVIEW.md).
 
 The [defense deck](Documentation/Presentation/AquaWise-Tunisia-Validation-1.pptx) includes timed speaker notes. The [PDF report](Documentation/Technical-Document/Validation-1.pdf) is available for sharing. See [VALIDATION1_STATUS.md](VALIDATION1_STATUS.md) for the test and evaluation audit.
 
@@ -50,17 +52,17 @@ Use JDK 21 and Maven 3.9+. Each service is an independent Maven project and need
 
 | Service | Local port |
 | --- | --- |
-| `common-user-service` | 8081 |
-| `ms1-farm-service` | 8082 |
-| `ms2-crop-soil-service` | 8083 |
-| `ms3-weather-service` | 8084 |
-| `ms4-irrigation-service` | 8085 |
-| `ms5-analytics-service` | 8086 |
+| `user-access-service` | 8081 |
+| `farm-field-service` | 8082 |
+| `crop-soil-service` | 8083 |
+| `weather-climate-service` | 8084 |
+| `smart-irrigation-service` | 8085 |
+| `water-consumption-analytics-service` | 8086 |
 
 From the repository root, repeat with each directory name. Run each long-lived service in a separate terminal.
 
 ```powershell
-cd Backend/common-user-service
+cd Backend/user-access-service
 mvn clean verify
 mvn spring-boot:run
 ```

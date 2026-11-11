@@ -1,0 +1,75 @@
+---
+title: "MS2 – Farm & Field Management"
+---
+classDiagram
+direction TB
+class Farm {
+  -UUID farmId
+  -String name
+  -String description
+  -String governorate
+  -String delegation
+  -BigDecimal latitude
+  -BigDecimal longitude
+  -BigDecimal totalAreaHa
+  -OperationalStatus operationalStatus
+  -Instant createdAt
+  -Instant updatedAt
+  +cultivatedAreaHa() BigDecimal
+}
+class Field {
+  -UUID fieldId
+  -UUID farmId
+  -String name
+  -BigDecimal fieldAreaHa
+  -BigDecimal latitude
+  -BigDecimal longitude
+  -OperationalStatus operationalStatus
+  -Instant createdAt
+  -Instant updatedAt
+  +updateArea(BigDecimal fieldAreaHa) void
+}
+class WaterSource {
+  -UUID waterSourceId
+  -UUID farmId
+  -String name
+  -WaterSourceType waterSourceType
+  -BigDecimal capacityM3
+  -BigDecimal availableVolumeM3
+  -Instant availabilityMeasuredAt
+  -OperationalStatus operationalStatus
+  -Instant createdAt
+  -Instant updatedAt
+  +updateAvailability(BigDecimal volumeM3, Instant measuredAt) void
+}
+class Pump {
+  -UUID pumpId
+  -UUID farmId
+  -UUID waterSourceId
+  -String name
+  -BigDecimal flowRateM3H
+  -BigDecimal pumpPowerKw
+  -OperationalStatus operationalStatus
+  -Instant createdAt
+  -Instant updatedAt
+  +isOperational() Boolean
+}
+class IrrigationSystem {
+  -UUID irrigationSystemId
+  -UUID fieldId
+  -UUID waterSourceId
+  -UUID pumpId
+  -IrrigationMethod irrigationMethod
+  -BigDecimal flowRateM3H
+  -BigDecimal irrigationEfficiencyPercent
+  -OperationalStatus operationalStatus
+  -Instant createdAt
+  -Instant updatedAt
+  +isOperational() Boolean
+}
+Farm "1" --> "0..*" Field
+Farm "1" --> "0..*" WaterSource
+WaterSource "1" --> "0..*" Pump
+Field "1" --> "0..*" IrrigationSystem
+WaterSource "1" --> "0..*" IrrigationSystem
+Pump "0..1" --> "0..*" IrrigationSystem

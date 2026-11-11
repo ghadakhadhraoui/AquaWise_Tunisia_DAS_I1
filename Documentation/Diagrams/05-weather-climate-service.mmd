@@ -1,0 +1,67 @@
+---
+title: "MS4 – Weather & Climate Intelligence"
+---
+classDiagram
+direction TB
+class WeatherProvider {
+  -UUID providerId
+  -String name
+  -String baseUrl
+  -Boolean enabled
+  -Integer freshnessMinutes
+  -Instant updatedAt
+}
+class WeatherLocation {
+  -UUID locationId
+  -BigDecimal latitude
+  -BigDecimal longitude
+  -String timeZone
+  -Instant createdAt
+}
+class WeatherObservation {
+  -UUID observationId
+  -UUID locationId
+  -UUID providerId
+  -Instant observationTime
+  -Instant receivedAt
+  -BigDecimal temperatureC
+  -BigDecimal humidityPercent
+  -BigDecimal precipitationMm
+  -BigDecimal windSpeedMs
+  -BigDecimal solarRadiationMjM2Day
+  -BigDecimal referenceEvapotranspirationMm
+  -DataQualityStatus dataQualityStatus
+}
+class WeatherForecast {
+  -UUID forecastId
+  -UUID locationId
+  -UUID providerId
+  -Instant forecastIssuedAt
+  -Instant forecastTime
+  -Instant validUntil
+  -BigDecimal temperatureC
+  -BigDecimal humidityPercent
+  -BigDecimal precipitationMm
+  -BigDecimal windSpeedMs
+  -BigDecimal solarRadiationMjM2Day
+  -BigDecimal referenceEvapotranspirationMm
+  -DataQualityStatus dataQualityStatus
+  +isFresh(Instant now, Integer maxAgeMinutes) Boolean
+}
+class ClimateAlert {
+  -UUID alertId
+  -UUID providerId
+  -UUID locationId
+  -AlertType alertType
+  -Severity severity
+  -String message
+  -Instant issuedAt
+  -Instant validUntil
+  +isActive(Instant now) Boolean
+}
+WeatherProvider "1" --> "0..*" WeatherObservation
+WeatherLocation "1" --> "0..*" WeatherObservation
+WeatherProvider "1" --> "0..*" WeatherForecast
+WeatherLocation "1" --> "0..*" WeatherForecast
+WeatherProvider "1" --> "0..*" ClimateAlert
+WeatherLocation "1" --> "0..*" ClimateAlert

@@ -1,0 +1,58 @@
+---
+title: "MS1 – User & Access Management (NEW)"
+---
+classDiagram
+direction TB
+class UserProfile {
+  -UUID userId
+  -String keycloakUserId
+  -String firstName
+  -String lastName
+  -String email
+  -String phoneNumber
+  -Language preferredLanguage
+  -String timeZone
+  -AccountStatus accountStatus
+  -Instant createdAt
+  -Instant updatedAt
+  -Instant lastLoginAt
+  +changePreferences(Language language, String timeZone) void
+  +isActive() Boolean
+}
+class FarmMembership {
+  -UUID membershipId
+  -UUID userId
+  -UUID farmId
+  -AccessRole role
+  -MembershipStatus status
+  -Instant joinedAt
+  -Instant revokedAt
+  +revoke(Instant revokedAt) void
+}
+class FarmInvitation {
+  -UUID invitationId
+  -UUID farmId
+  -UUID invitedByUserId
+  -UUID acceptedByUserId
+  -String invitedEmail
+  -AccessRole offeredRole
+  -InvitationStatus invitationStatus
+  -String tokenHash
+  -Instant createdAt
+  -Instant expiresAt
+  -Instant acceptedAt
+  +accept(UUID acceptingUserId, Instant now) void
+  +isExpired(Instant now) Boolean
+}
+class WorkerAssignment {
+  -UUID assignmentId
+  -UUID membershipId
+  -UUID taskId
+  -Instant assignedAt
+  -Instant revokedAt
+  +revoke(Instant revokedAt) void
+}
+UserProfile "1" --> "0..*" FarmMembership
+UserProfile "1" --> "0..*" FarmInvitation
+FarmMembership "1" --> "0..*" WorkerAssignment
+UserProfile "0..1" --> "0..*" FarmInvitation

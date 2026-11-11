@@ -1,0 +1,16 @@
+---
+title: "Presentation overview — planned integration"
+config:
+  themeVariables:
+    fontSize: "22px"
+---
+flowchart TB
+  UI["Angular"]
+  UI -->|OIDC / PKCE| KC["Keycloak"]
+  UI -->|REST / JWT| GW["API Gateway"]
+  GW --> APPS["MS1 · MS2 · MS3<br/>MS4 · MS5 · MS6<br/>Six Spring Boot services"]
+  PLATFORM["Eureka + Config Server"] -.- APPS
+  APPS --> DB[("Private stores<br/>MS1–MS5 MySQL<br/>MS6 MongoDB")]
+  APPS -.->|MS2/MS5 publish<br/>MS1/MS6 consume| MQ["RabbitMQ"]
+  classDef built fill:#cbeee2,stroke:#08776a,color:#123037
+  class UI,APPS built

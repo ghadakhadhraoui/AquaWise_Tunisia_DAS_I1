@@ -1,5 +1,7 @@
 # Validation 1 status
 
+The latest documentation-only model audit is [SESSION4_DESIGN_REVIEW.md](Documentation/SESSION4_DESIGN_REVIEW.md). It supersedes the earlier brief model names and planned wire-field descriptions below.
+
 AquaWise Tunisia · ESPRIT · Session 4
 
 ## DONE AND VERIFIED
@@ -12,12 +14,12 @@ Used workspace-local JDK 21.0.8 and Maven 3.9.11. The system Java was 17 and the
 
 | Service | Port | Compile and package | Startup HTTP test | Packaged JAR health |
 | --- | ---: | --- | --- | --- |
-| Common User | 8081 | PASS | 1 passed | UP |
-| MS1 Farm | 8082 | PASS | 1 passed | UP |
-| MS2 Crop & Soil | 8083 | PASS | 1 passed | UP |
-| MS3 Weather | 8084 | PASS | 1 passed | UP |
-| MS4 Irrigation | 8085 | PASS | 1 passed | UP |
-| MS5 Analytics | 8086 | PASS | 1 passed | UP |
+| MS1 User & Access | 8081 | PASS | 1 passed | UP |
+| MS2 Farm | 8082 | PASS | 1 passed | UP |
+| MS3 Crop & Soil | 8083 | PASS | 1 passed | UP |
+| MS4 Weather | 8084 | PASS | 1 passed | UP |
+| MS5 Irrigation | 8085 | PASS | 1 passed | UP |
+| MS6 Analytics | 8086 | PASS | 1 passed | UP |
 
 No failures, errors or skipped backend tests. All six health checks returned `UP` with external infrastructure stopped or absent. The startup tests use random ports and perform a real HTTP request. Packaged JARs were stopped after verification.
 
@@ -50,19 +52,19 @@ No failures, errors or skipped backend tests. All six health checks returned `UP
 - The target runtime includes Gateway, Eureka, Config, Keycloak, MySQL, MongoDB, OpenFeign, RabbitMQ, Docker Compose and Swagger/OpenAPI. These integrations are planned. Docker Compose CLI was installed but the Docker Desktop Linux engine was unavailable.
 - The Nabeul scenario is illustrative. Confirm the forecast provider, freshness thresholds, agronomic method, tariff source and resource rules before relying on estimates or cost reports.
 - Speaker notes target ten minutes. The six-person rehearsal and assessment remain to be performed.
-- The architecture overview draws the representative Gateway-to-MS4 route and representative service calls. Use the interaction inventory for the full routing matrix and the SVG for readable architecture detail during questions.
+- The architecture overview draws the representative Gateway-to-MS5 route and representative service calls. Use the interaction inventory for the full routing matrix and the SVG for readable architecture detail during questions.
 
 ## BLOCKED / REQUIRES USER ACTION
 
 1. Create a private GitHub Project in the repository owner's account, or authorize a credential with Projects write permissions. The Projects GraphQL preflight returned `INSUFFICIENT_SCOPES` for `read:project` using the available credential. Add issues #1–#6 and configure To Do, In Progress, In Review and Done.
-2. Confirm the six students' names and handles, assign issues and designate the Common presenter. Slot 1 is proposed for Common. Invite teammates through repository access settings if needed.
+2. Confirm the six students' names and handles, assign issues and designate the User & Access presenter. Slot 1 is proposed for User & Access. Invite teammates through repository access settings if needed.
 3. Each student should use their own Git identity for genuine work and pull requests, then rehearse their service and the corresponding technical question in the team plan.
 4. The official evaluation grid and deliverables PDFs were unavailable in the inspected Documents and attachment directories. Compare this package with those PDFs when available and review the architecture with the professor before implementing business logic.
 5. Submit the approved files to Blackboard through the team’s university account.
 
 ## Git and file inventory
 
-The package and audit are prepared for the approved Session 4 commit on `project_presentation`, based on scaffold commit `7a6897c`. The user approved committing and pushing this branch. The inventory below records the package changes relative to the scaffold.
+The initial Session 4 package was committed on `project_presentation`, based on scaffold commit `7a6897c`. The initial package is at commit 2fdb299. The final service-name updates and simplified home page are local changes awaiting review. The inventory below records the initial package paths with updated service names.
 
 The following paths are relative to the repository root. A is added and M is modified.
 
@@ -70,59 +72,59 @@ The following paths are relative to the repository root. A is added and M is mod
 M	.gitignore
 M	AGENTS.md
 M	README.md
-A Backend/common-user-service/README.md
-A Backend/common-user-service/pom.xml
-A Backend/common-user-service/src/main/java/tn/aquawise/team/TeamApplication.java
-A Backend/common-user-service/src/main/resources/application.properties
-A Backend/common-user-service/src/test/java/tn/aquawise/team/TeamApplicationTest.java
-A Backend/ms1-farm-service/README.md
-A Backend/ms1-farm-service/pom.xml
-A Backend/ms1-farm-service/src/main/java/tn/aquawise/farm/FarmApplication.java
-A Backend/ms1-farm-service/src/main/resources/application.properties
-A Backend/ms1-farm-service/src/test/java/tn/aquawise/farm/FarmApplicationTest.java
-A Backend/ms2-crop-soil-service/README.md
-A Backend/ms2-crop-soil-service/pom.xml
-A Backend/ms2-crop-soil-service/src/main/java/tn/aquawise/cropsoil/CropSoilApplication.java
-A Backend/ms2-crop-soil-service/src/main/resources/application.properties
-A Backend/ms2-crop-soil-service/src/test/java/tn/aquawise/cropsoil/CropSoilApplicationTest.java
-A Backend/ms3-weather-service/README.md
-A Backend/ms3-weather-service/pom.xml
-A Backend/ms3-weather-service/src/main/java/tn/aquawise/weather/WeatherApplication.java
-A Backend/ms3-weather-service/src/main/resources/application.properties
-A Backend/ms3-weather-service/src/test/java/tn/aquawise/weather/WeatherApplicationTest.java
-A Backend/ms4-irrigation-service/README.md
-A Backend/ms4-irrigation-service/pom.xml
-A Backend/ms4-irrigation-service/src/main/java/tn/aquawise/irrigation/IrrigationApplication.java
-A Backend/ms4-irrigation-service/src/main/resources/application.properties
-A Backend/ms4-irrigation-service/src/test/java/tn/aquawise/irrigation/IrrigationApplicationTest.java
-A Backend/ms5-analytics-service/README.md
-A Backend/ms5-analytics-service/pom.xml
-A Backend/ms5-analytics-service/src/main/java/tn/aquawise/analytics/AnalyticsApplication.java
-A Backend/ms5-analytics-service/src/main/resources/application.properties
-A Backend/ms5-analytics-service/src/test/java/tn/aquawise/analytics/AnalyticsApplicationTest.java
+A Backend/user-access-service/README.md
+A Backend/user-access-service/pom.xml
+A Backend/user-access-service/src/main/java/tn/aquawise/useraccess/UserAccessApplication.java
+A Backend/user-access-service/src/main/resources/application.properties
+A Backend/user-access-service/src/test/java/tn/aquawise/useraccess/UserAccessApplicationTest.java
+A Backend/farm-field-service/README.md
+A Backend/farm-field-service/pom.xml
+A Backend/farm-field-service/src/main/java/tn/aquawise/farm/FarmApplication.java
+A Backend/farm-field-service/src/main/resources/application.properties
+A Backend/farm-field-service/src/test/java/tn/aquawise/farm/FarmApplicationTest.java
+A Backend/crop-soil-service/README.md
+A Backend/crop-soil-service/pom.xml
+A Backend/crop-soil-service/src/main/java/tn/aquawise/cropsoil/CropSoilApplication.java
+A Backend/crop-soil-service/src/main/resources/application.properties
+A Backend/crop-soil-service/src/test/java/tn/aquawise/cropsoil/CropSoilApplicationTest.java
+A Backend/weather-climate-service/README.md
+A Backend/weather-climate-service/pom.xml
+A Backend/weather-climate-service/src/main/java/tn/aquawise/weather/WeatherApplication.java
+A Backend/weather-climate-service/src/main/resources/application.properties
+A Backend/weather-climate-service/src/test/java/tn/aquawise/weather/WeatherApplicationTest.java
+A Backend/smart-irrigation-service/README.md
+A Backend/smart-irrigation-service/pom.xml
+A Backend/smart-irrigation-service/src/main/java/tn/aquawise/irrigation/IrrigationApplication.java
+A Backend/smart-irrigation-service/src/main/resources/application.properties
+A Backend/smart-irrigation-service/src/test/java/tn/aquawise/irrigation/IrrigationApplicationTest.java
+A Backend/water-consumption-analytics-service/README.md
+A Backend/water-consumption-analytics-service/pom.xml
+A Backend/water-consumption-analytics-service/src/main/java/tn/aquawise/analytics/AnalyticsApplication.java
+A Backend/water-consumption-analytics-service/src/main/resources/application.properties
+A Backend/water-consumption-analytics-service/src/test/java/tn/aquawise/analytics/AnalyticsApplicationTest.java
 A CONTRIBUTING.md
 A Documentation/API-Contracts/README.md
-A Documentation/API-Contracts/common-user-service.md
+A Documentation/API-Contracts/user-access-service.md
 A Documentation/API-Contracts/events.md
-A Documentation/API-Contracts/ms1-farm-service.md
-A Documentation/API-Contracts/ms2-crop-soil-service.md
-A Documentation/API-Contracts/ms3-weather-service.md
-A Documentation/API-Contracts/ms4-irrigation-service.md
-A Documentation/API-Contracts/ms5-analytics-service.md
+A Documentation/API-Contracts/farm-field-service.md
+A Documentation/API-Contracts/crop-soil-service.md
+A Documentation/API-Contracts/weather-climate-service.md
+A Documentation/API-Contracts/smart-irrigation-service.md
+A Documentation/API-Contracts/water-consumption-analytics-service.md
 A Documentation/Diagrams/01-architecture.mmd
 A Documentation/Diagrams/01-architecture.svg
-A Documentation/Diagrams/02-common-user-service.mmd
-A Documentation/Diagrams/02-common-user-service.svg
-A Documentation/Diagrams/03-ms1-farm-service.mmd
-A Documentation/Diagrams/03-ms1-farm-service.svg
-A Documentation/Diagrams/04-ms2-crop-soil-service.mmd
-A Documentation/Diagrams/04-ms2-crop-soil-service.svg
-A Documentation/Diagrams/05-ms3-weather-service.mmd
-A Documentation/Diagrams/05-ms3-weather-service.svg
-A Documentation/Diagrams/06-ms4-irrigation-service.mmd
-A Documentation/Diagrams/06-ms4-irrigation-service.svg
-A Documentation/Diagrams/07-ms5-analytics-service.mmd
-A Documentation/Diagrams/07-ms5-analytics-service.svg
+A Documentation/Diagrams/02-user-access-service.mmd
+A Documentation/Diagrams/02-user-access-service.svg
+A Documentation/Diagrams/03-farm-field-service.mmd
+A Documentation/Diagrams/03-farm-field-service.svg
+A Documentation/Diagrams/04-crop-soil-service.mmd
+A Documentation/Diagrams/04-crop-soil-service.svg
+A Documentation/Diagrams/05-weather-climate-service.mmd
+A Documentation/Diagrams/05-weather-climate-service.svg
+A Documentation/Diagrams/06-smart-irrigation-service.mmd
+A Documentation/Diagrams/06-smart-irrigation-service.svg
+A Documentation/Diagrams/07-water-consumption-analytics-service.mmd
+A Documentation/Diagrams/07-water-consumption-analytics-service.svg
 A Documentation/Diagrams/08-synchronous.mmd
 A Documentation/Diagrams/08-synchronous.svg
 A Documentation/Diagrams/09-asynchronous.mmd
@@ -154,3 +156,11 @@ A Frontend/tsconfig.spec.json
 A Infrastructure/README.md
 A VALIDATION1_STATUS.md
 ```
+
+## Final architecture rename verification
+
+The six service directories now use descriptive names without MS prefixes. MS1 is User & Access Management and MS2–MS6 follow the final team architecture. User & Access replaces the earlier shared-service designation. Class models, contracts, README and presentation labels use the new service identities.
+
+All six renamed Maven projects passed clean verify with one HTTP startup test each, zero errors and zero failures. Ports remain 8081–8086. The frontend home page now displays AquaWise Tunisia and hello. Existing edits in Frontend/angular.json and Frontend/package-lock.json were preserved byte for byte.
+
+The six previously created GitHub issue titles still reflect the earlier numbering. Their links remain valid. Update their titles when remote changes are approved.

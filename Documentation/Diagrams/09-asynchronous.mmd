@@ -1,21 +1,22 @@
 sequenceDiagram
   actor Worker
-  participant I as MS4 Irrigation via Gateway
-  participant D as MS4 MySQL
+  participant I as MS5 – Smart Irrigation Planning
+  participant D as MS5 MySQL
   participant R as RabbitMQ
-  participant A as MS5 Analytics
-  participant M as MS5 MongoDB
-  Worker->>I: PATCH /api/v1/irrigation-tasks/{taskId}
-  Note over I: Authorize assigned worker and validate actualM3
-  I->>D: Save completion and outbox in one transaction
-  D-->>I: Commit
-  I-->>Worker: 200 COMPLETED
-  loop Until publisher confirm
+  participant A as MS6 – Water Consumption & Analytics
+  participant M as MS6 MongoDB
+  Worker->>I: PATCH task via Gateway / COMPLETED + measuredVolumeM3 + measurementMethod
+  Note over I: Check MS1 assignment and scope with Idempotency-Key
+  I->>D: Commit task completion and outbox atomically
+  D-->>I: Committed
+  I-->>Worker: 200 IrrigationTask
+  loop Retry until publisher confirm
     I->>R: WaterConsumptionRecorded.v1
     R-->>I: Confirm
   end
-  R->>A: Deliver durable message
-  A->>M: Insert once by eventId and taskId
-  M-->>A: Stored or already processed
+  R->>A: Durable event delivery
+  A->>M: Insert WaterConsumptionRecord once by eventId and taskId
+  M-->>A: Stored or identical duplicate
   A-->>R: Acknowledge
-  Note over R,A: Retry transient errors and dead-letter exhausted messages
+  Note over A,M: Compute reports on demand from local records
+  Note over R,A: Bounded retry, then dead-letter invalid or exhausted delivery

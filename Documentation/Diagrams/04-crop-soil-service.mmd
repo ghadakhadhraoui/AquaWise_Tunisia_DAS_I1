@@ -1,0 +1,71 @@
+---
+title: "MS3 – Crop & Soil Management"
+---
+classDiagram
+direction TB
+class Crop {
+  -UUID cropId
+  -String commonName
+  -String scientificName
+  -Boolean active
+  -Instant createdAt
+  -Instant updatedAt
+}
+class CropVariety {
+  -UUID varietyId
+  -UUID cropId
+  -String varietyName
+  -Integer expectedCycleDays
+  -Instant createdAt
+}
+class PlantingSeason {
+  -UUID plantingSeasonId
+  -UUID fieldId
+  -UUID cropId
+  -UUID varietyId
+  -UUID growthStageId
+  -UUID soilProfileId
+  -LocalDate plantingDate
+  -LocalDate expectedHarvestDate
+  -SeasonStatus status
+  -Instant createdAt
+  -Instant updatedAt
+  +changeGrowthStage(UUID growthStageId) void
+}
+class GrowthStage {
+  -UUID growthStageId
+  -UUID cropId
+  -String stageName
+  -Integer sequenceNumber
+  -BigDecimal cropCoefficientKc
+  -BigDecimal rootDepthCm
+  -Instant updatedAt
+}
+class SoilProfile {
+  -UUID soilProfileId
+  -UUID fieldId
+  -SoilTexture soilTexture
+  -BigDecimal soilDepthCm
+  -BigDecimal fieldCapacityPercent
+  -BigDecimal permanentWiltingPointPercent
+  -BigDecimal infiltrationRateMmH
+  -Instant sampledAt
+  -Instant updatedAt
+  +availableWaterCapacityMm() BigDecimal
+}
+class SoilMeasurement {
+  -UUID measurementId
+  -UUID soilProfileId
+  -BigDecimal moisturePercent
+  -BigDecimal measurementDepthCm
+  -MeasurementMethod measurementMethod
+  -Instant measuredAt
+  -String sourceReference
+}
+Crop "1" --> "0..*" CropVariety
+Crop "1" --> "0..*" GrowthStage
+Crop "1" --> "0..*" PlantingSeason
+CropVariety "0..1" --> "0..*" PlantingSeason
+GrowthStage "0..1" --> "0..*" PlantingSeason
+SoilProfile "0..1" --> "0..*" PlantingSeason
+SoilProfile "1" --> "0..*" SoilMeasurement

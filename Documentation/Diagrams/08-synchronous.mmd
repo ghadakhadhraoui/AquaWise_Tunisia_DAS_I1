@@ -1,31 +1,36 @@
 sequenceDiagram
   actor Farmer
   participant G as Gateway
-  participant I as MS4 Irrigation
-  participant F as MS1 Farms
-  participant C as Common
-  participant S as MS2 Crop and soil
-  participant W as MS3 Weather
+  participant I as MS5 – Smart Irrigation Planning
+  participant F as MS2 – Farm & Field Management
+  participant U as MS1 – User & Access Management (NEW)
+  participant C as MS3 – Crop & Soil Management
+  participant W as MS4 – Weather & Climate Intelligence
   Farmer->>G: POST /api/v1/fields/{fieldId}/irrigation-estimates
-  G->>I: Forward validated JWT
+  G->>I: Validated JWT + plannedDate + irrigationSystemId
   I->>F: GET /internal/v1/fields/{fieldId}/irrigation-context
-  F-->>I: Farm scope, location and limits
-  I->>C: GET /internal/v1/farms/{farmId}/access
-  C-->>I: Current access decision
-  alt Denied or scope unavailable
-    I-->>G: 403 or 503
+  F-->>I: farmId, fieldAreaHa, source and system data
+  I->>U: GET /internal/v1/farms/{farmId}/access
+  U-->>I: allowed
+  alt Access denied
+    I-->>G: 403
+  else Required service or fresh data unavailable
+    I-->>G: 503
   else Authorized
-    par Crop and soil
-      I->>S: GET /internal/v1/fields/{fieldId}/crop-soil
-      S-->>I: Date-specific crop and soil inputs
-    and Weather
+    par Dated agronomy
+      I->>C: GET /internal/v1/fields/{fieldId}/crop-soil?forDate
+      C-->>I: plantingSeasonId, Kc and soil
+    and Forecast coverage
       I->>W: GET /internal/v1/weather/forecast
-      W-->>I: Issued time, rainfall and reference ET
+      W-->>I: forecastId, interval ET/rain, issue time, quality
     end
-    alt Stale or unavailable dependency
+    alt Missing agronomic inputs
+      I-->>G: 422
+    else Stale or unavailable weather
       I-->>G: 503
-    else Required data missing or complete
-      I-->>G: 422 or 201 with estimate
+    else Valid inputs
+      Note over I: Planned approved method + immutable input snapshot
+      I-->>G: 201 WaterRequirement
     end
   end
   G-->>Farmer: HTTP result

@@ -44,22 +44,39 @@ A manager on a vegetable farm in Nabeul requests an estimate for a field with an
 
 ## 4. Service decomposition and data ownership
 
-| Owner | Data and decisions | Planned store |
+| Official module | Owned model and decisions | Store |
 | --- | --- | --- |
-| Common · User & Farm Team | UserProfile, Membership and WorkerAssignment. Owns farm permissions and worker-to-task links | MySQL `mysql_users` |
-| MS1 · Farm & Field | Farm, Field, WaterSource and Equipment. Owns geometry, areas and resource facts | MySQL `mysql_farms` |
-| MS2 · Crop & Soil | Crop, Season, GrowthStage and SoilProfile. Owns agronomic parameters and their dates | MySQL `mysql_cropsoil` |
-| MS3 · Weather & Climate | WeatherLocation, Forecast and Observation. Owns normalization, provenance and freshness | MySQL `mysql_weather` |
-| MS4 · Irrigation | Estimate, Schedule, IrrigationTask and ConstraintCheck. Owns planning, operational state and completion | MySQL `mysql_irrigation` |
-| MS5 · Water Analytics | ConsumptionRecord, UsageSummary and TariffSnapshot. Owns usage history and reports | MongoDB `mongo_analytics` |
+| MS1 – User & Access Management (NEW) | UserProfile, FarmMembership, FarmInvitation, WorkerAssignment | MySQL mysql_users |
+| MS2 – Farm & Field Management | Farm, Field, WaterSource, Pump, IrrigationSystem | MySQL mysql_farms |
+| MS3 – Crop & Soil Management | Crop, CropVariety, PlantingSeason, GrowthStage, SoilProfile, SoilMeasurement | MySQL mysql_cropsoil |
+| MS4 – Weather & Climate Intelligence | WeatherProvider, WeatherLocation, WeatherObservation, WeatherForecast, ClimateAlert | MySQL mysql_weather |
+| MS5 – Smart Irrigation Planning | WaterRequirement, IrrigationPlan, IrrigationSchedule, IrrigationTask, IrrigationConstraint | MySQL mysql_irrigation |
+| MS6 – Water Consumption & Analytics | WaterConsumptionRecord, WaterBudget, ConsumptionSummary, EfficiencyReport, WaterCostRecord | MongoDB mongo_analytics |
 
-MySQL fits relationships and state transitions that need local transactional consistency. MS5 uses MongoDB to store immutable consumption event records with optional tariff metadata and aggregate by farm, field and time. Plan unique indexes for event and task IDs, plus a farm/time query index. Foreign service IDs are references only. Assignments belong to Common while task execution belongs to MS4. Resource inventory belongs to MS1 while scheduling decisions belong to MS4. Keycloak owns identities and credentials. [Class diagrams](../Diagrams/README.md) detail the proposed models.
+The [data dictionary](../DATA-MODEL.md) defines all 30 classes, private Java-typed attributes, proposed operations, enum values, multiplicities and validation rules. [Six class diagrams](../Diagrams/README.md) are the visual reference. They describe planned business behavior.
+
+MS1 owns permissions, invitations and worker assignments; Keycloak owns authentication credentials. MS2 owns physical resources and equipment. MS3 owns crop/soil definitions and dated seasons. MS4 owns normalized weather provenance and freshness. MS5 owns requirements, plan approval, schedules and operational task completion. MS6 owns reporting projections, advisory budgets, price snapshots and computed reports.
+
+MySQL supports local relational consistency for MS1–MS5. MS6 stores WaterConsumptionRecord, WaterBudget and WaterCostRecord in MongoDB. ConsumptionSummary and EfficiencyReport are computed query DTOs. Unique eventId and taskId indexes prevent duplicate consumption records. Cross-service references are UUID attributes, with no cross-service JPA associations or database foreign keys.
+
+### Planning trace and measurements
+
+A WaterRequirement preserves the selected plantingSeasonId, forecast ID, area, Kc, ET, effective rain and soil snapshot, plus calculation method version and expiry. A reviewed IrrigationPlan references one requirement. It can split approved volume into multiple IrrigationSchedule slots. Each accepted schedule creates one IrrigationTask. A plan owns its IrrigationConstraint check results.
+
+The crop water method, effective rainfall method and soil interpretation remain proposed. No agronomic algorithm or automatic pump actuation is implemented. Scheduling must refresh resource context and serialize conflicting reservations. Actual execution measurements are stored in MS5 and copied to MS6 as immutable event projections.
+
+### Reporting and cost semantics
+
+ConsumptionSummary sums processed measuredVolumeM3 and plannedVolumeM3. EfficiencyReport currently quantifies planning variance. varianceM3 is consumed minus planned, and variancePercent is that difference divided by planned, multiplied by 100. A zero planned denominator yields null. Physical agronomic efficiency requires additional evidence and an approved definition.
+
+WaterBudget is an advisory volume allocation for a farm or field and period. It supports comparison in MS6. MS5 hard resource checks use MS2 availability and capacity. WaterCostRecord preserves tariffPerM3, tariffSource and effective date. Unpriced records remain visible as unpricedVolumeM3. Price totals use an agreed rounding mode with three TND fractional digits.
+
 
 ## 5. Technical architecture
 
 ![Target architecture](../Diagrams/01-architecture.svg)
 
-Angular obtains an OIDC token from Keycloak and uses Spring Cloud Gateway for public REST requests. Eureka provides discovery and Spring Cloud Config centralizes configuration. Docker Compose is the planned local integration runtime. Service-specific credentials isolate the five MySQL databases and MS5 MongoDB database. Keycloak has its own infrastructure storage. RabbitMQ carries durable domain events.
+Angular obtains an OIDC token from Keycloak and uses Spring Cloud Gateway for public REST requests. Eureka provides discovery and Spring Cloud Config centralizes configuration. Docker Compose is the planned local integration runtime. Service-specific credentials isolate the five MySQL databases and MS6 MongoDB database. Keycloak has its own infrastructure storage. RabbitMQ carries durable domain events.
 
 Spring Boot **4.0.9** and Spring Cloud **2025.1.4** are the design baseline. The [Spring Cloud 2025.1.4 release](https://spring.io/blog/2026/10/23/spring-cloud-2025-1-4-has-been-released/) is based on Boot 4.0.9. JDK 21 is the build target. The service POMs use Boot's dependency management now. Adopt the Cloud release-train BOM when a Cloud component is introduced. Angular 21 supports the available Node 24 runtime according to the [Angular version matrix](https://angular.dev/reference/versions).
 
@@ -69,26 +86,26 @@ Validation 1 initializes the six Boot applications and Angular home page. Gatewa
 
 | Service | Representative draft operation |
 | --- | --- |
-| Common | `GET /api/v1/users/me` |
-| MS1 | `POST /api/v1/farms/{farmId}/fields` |
-| MS2 | `PUT /api/v1/fields/{fieldId}/soil` |
-| MS3 | `GET /api/v1/farms/{farmId}/weather/forecast` |
-| MS4 | `POST /api/v1/fields/{fieldId}/irrigation-estimates` |
-| MS5 | `GET /api/v1/farms/{farmId}/water-analytics` |
+| MS1 – User & Access Management (NEW) | `GET /api/v1/users/me` |
+| MS2 | `POST /api/v1/farms/{farmId}/fields` |
+| MS3 | `PUT /api/v1/fields/{fieldId}/soil` |
+| MS4 | `GET /api/v1/farms/{farmId}/weather/forecast` |
+| MS5 | `POST /api/v1/fields/{fieldId}/irrigation-estimates` |
+| MS6 | `GET /api/v1/farms/{farmId}/water-analytics` |
 
-The [API contracts](../API-Contracts/README.md) define request and response fields, HTTP status codes, role requirements and dependency behavior. Publish OpenAPI descriptions and Swagger UI during implementation. Today each application exposes `GET /actuator/health`.
+The [API contracts](../API-Contracts/README.md) align entity and event fields such as plantingSeasonId, plannedVolumeM3, measuredVolumeM3 and executionStatus. They define request and response fields, HTTP status codes, role requirements and dependency behavior. Publish OpenAPI descriptions and Swagger UI during implementation. Today each application exposes `GET /actuator/health`.
 
 ## 7. Synchronous communication
 
-MS4 resolves field and farm scope in MS1, checks the subject's permissions with Common, and requests dated crop and weather inputs from MS2 and MS3. OpenFeign fits these reads because the request needs current inputs before it can proceed. Use bounded timeouts and retries for safe reads only. Missing required data yields 422, and unavailable or stale upstream data yields 503. Scheduling refreshes current resource constraints. The [interaction inventory](../API-Contracts/README.md) covers all proposed REST calls and their failure handling.
+MS5 resolves field and farm scope in MS2, checks the subject's permissions with User & Access, and requests dated crop and weather inputs from MS3 and MS4. OpenFeign fits these reads because the request needs current inputs before it can proceed. Use bounded timeouts and retries for safe reads only. Missing required data yields 422, and unavailable or stale upstream data yields 503. Scheduling refreshes current resource constraints. The [interaction inventory](../API-Contracts/README.md) covers all proposed REST calls and their failure handling.
 
 ## 8. Asynchronous communication
 
-MS4 saves task completion and a `WaterConsumptionRecorded.v1` outbox entry in a single MySQL transaction. A relay retries publication until RabbitMQ confirms it. MS5 persists the consumption record before acknowledging delivery and uses unique keys to prevent duplicate accounting. Reporting is eventually consistent and displays its refresh time. `FarmRegistered.v1` bootstraps the initial owner membership without introducing a synchronous dependency cycle. The [event contracts](../API-Contracts/events.md) define routing keys, payloads and replay behavior.
+MS5 accepts measuredVolumeM3 and measurementMethod at completion, then saves task completion and a `WaterConsumptionRecorded.v1` outbox entry in a single MySQL transaction. A relay retries publication until RabbitMQ confirms it. MS6 persists the consumption record before acknowledging delivery and uses unique keys to prevent duplicate accounting. Reporting is eventually consistent and displays its refresh time. `FarmRegistered.v1` bootstraps the initial owner membership without introducing a synchronous dependency cycle. The [event contracts](../API-Contracts/events.md) define routing keys, payloads and replay behavior.
 
 ## 9. Security and Keycloak
 
-Use Authorization Code with PKCE for Angular. Gateway and downstream APIs validate signature, issuer, audience and token expiration. Keep per-farm memberships and worker assignments in Common so authorization reflects the current farm scope. Protect internal routes with audience-scoped service credentials. Deny access if membership cannot be verified. Use TLS in shared deployments, scoped database accounts, environment-managed secrets and redacted application logs. Limit management endpoints in deployed environments.
+Use Authorization Code with PKCE for Angular. Gateway and downstream APIs validate signature, issuer, audience and token expiration. Keep per-farm memberships and worker assignments in User & Access so authorization reflects the current farm scope. Protect internal routes with audience-scoped service credentials. Deny access if membership cannot be verified. Use TLS in shared deployments, scoped database accounts, environment-managed secrets and redacted application logs. Limit management endpoints in deployed environments.
 
 ## 10. GitHub and team responsibilities
 
@@ -96,12 +113,12 @@ Use the existing GitHub repository and one focused branch per change. Link issue
 
 | Presenter slot | Responsibility | Demonstration |
 | --- | --- | --- |
-| 1 | Common, shared team service | Farm membership and task assignment |
-| 2 | MS1 | Field and resource context |
-| 3 | MS2 | Dated crop and soil context |
-| 4 | MS3 | Forecast provenance and freshness |
-| 5 | MS4 | Estimate and completion boundaries |
-| 6 | MS5 | Duplicate-safe analytics and MongoDB |
+| 1 | MS1 – User & Access Management (NEW) | Farm membership and task assignment |
+| 2 | MS2 | Field and resource context |
+| 3 | MS3 | Dated crop and soil context |
+| 4 | MS4 | Forecast provenance and freshness |
+| 5 | MS5 | Estimate and completion boundaries |
+| 6 | MS6 | Duplicate-safe analytics and MongoDB |
 
 ## 11. Development timeline
 
@@ -126,6 +143,8 @@ Use the existing GitHub repository and one focused branch per change. Link issue
 
 ## 13. Conclusion
 
-The proposal separates access, farm inventory, agronomy, weather, irrigation operations and analytics by data ownership. Validation 1 seeks approval for those boundaries and the main integration contracts. Forecast provider, agronomic method, freshness thresholds and tariff sourcing remain decisions for later iterations.
+The proposal separates access, farm inventory, agronomy, weather, irrigation operations and analytics by data ownership. The six module names are final for the team. Validation 1 seeks professor approval of detailed entities, constraints, interfaces and calculation assumptions. Forecast provider, agronomic method, freshness thresholds and tariff sourcing remain decisions for later iterations.
 
 This report follows the supplied Session 4 brief. The professor's deliverables and evaluation-grid PDFs were unavailable in the inspected Documents and attachment locations.
+
+The initial planning model uses one normalized daily WeatherForecast for the selected local day. sourceForecastId identifies that full interval. Missing full-day coverage blocks a requirement. Supporting several source intervals would require a later collection of forecast references. This is a proposed simplification.

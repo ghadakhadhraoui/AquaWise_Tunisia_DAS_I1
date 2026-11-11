@@ -1,37 +1,29 @@
 flowchart TB
-  UI["Angular • placeholder built"]
-  subgraph DC["Docker Compose • planned runtime"]
+  UI["Angular placeholder"]
+  UI -->|OIDC / PKCE planned| KC["Keycloak"]
+  subgraph DC["Docker Compose — target runtime, planned"]
     GW["Spring Cloud Gateway"]
-    KC["Keycloak"]
-    EU["Eureka Discovery"]
-    CFG["Spring Cloud Config"]
-    MQ["RabbitMQ"]
-    C["Common • team"]
-    F["MS1 • farms"]
-    S["MS2 • crop and soil"]
-    W["MS3 • weather"]
-    I["MS4 • irrigation"]
-    A["MS5 • analytics"]
-    C --> CDB[("MySQL users")]
-    F --> FDB[("MySQL farms")]
-    S --> SDB[("MySQL cropsoil")]
-    W --> WDB[("MySQL weather")]
-    I --> IDB[("MySQL irrigation")]
-    A --> ADB[("MongoDB analytics")]
+    EU["Eureka Discovery<br/>all six services"]
+    CFG["Config Server<br/>all six services"]
+    ROUTES["REST APIs for all six services<br/>MS2–MS6 check MS1 access<br/>MS5 reads MS2, MS3 and MS4"]
+    GW -->|Public REST / JWT| ROUTES
+    EU -.- GW
+    CFG -.- GW
+    ROUTES --> S1["MS1 – User & Access Management (NEW)"]
+    ROUTES --> S2["MS2 – Farm & Field Management"]
+    ROUTES --> S3["MS3 – Crop & Soil Management"]
+    ROUTES --> S4["MS4 – Weather & Climate Intelligence"]
+    ROUTES --> S5["MS5 – Smart Irrigation Planning"]
+    ROUTES --> S6["MS6 – Water Consumption & Analytics"]
+    S1 --> D1[("MySQL mysql_users")]
+    S2 --> D2[("MySQL mysql_farms")]
+    S3 --> D3[("MySQL mysql_cropsoil")]
+    S4 --> D4[("MySQL mysql_weather")]
+    S5 --> D5[("MySQL mysql_irrigation")]
+    S6 --> D6[("MongoDB mongo_analytics")]
+    ROUTES -.->|MS2 and MS5 publish events| MQ["RabbitMQ<br/>FarmRegistered.v1 → MS1<br/>WaterConsumptionRecorded.v1 → MS6"]
   end
-  UI -->|OIDC| KC
-  UI -->|REST + JWT| GW
-  GW -->|Public REST routes to all six| I
-  I -->|Feign REST| C & F & S & W
-  W -->|REST| WX["Weather provider"]
-  F -. FarmRegistered .-> MQ
-  MQ -. owner provisioning .-> C
-  I -. completion event .-> MQ
-  MQ -. usage event .-> A
-  GW --- EU
-  GW --- CFG
-  EU -.- I
-  CFG -.- I
-  LEG["Green = initialized locally. Links and infrastructure are planned. Gateway, discovery and config serve all six services."]
+  UI -->|REST with JWT planned| GW
+  ROUTES -->|MS4 provider REST| WX["Weather provider"]
   classDef built fill:#cbeee2,stroke:#08776a,color:#123037
-  class UI,C,F,S,W,I,A built
+  class UI,S1,S2,S3,S4,S5,S6 built
