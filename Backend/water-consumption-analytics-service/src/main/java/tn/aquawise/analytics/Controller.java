@@ -1,13 +1,13 @@
-package tn.aquawise.weather;
+package tn.aquawise.analytics;
 
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-public class HelloController {
+public class Controller {
 
     @GetMapping("/hello")
     public String hello() {
-        return "Hello from MS4";
+        return "Hello from MS6";
     }
 }
