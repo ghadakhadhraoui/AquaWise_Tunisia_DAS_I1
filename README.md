@@ -1,76 +1,64 @@
 # AquaWise Tunisia
 
-AquaWise Tunisia is an academic Spring Boot microservices project organized by a team of six students. This scaffold is for **Validation 1 (Session 4)** and records the planned structure and service boundaries.
+AquaWise Tunisia is a student project for managing farm irrigation. The proposed system helps farm teams plan watering and compare measured water use with approved schedules.
 
-## Repository layout
+The Session 4 demo includes six Spring Boot services, an Angular dashboard, and a Python weather endpoint. Each Spring Boot service exposes a standalone `GET /hello` endpoint. The weather service also calls FastAPI over HTTP using sample weather data. The [technical report](Documentation/Technical-Document/Validation-1.md) describes the planned irrigation and water-use features.
 
-| Path | Purpose |
-| --- | --- |
-| `Backend/` | Spring Boot service directories |
-| `Frontend/` | Frontend workspace |
-| `Documentation/Presentation/` | Validation slides and supporting material |
-| `Documentation/Diagrams/` | Architecture and service interaction diagrams |
-| `Documentation/API-Contracts/` | Draft API and integration contracts |
-| `Documentation/Technical-Document/` | Technical report and design decisions |
-| `Infrastructure/` | Future environment and deployment configuration |
+## Services
 
-## Final microservice architecture
+Each service has its own Git branch. The branch name matches the directory name under `Backend/`.
 
-| Service | Directory under `Backend/` | Local port |
+| Module | Branch and directory name | Demo endpoint |
 | --- | --- | --- |
-| MS1 – User & Access Management (NEW) | `user-access-service/` | 8081 |
-| MS2 – Farm & Field Management | `farm-field-service/` | 8082 |
-| MS3 – Crop & Soil Management | `crop-soil-service/` | 8083 |
-| MS4 – Weather & Climate Intelligence | `weather-climate-service/` | 8084 |
-| MS5 – Smart Irrigation Planning | `smart-irrigation-service/` | 8085 |
-| MS6 – Water Consumption & Analytics | `water-consumption-analytics-service/` | 8086 |
+| MS1 — User & Access Management | `user-access-service` | [localhost:8081/hello](http://localhost:8081/hello) |
+| MS2 — Farm & Field Management | `farm-field-service` | [localhost:8082/hello](http://localhost:8082/hello) |
+| MS3 — Crop & Soil Management | `crop-soil-service` | [localhost:8083/hello](http://localhost:8083/hello) |
+| MS4 — Weather & Climate Intelligence | `weather-climate-service` | [localhost:8084/hello](http://localhost:8084/hello) |
+| MS5 — Smart Irrigation Planning | `smart-irrigation-service` | [localhost:8085/hello](http://localhost:8085/hello) |
+| MS6 — Water Consumption & Analytics | `water-consumption-analytics-service` | [localhost:8086/hello](http://localhost:8086/hello) |
 
-These are the team's final six service names. Detailed interfaces remain subject to the Session 4 design review.
+## Run a service locally
 
-## Verify the scaffold
-
-From the repository root in PowerShell, run:
+Install JDK 21 and Maven 3.9 or later. Open a terminal at the repository root. For example, to start MS1:
 
 ```powershell
-tree /F /A
-git status --short --untracked-files=all
+git fetch origin
+git switch user-access-service
+mvn -f Backend/user-access-service/pom.xml clean spring-boot:run
 ```
 
-Check for the six backend service directories, four documentation subdirectories, `Frontend/`, and `Infrastructure/`.
+Wait for Spring Boot to log `Started UserAccessApplication`, then open [localhost:8081/hello](http://localhost:8081/hello). The response is `Hello from MS1`. For another module, substitute its branch, directory name, and URL from the table. Use the exact path `/hello` without a trailing slash.
 
-## Validation 1 package
+The hello endpoints run independently of Angular, FastAPI, and any database. If the port is already in use, check the URL before starting another instance. Use `Ctrl+C` in the running service's terminal to stop it before restarting or switching branches.
 
-AquaWise Tunisia helps farmers and farm teams plan irrigation and compare measured water use with approved schedules. The proposed architecture uses Angular, Spring Cloud Gateway, Eureka, Spring Cloud Config, Keycloak, OpenFeign, RabbitMQ, Docker Compose and Swagger/OpenAPI. MS1–MS5 plan private MySQL databases. MS6 plans MongoDB. See the [technical design](Documentation/Technical-Document/Validation-1.md), [diagrams](Documentation/Diagrams/README.md), [API contracts](Documentation/API-Contracts/README.md) and [team plan](Documentation/TEAM-PLAN.md).
+## Run the dashboard and weather demo
 
-Start with the [simple-English defense guide](Documentation/SESSION4_DEFENSE_GUIDE.md), the [data model](Documentation/DATA-MODEL.md), and the [final design review](Documentation/SESSION4_DESIGN_REVIEW.md).
-
-The [defense deck](Documentation/Presentation/AquaWise-Tunisia-Validation-1.pptx) includes timed speaker notes. The [PDF report](Documentation/Technical-Document/Validation-1.pdf) is available for sharing. See [VALIDATION1_STATUS.md](VALIDATION1_STATUS.md) for the test and evaluation audit.
-
-### Local backend setup
-
-Use JDK 21 and Maven 3.9+. Each service is an independent Maven project and needs no database or infrastructure process for this milestone.
-
-| Service | Local port |
-| --- | --- |
-| `user-access-service` | 8081 |
-| `farm-field-service` | 8082 |
-| `crop-soil-service` | 8083 |
-| `weather-climate-service` | 8084 |
-| `smart-irrigation-service` | 8085 |
-| `water-consumption-analytics-service` | 8086 |
-
-From the repository root, repeat with each directory name. Run each long-lived service in a separate terminal.
+The dashboard is on `angular-frontend`. With Node.js 24 and npm installed, run these commands from a checkout of that branch:
 
 ```powershell
-cd Backend/user-access-service
-mvn clean verify
-mvn spring-boot:run
+cd Frontend
+npm ci
+npm start
 ```
 
-From another terminal, check `Invoke-RestMethod http://localhost:8081/actuator/health`. Substitute the appropriate port. The test also starts a web server on a random port and checks Actuator over HTTP.
+Open [localhost:4200](http://localhost:4200). To run several modules alongside the dashboard, use separate checkouts or Git worktrees so that each component stays on its own branch.
 
-### Local frontend setup
+FastAPI is on `weather-climate-service`. From the root of that checkout, with Python available, run:
 
-Use Node.js 24 and npm. From `Frontend/`, run `npm ci` and `npm start`. Open `http://localhost:4200`. Run `npm run build` to verify the production build.
+```powershell
+cd Backend/weather-climate-service/fastapi
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m uvicorn app:app --port 8000
+```
 
-Follow [CONTRIBUTING.md](CONTRIBUTING.md) and [AGENTS.md](AGENTS.md). Review the [roadmap](Documentation/Technical-Document/Validation-1.md#11-development-timeline) before starting implementation.
+With both weather processes running, open [localhost:8000/weather](http://localhost:8000/weather) for the direct FastAPI response and [localhost:8084/weather](http://localhost:8084/weather) for the response relayed by Spring Boot.
+
+## Session 4 documentation
+
+- [Presentation slides](Documentation/Presentation/AquaWise-Tunisia-Validation-1.pptx) and [defense guide](Documentation/SESSION4_DEFENSE_GUIDE.md)
+- [Technical report (PDF)](Documentation/Technical-Document/Validation-1.pdf) and [design review](Documentation/SESSION4_DESIGN_REVIEW.md)
+- [Architecture and UML diagrams](Documentation/Diagrams/README.md) and [data model](Documentation/DATA-MODEL.md)
+- [Draft API contracts](Documentation/API-Contracts/README.md) and [team plan](Documentation/TEAM-PLAN.md)
+
+Deployment files belong in `Infrastructure/`. See [CONTRIBUTING.md](CONTRIBUTING.md) and [AGENTS.md](AGENTS.md) for repository conventions.
