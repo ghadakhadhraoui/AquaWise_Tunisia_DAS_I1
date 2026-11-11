@@ -1,6 +1,6 @@
 # AquaWise Tunisia
 
-AquaWise Tunisia is an academic Spring Boot microservices project organized by a team of six students. This scaffold is for **Validation 1 (Session 4)** and records the planned structure and service boundaries.
+AquaWise Tunisia is an academic Spring Boot microservices project.
 
 ## Repository layout
 
