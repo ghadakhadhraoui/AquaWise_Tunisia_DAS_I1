@@ -222,11 +222,11 @@ Professor: Badia Bouhdid (GitHub badi3a), identified by the team as Badi3a. The 
 
 | Module | Confirmed student owner | Status |
 | --- | --- | --- |
-| MS1 Farm & Plot Management | Ghada Khadhraoui | Confirmed by the team |
-| MS2 Agro-Environment | Pending response | Leave unassigned for now |
-| MS3 Crop Suitability & Seasons | Noor Alyaqyne | Confirmed by the team |
+| MS1 Farm & Plot Management | Yesmine Fattoum | Confirmed by the team |
+| MS2 Agro-Environment | Ghada Khadhraoui | Confirmed by the team |
+| MS3 Crop Suitability & Seasons | Emna Dridi | Confirmed by the team |
 | MS4 Water Demand Estimates | Pending response | Leave unassigned for now |
-| MS5 Seasonal Water Budget & Supply | Emna Dridi | Confirmed by the team |
+| MS5 Seasonal Water Budget & Supply | Pending response | Leave unassigned for now |
 | MS6 Irrigation Journal & Analytics | Pending response | Leave unassigned for now |
 
 Shared platform tasks and Python lead/reviewer remain to be assigned. The user reports GitHub issues, project tracking and contribution evidence completed. This update records that confirmation without claiming a fresh remote audit. The supplied collaborator screenshot shows Badi3a accepted and Emna's invitation awaiting a response at capture time. Other collaborator handles do not establish module ownership.

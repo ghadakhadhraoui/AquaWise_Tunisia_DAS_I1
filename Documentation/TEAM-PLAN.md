@@ -1,14 +1,14 @@
 # Team allocation and planning
 
-Ghada Khadhraoui owns MS1, Noor Alyaqyne owns MS3 and Emna Dridi owns MS5, confirmed by the team. MS2, MS4 and MS6 remain pending a response. Badi3a (Badia Bouhdid, GitHub badi3a) is the professor, not a student owner. Student GitHub identities and shared responsibilities must be confirmed separately. Each module owner presents only their own module, in at most one minute. Shared work needs a named owner and reviewer.
+Yesmine Fattoum owns MS1, Ghada Khadhraoui owns MS2 and Emna Dridi owns MS3, confirmed by the team. MS4, MS5 and MS6 remain pending a response. Badi3a (Badia Bouhdid, GitHub badi3a) is the professor, not a student owner. Student GitHub identities and shared responsibilities must be confirmed separately. Each module owner presents only their own module, in at most one minute. Shared work needs a named owner and reviewer.
 
 | Slot | Module | Proposed shared responsibility | Name / GitHub |
 | --- | --- | --- | --- |
-| Student 1 | MS1 Farm & Plot Management | Keycloak and Gateway security review | Ghada Khadhraoui / handle pending |
-| Student 2 | MS2 Agro-Environment | Environmental provenance and provider fixtures | TO ASSIGN |
-| Student 3 | MS3 Crop Suitability & Seasons | Eureka and Config design | Noor Alyaqyne / handle pending |
+| Student 1 | MS1 Farm & Plot Management | Keycloak and Gateway security review | Yesmine Fattoum / handle pending |
+| Student 2 | MS2 Agro-Environment | Environmental provenance and provider fixtures | Ghada Khadhraoui / handle pending |
+| Student 3 | MS3 Crop Suitability & Seasons | Eureka and Config design | Emna Dridi / handle pending |
 | Student 4 | MS4 Water Demand Estimates | Units, plan contracts and version review | TO ASSIGN |
-| Student 5 | MS5 Seasonal Water Budget & Supply | Consumer idempotency review | Emna Dridi / handle pending |
+| Student 5 | MS5 Seasonal Water Budget & Supply | Consumer idempotency review | TO ASSIGN |
 | Student 6 | MS6 Irrigation Journal & Analytics | Docker design and shared Python coordination | TO ASSIGN |
 
 The whole team owns Angular, Python, the README and presentation review. Assign a Python implementation lead, model/licence reviewer, field-photo evaluation owner and one presenter. MS4–MS6 have heavier integration work; give lighter module owners a larger share of platform tasks.
