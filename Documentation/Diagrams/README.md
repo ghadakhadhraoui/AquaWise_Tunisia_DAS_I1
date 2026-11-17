@@ -36,3 +36,9 @@ These are design models. Their presence does not establish that business entitie
 | Main farmer workflow | [Mermaid](10-farmer-workflow.mmd) | [SVG](10-farmer-workflow.svg) |
 
 These diagrams describe proposed communications and user flows for the adopted six-service architecture.
+
+## Global UML use cases
+
+[View the global UML use case diagram](15-global-use-cases.svg) or edit its [PlantUML source](15-global-use-cases.puml). It covers the single-owner farmer workflows across all six modules, including conditional storage projection, seasonal scenarios and optional leaf screening.
+
+The [API contracts](../API-Contracts/README.md) document the proposed endpoints and event messages. [Design decisions](../REFERENCE-DECISIONS.md) identify unresolved questions and professor approvals. [Verification notes](../VERIFICATION.md) distinguish local migration tests from proposed business functionality.

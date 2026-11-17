@@ -1,0 +1,62 @@
+[
+  {
+    "file": "AquaWise_Architecture_Proposed_v1.md",
+    "source": "C:\\Users\\ghada\\Downloads\\AquaWise_Architecture_Proposed_v1.md",
+    "sha256": "55e552b9f5eb9577550a5b3c1d85417ddb9c84a2da8c6e2b3d8eabe42aa61d38"
+  },
+  {
+    "file": "00_AquaWise_Shared_Integration_Rules.md",
+    "source": "C:\\Users\\ghada\\Downloads\\00_AquaWise_Shared_Integration_Rules.md",
+    "sha256": "a65c20ef36046cf6a014e4d1463942f4df1a0d141a6f70de01ce43526e76c341"
+  },
+  {
+    "file": "01_MS1_Farm_and_Plot_Student_Handbook.md",
+    "source": "C:\\Users\\ghada\\Downloads\\01_MS1_Farm_and_Plot_Student_Handbook.md",
+    "sha256": "3f189147de4cbfc5b31e3ce6eea291d9c36feff46545ee98c9d973516fbd9e1d"
+  },
+  {
+    "file": "02_MS2_Agro_Environment_Student_Handbook.md",
+    "source": "C:\\Users\\ghada\\Downloads\\02_MS2_Agro_Environment_Student_Handbook.md",
+    "sha256": "a5d39c18eb7a24c9411eadb384c0e62876798c23081a8e6de4b6797ccd6a37f2"
+  },
+  {
+    "file": "03_MS3_Crop_Suitability_and_Seasons_Student_Handbook.md",
+    "source": "C:\\Users\\ghada\\Downloads\\03_MS3_Crop_Suitability_and_Seasons_Student_Handbook.md",
+    "sha256": "a604904100b751421629000b8be7a89022e2f5ed5040bd769c24f1e5df20c764"
+  },
+  {
+    "file": "04_MS4_Water_Demand_Estimates_Student_Handbook.md",
+    "source": "C:\\Users\\ghada\\Downloads\\04_MS4_Water_Demand_Estimates_Student_Handbook.md",
+    "sha256": "f09abb602ea91a1085bbf4075ac7cba6f905e0121881f02b6971c8356e8ba6e6"
+  },
+  {
+    "file": "05_MS5_Seasonal_Water_Budget_and_Supply_Student_Handbook.md",
+    "source": "C:\\Users\\ghada\\Downloads\\05_MS5_Seasonal_Water_Budget_and_Supply_Student_Handbook.md",
+    "sha256": "b32ffe0abec7c235995bd32b3f5f553435fb85fa1400bf3f1f9aa00b2c2be144"
+  },
+  {
+    "file": "06_MS6_Irrigation_Journal_and_Analytics_Student_Handbook.md",
+    "source": "C:\\Users\\ghada\\Downloads\\06_MS6_Irrigation_Journal_and_Analytics_Student_Handbook.md",
+    "sha256": "ff15967b6f2da231b7212a948ff03dace9ea2c06492b742deff410e7609bb186"
+  },
+  {
+    "file": "AWD_Required_Deliverables.pdf",
+    "source": "C:\\Users\\ghada\\Downloads\\AWD_Required_Deliverables.pdf",
+    "sha256": "fd3f3a3756f55fb045886b807e772a75bb6ec2ab7b759a134a55b218e51b0600"
+  },
+  {
+    "file": "Validation1_Evaluation_Grid.pdf",
+    "source": "C:\\Users\\ghada\\Downloads\\Validation1_Evaluation_Grid.pdf",
+    "sha256": "232ea8d878a2ac16e52c806596a1739b6dd643b237cb438fa5b3ffcfe1c64116"
+  },
+  {
+    "file": "Presentation_MiniProject_AWD_2026_2027_EN.pptx",
+    "source": "C:\\Users\\ghada\\Downloads\\Presentation_MiniProject_AWD_2026_2027_EN.pptx",
+    "sha256": "a8f44582bac1253492ed7d0f774f7718c53c2a4c2a9c554d528e3615ea46bdb6"
+  },
+  {
+    "file": "07_SHARED_Python_Plant_Disease_Screening_Handbook.md",
+    "source": "C:\\Users\\ghada\\Downloads\\07_SHARED_Python_Plant_Disease_Screening_Handbook.md",
+    "sha256": "9b683c53632827807dd3928f0286f0f415728df421d4ba94b915856e57e7e9dd"
+  }
+]
