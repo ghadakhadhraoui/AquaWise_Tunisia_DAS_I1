@@ -1,150 +1,233 @@
-# AquaWise Tunisia
+# AquaWise Tunisia Session 4 Technical Design
 
-**Technical design for Validation 1 · Session 4**<br>
-ESPRIT · Academic Spring Boot microservices project<br>
-Team of six students · Presenter assignments pending confirmation
+17 November 2026
 
-**Review scope** · Proposed architecture, interfaces and independently runnable service skeletons.
+This document presents the revised six-service design for Validation 1. It covers the farmer workflow, domain boundaries, data ownership, REST and event contracts, technical choices, task allocation and the planned demonstration. The team has adopted the new business breakdown; professor approval and several contract decisions remain pending. Implementation is limited to application initialization and the existing hello status demo.
 
-<div class="page-break"></div>
+## Evidence and status
 
-## 1. Project introduction and environmental context
+PROPOSED describes a design that still needs implementation and approval. IMPLEMENTED means a file or executable behavior exists. VERIFIED requires a recorded test or inspected official source. NEEDS PROFESSOR CONFIRMATION identifies decisions that only the instructor can settle. Reference-author verification claims are not current execution evidence.
 
-AquaWise Tunisia helps farm teams plan irrigation, record measured water use and compare the result with the plan. Tunisia faces water scarcity and climate pressures that complicate agricultural water management. The [World Bank Tunisia Country Climate and Development Report](https://www.worldbank.org/en/country/tunisia/publication/tunisia-country-climate-and-development-report) provides the environmental context. The prototype has no measured conservation outcome.
+The official sources are AWD_Required_Deliverables.pdf, Validation1_Evaluation_Grid.pdf and Presentation_MiniProject_AWD_2026_2027_EN.pptx, copied unchanged to Documentation/References. The nine supplied architecture/handbook files define the team proposal. Their exact hashes and source paths are recorded in MANIFEST.json. No official module sheet was located. The handbooks' claims about its workshops have not been independently verified here.
 
-## 2. Proposed solution and users
+## Topic actors and scope
 
-| Actor | Main responsibilities |
-| --- | --- |
-| Farmer / owner | Registers farms, grants access and reviews usage |
-| Farm manager | Maintains field records, approves schedules and assigns work |
-| Agricultural advisor | Reviews authorized farms and maintains agronomic inputs where permitted |
-| Farm worker | Completes assigned tasks and enters measured water volume |
+The farmer is the single farm owner in the MVP. The farmer registers plots, declares irrigation setup and optional soil information, reviews weather and crop suitability checks, confirms a planting, requests reference water demand, declares water sources/deliveries and records irrigation. Keycloak handles identity and passwords. No worker, manager, invitation or shared-farm model is adopted.
 
-The application links a farm's physical inventory, current crop and soil inputs, and fresh weather data to an estimate. The manager reviews constraints and approves a schedule. The team compares measured volume with the stored plan after completion.
+The main journey starts with a farm and two plots. MS2 supplies sourced environmental context; MS3 offers explainable checks and stores the selected planting; MS4 estimates daily and weekly crop demand; MS5 compares seasonal scenarios with declared supply; MS6 records irrigation and shows differences. Optional leaf screening through MS6 is proposed after scope and model approval.
 
-### Illustrative farmer scenario
+All quantities in teaching examples are illustrative. The project has no sensors. Declared records, model estimates, forecasts and historical scenarios carry distinct provenance. A demand estimate cannot determine exact pumping decisions. No savings, root-cause or disease-diagnosis claim is made.
 
-A manager on a vegetable farm in Nabeul requests an estimate for a field with an active planting season. The system retrieves field area, irrigation capacity, crop and soil parameters, and forecast data. When required data is stale, it asks the manager to refresh it. When inputs support a feasible plan, the manager approves a schedule and assigns a worker. The worker records the actual volume on completion. The manager later compares planned and recorded volume. This example represents a realistic workflow for design discussion and is a hypothetical scenario.
+## Overall architecture and technology choices
 
-## 3. Requirements
+Angular will call protected business APIs through Spring Cloud Gateway. Keycloak issues JWTs and each Java service validates them. Eureka supplies discovery and Config Server centralizes configuration. OpenFeign is the proposed synchronous client; RabbitMQ distributes saved plan and record events. Docker Compose will provide a deployment environment. These platform components are documented and remain unimplemented.
 
-| ID | Requirement | Post-approval acceptance evidence |
+Each Java service owns an independent MySQL database and credentials. MySQL supports the relational local ownership constraints and atomic updates needed by event consumers. Six databases on one instance are proposed, subject to acceptance. No service reads another service's database. The shared Python screening service is stateless in the proposal; the official deck's advanced shared database requirement remains an open decision.
+
+The retained skeleton uses Java 21, Maven 3.9 or later and Spring Boot 4.0.9. Angular 21 uses Node.js 24 for the local demo. Future Spring Cloud and Swagger versions require workshop compatibility checks. Runtime version retention does not imply professor approval of the stack versions.
+
+The complete diagram is Documentation/Diagrams/01-architecture.svg, with editable Mermaid source alongside it. Its service and database links denote the proposed runtime. Current hello calls bypass the proposed Gateway through the Angular development proxy. Python has process health only; there is no model inference or new MS6 HTTP integration.
+
+## Service ownership and data model
+
+### MS1 Farm & Plot Management
+
+Farm and plot register with one owner from JWT; no password handling. Database farm_db is proposed. MS2–MS6 request plot or farm facts and owner checks. No outgoing business calls. No events; owner checks need an immediate reply. Callers fail closed when ownership cannot be checked.
+
+| Proposed class | Persistence role | Relevant fields and types |
 | --- | --- | --- |
-| F1 | Manage profiles, memberships and assignments | A worker can update an assigned task and receives 403 for an unassigned task |
-| F2 | Maintain farms, fields, water sources and equipment | A field lookup returns location, area and relevant resource constraints |
-| F3 | Maintain crop seasons, stages and soil data | A dated lookup resolves the appropriate season and soil profile |
-| F4 | Provide timestamped weather with provenance | A stale forecast is rejected for a new estimate |
-| F5 | Estimate, schedule and track irrigation | Scheduling rechecks limits and task completion records measured volume |
-| F6 | Compare processed actual and planned consumption | Replaying an event does not increase usage totals |
-| N1 | Isolate data and enforce scoped access | Cross-farm requests fail and each service uses separate database credentials |
-| N2 | Preserve completion across outages | A broker outage leaves a durable outbox record for retry |
-| N3 | Trace and explain recommendations | Estimate stores input timestamps, units and constraint results |
-| N4 | Keep local development reproducible | Each skeleton starts on JDK 21 with no dependency on external services |
+| Farm | entity | UUID id, String ownerSub, String name, Decimal latitude, Decimal longitude, Decimal areaM2_optional, Instant createdAt |
+| Plot | entity | UUID id, UUID farmId, String name, Decimal areaM2, Decimal latitude_optional, Decimal longitude_optional, IrrigationMethod irrigationMethod_optional, Decimal efficiencyFraction_optional, DataKind efficiencyKind, Decimal flowLps_optional, Boolean archived |
 
-## 4. Service decomposition and data ownership
+Class diagram 02-farm-plot-service.svg is available in Documentation/Diagrams with its Mermaid source. Fields marked optional are nullable. Cross-service IDs are UUID references, with no database relationships across services. The current Java implementation contains FarmPlotApplication, Controller and an application health test. No domain entity, repository, database connection or business API is implemented.
 
-| Official module | Owned model and decisions | Store |
+| Method and path | Purpose | Called by | Success | Errors |
+|---|---|---|---|---|
+| `POST /api/v1/farms` | Create a farm for the logged-in user | Front end | 201 | 400, 401 |
+| `GET /api/v1/farms` | List my farms | Front end | 200 | 401 |
+| `POST /api/v1/farms/{farmId}/plots` | Add a plot to my farm | Front end | 201 | 400, 401, 403, 404 |
+| `GET /api/v1/plots/{plotId}` | Plot area, location, irrigation setup | Front end, MS3, MS4 | 200 | 401, 403, 404 |
+| `PUT /api/v1/plots/{plotId}/irrigation-setup` | Set method, efficiency, flow | Front end | 200 | 400, 401, 403, 404 |
+| `GET /internal/plots/{plotId}/access` | "May this user use this plot?" plus location | MS2, MS3, MS6 | 200 | 401, 403, 404 |
+| `GET /internal/farms/{farmId}/access` | "May this user use this farm?" | MS5 | 200 | 401, 403, 404 |
+
+Complete request/response examples, error cases, event behavior and proposed acceptance tests are in Documentation/API-Contracts/farm-plot-service.md, derived from 01_MS1_Farm_and_Plot_Student_Handbook.md. Those acceptance tests have not been executed.
+
+### MS2 Agro-Environment
+
+Weather and historical climate context, private declared soil and provenance. Database environment_db is proposed. MS3 requests soil/climate; MS4 requests ET0; MS6 may request past context. MS1 owner check and external Open-Meteo. No events; required context is read synchronously. MS1 down blocks private soil; provider outage permits only bounded-age labeled cache.
+
+| Proposed class | Persistence role | Relevant fields and types |
 | --- | --- | --- |
-| MS1 – User & Access Management (NEW) | UserProfile, FarmMembership, FarmInvitation, WorkerAssignment | MySQL mysql_users |
-| MS2 – Farm & Field Management | Farm, Field, WaterSource, Pump, IrrigationSystem | MySQL mysql_farms |
-| MS3 – Crop & Soil Management | Crop, CropVariety, PlantingSeason, GrowthStage, SoilProfile, SoilMeasurement | MySQL mysql_cropsoil |
-| MS4 – Weather & Climate Intelligence | WeatherProvider, WeatherLocation, WeatherObservation, WeatherForecast, ClimateAlert | MySQL mysql_weather |
-| MS5 – Smart Irrigation Planning | WaterRequirement, IrrigationPlan, IrrigationSchedule, IrrigationTask, IrrigationConstraint | MySQL mysql_irrigation |
-| MS6 – Water Consumption & Analytics | WaterConsumptionRecord, WaterBudget, ConsumptionSummary, EfficiencyReport, WaterCostRecord | MongoDB mongo_analytics |
+| WeatherSnapshot | entity | UUID id, Decimal latitude, Decimal longitude, LocalDate date, Decimal et0Mm_optional, Decimal rainMm_optional, Decimal temperatureC_optional, DataKind dataKind, String provider, Instant fetchedAt, Boolean demoData |
+| ClimateHistoricalSummary | entity | Decimal latitude, Decimal longitude, Integer month, Decimal et0LowMm, Decimal et0TypicalMm, Decimal et0HighMm, Decimal rainLowMm, Decimal rainTypicalMm, Decimal rainHighMm, Decimal temperatureTypicalC, Integer fromYear, Integer toYear, String provider, Instant computedAt |
+| SoilObservation | entity | UUID id, UUID plotId, String ownerSub, Decimal ph_optional, SoilTexture texture_optional, LocalDate observedOn_optional, String sourceNote_optional |
+| SoilMapEstimate | optional_entity | UUID plotId, Decimal ph_optional, SoilTexture texture_optional, String provider, Instant fetchedAt |
 
-The [data dictionary](../DATA-MODEL.md) defines all 30 classes, private Java-typed attributes, proposed operations, enum values, multiplicities and validation rules. [Six class diagrams](../Diagrams/README.md) are the visual reference. They describe planned business behavior.
+Class diagram 03-agro-environment-service.svg is available in Documentation/Diagrams with its Mermaid source. Fields marked optional are nullable. Cross-service IDs are UUID references, with no database relationships across services. The current Java implementation contains AgroEnvironmentApplication, Controller and an application health test. No domain entity, repository, database connection or business API is implemented.
 
-MS1 owns permissions, invitations and worker assignments; Keycloak owns authentication credentials. MS2 owns physical resources and equipment. MS3 owns crop/soil definitions and dated seasons. MS4 owns normalized weather provenance and freshness. MS5 owns requirements, plan approval, schedules and operational task completion. MS6 owns reporting projections, advisory budgets, price snapshots and computed reports.
+| Method and path | Purpose | Called by | Success | Errors |
+|---|---|---|---|---|
+| `GET /api/v1/environment/plots/{plotId}` | Soil, weather and climate summary of one plot, with sources and missing fields | Front end, MS3 | 200 | 401, 403, 404, 503 |
+| `PUT /api/v1/environment/plots/{plotId}/soil` | Save declared soil values | Front end | 200 | 400, 401, 403, 404, 503 |
+| `GET /api/v1/climate/historical?lat=&lon=&from=&to=` | Monthly low, typical, high of past years | Front end, MS4 | 200 | 400, 401, 503 |
+| `GET /internal/weather/daily?lat=&lon=&from=&to=` | Daily ET0, rain, temperature for a list of days | MS4, MS6 | 200 | 400, 401, 503 |
 
-MySQL supports local relational consistency for MS1–MS5. MS6 stores WaterConsumptionRecord, WaterBudget and WaterCostRecord in MongoDB. ConsumptionSummary and EfficiencyReport are computed query DTOs. Unique eventId and taskId indexes prevent duplicate consumption records. Cross-service references are UUID attributes, with no cross-service JPA associations or database foreign keys.
+Complete request/response examples, error cases, event behavior and proposed acceptance tests are in Documentation/API-Contracts/agro-environment-service.md, derived from 02_MS2_Agro_Environment_Student_Handbook.md. Those acceptance tests have not been executed.
 
-### Planning trace and measurements
+### MS3 Crop Suitability & Seasons
 
-A WaterRequirement preserves the selected plantingSeasonId, forecast ID, area, Kc, ET, effective rain and soil snapshot, plus calculation method version and expiry. A reviewed IrrigationPlan references one requirement. It can split approved volume into multiple IrrigationSchedule slots. Each accepted schedule creates one IrrigationTask. A plan owns its IrrigationConstraint check results.
+Explainable crop checks and planting selection, with daily Kc from versioned references. Database crop_db is proposed. MS4 requests planting IDs and daily Kc. MS1 owner/plot check and MS2 environment. No events; MS4 needs Kc before calculation. MS1 down gives 503; missing MS2 context yields UNKNOWN checks.
 
-The crop water method, effective rainfall method and soil interpretation remain proposed. No agronomic algorithm or automatic pump actuation is implemented. Scheduling must refresh resource context and serialize conflicting reservations. Actual execution measurements are stored in MS5 and copied to MS6 as immutable event projections.
-
-### Reporting and cost semantics
-
-ConsumptionSummary sums processed measuredVolumeM3 and plannedVolumeM3. EfficiencyReport currently quantifies planning variance. varianceM3 is consumed minus planned, and variancePercent is that difference divided by planned, multiplied by 100. A zero planned denominator yields null. Physical agronomic efficiency requires additional evidence and an approved definition.
-
-WaterBudget is an advisory volume allocation for a farm or field and period. It supports comparison in MS6. MS5 hard resource checks use MS2 availability and capacity. WaterCostRecord preserves tariffPerM3, tariffSource and effective date. Unpriced records remain visible as unpricedVolumeM3. Price totals use an agreed rounding mode with three TND fractional digits.
-
-
-## 5. Technical architecture
-
-![Target architecture](../Diagrams/01-architecture.svg)
-
-Angular obtains an OIDC token from Keycloak and uses Spring Cloud Gateway for public REST requests. Eureka provides discovery and Spring Cloud Config centralizes configuration. Docker Compose is the planned local integration runtime. Service-specific credentials isolate the five MySQL databases and MS6 MongoDB database. Keycloak has its own infrastructure storage. RabbitMQ carries durable domain events.
-
-Spring Boot **4.0.9** and Spring Cloud **2025.1.4** are the design baseline. The [Spring Cloud 2025.1.4 release](https://spring.io/blog/2026/10/23/spring-cloud-2025-1-4-has-been-released/) is based on Boot 4.0.9. JDK 21 is the build target. The service POMs use Boot's dependency management now. Adopt the Cloud release-train BOM when a Cloud component is introduced. Angular 21 supports the available Node 24 runtime according to the [Angular version matrix](https://angular.dev/reference/versions).
-
-Validation 1 initializes the six Boot applications and Angular home page. Gateway, Eureka, Config, Keycloak, database integrations, OpenFeign, RabbitMQ, Compose and Swagger remain part of the proposed runtime.
-
-## 6. API contracts
-
-| Service | Representative draft operation |
-| --- | --- |
-| MS1 – User & Access Management (NEW) | `GET /api/v1/users/me` |
-| MS2 | `POST /api/v1/farms/{farmId}/fields` |
-| MS3 | `PUT /api/v1/fields/{fieldId}/soil` |
-| MS4 | `GET /api/v1/farms/{farmId}/weather/forecast` |
-| MS5 | `POST /api/v1/fields/{fieldId}/irrigation-estimates` |
-| MS6 | `GET /api/v1/farms/{farmId}/water-analytics` |
-
-The [API contracts](../API-Contracts/README.md) align entity and event fields such as plantingSeasonId, plannedVolumeM3, measuredVolumeM3 and executionStatus. They define request and response fields, HTTP status codes, role requirements and dependency behavior. Publish OpenAPI descriptions and Swagger UI during implementation. Today each application exposes `GET /actuator/health`.
-
-## 7. Synchronous communication
-
-MS5 resolves field and farm scope in MS2, checks the subject's permissions with User & Access, and requests dated crop and weather inputs from MS3 and MS4. OpenFeign fits these reads because the request needs current inputs before it can proceed. Use bounded timeouts and retries for safe reads only. Missing required data yields 422, and unavailable or stale upstream data yields 503. Scheduling refreshes current resource constraints. The [interaction inventory](../API-Contracts/README.md) covers all proposed REST calls and their failure handling.
-
-## 8. Asynchronous communication
-
-MS5 accepts measuredVolumeM3 and measurementMethod at completion, then saves task completion and a `WaterConsumptionRecorded.v1` outbox entry in a single MySQL transaction. A relay retries publication until RabbitMQ confirms it. MS6 persists the consumption record before acknowledging delivery and uses unique keys to prevent duplicate accounting. Reporting is eventually consistent and displays its refresh time. `FarmRegistered.v1` bootstraps the initial owner membership without introducing a synchronous dependency cycle. The [event contracts](../API-Contracts/events.md) define routing keys, payloads and replay behavior.
-
-## 9. Security and Keycloak
-
-Use Authorization Code with PKCE for Angular. Gateway and downstream APIs validate signature, issuer, audience and token expiration. Keep per-farm memberships and worker assignments in User & Access so authorization reflects the current farm scope. Protect internal routes with audience-scoped service credentials. Deny access if membership cannot be verified. Use TLS in shared deployments, scoped database accounts, environment-managed secrets and redacted application logs. Limit management endpoints in deployed environments.
-
-## 10. GitHub and team responsibilities
-
-Use the existing GitHub repository and one focused branch per change. Link issues to reviewable pull requests, and include test evidence. Record work under each contributor's own Git identity. [Team plan](../TEAM-PLAN.md) lists proposed roles, issue descriptions and board stages.
-
-| Presenter slot | Responsibility | Demonstration |
+| Proposed class | Persistence role | Relevant fields and types |
 | --- | --- | --- |
-| 1 | MS1 – User & Access Management (NEW) | Farm membership and task assignment |
-| 2 | MS2 | Field and resource context |
-| 3 | MS3 | Dated crop and soil context |
-| 4 | MS4 | Forecast provenance and freshness |
-| 5 | MS5 | Estimate and completion boundaries |
-| 6 | MS6 | Duplicate-safe analytics and MongoDB |
+| CropProfile | entity | String code, String name, IntegerList plantingMonths, Integer stageIniDays, Integer stageDevDays, Integer stageMidDays, Integer stageLateDays, Decimal kcIni, Decimal kcMid, Decimal kcEnd, Decimal tempOptMinC_optional, Decimal tempOptMaxC_optional, Decimal tempAbsMinC_optional, Decimal tempAbsMaxC_optional, Decimal phAbsMin_optional, Decimal phAbsMax_optional, String sourceKc, String sourceStages, String sourceEcology, String localNote_optional, Integer version |
+| CropAssessment | entity | UUID id, UUID plotId, String ownerSub, String cropCode, LocalDate plantingDate, CheckResultList checks, Integer profileVersion, Instant createdAt |
+| Planting | entity | UUID id, UUID plotId, UUID farmId, String ownerSub, String cropCode, LocalDate plantingDate, PlantingStatus status, Integer profileVersion |
+| CheckResult | value | String name, CheckStatus result, String reason, String source |
 
-## 11. Development timeline
+Class diagram 04-crop-suitability-service.svg is available in Documentation/Diagrams with its Mermaid source. Fields marked optional are nullable. Cross-service IDs are UUID references, with no database relationships across services. The current Java implementation contains CropSuitabilityApplication, Controller and an application health test. No domain entity, repository, database connection or business API is implemented.
 
-| Milestone | Evidence |
-| --- | --- |
-| Session 4 | Review scope, models and interfaces. Demonstrate service health |
-| First iteration after approval | Keycloak realm, gateway, discovery, config and private stores |
-| Second iteration | Core CRUD, scoped access and forecast adapter |
-| Third iteration | Scheduling, task completion, event delivery and analytics |
-| Integration and defense | Failure tests, security checks, dry run and authentic contribution evidence |
+| Method and path | Purpose | Called by | Success | Errors |
+|---|---|---|---|---|
+| `GET /api/v1/crops` | List the supported crops with their sources | Front end | 200 | 401 |
+| `POST /api/v1/crop-assessments` | Run the three checks for one or more crops on a plot | Front end | 201 | 400, 401, 403, 404, 503 |
+| `POST /api/v1/plantings` | Confirm a crop and a planting date for a plot | Front end | 201 | 400, 401, 403, 404, 409, 503 |
+| `GET /api/v1/plantings?plotId=` | My plantings on a plot | Front end | 200 | 401, 403 |
+| `GET /internal/plantings/{id}/kc?from=&to=` | Kc for each day between two dates | MS4 | 200 | 401, 403, 404, 422 |
 
-## 12. Risks and mitigation
+Complete request/response examples, error cases, event behavior and proposed acceptance tests are in Documentation/API-Contracts/crop-suitability-service.md, derived from 03_MS3_Crop_Suitability_and_Seasons_Student_Handbook.md. Those acceptance tests have not been executed.
 
-| Risk | Mitigation |
-| --- | --- |
-| Sparse or stale weather and soil inputs | Track freshness and block estimates missing required data |
-| Model assumptions unsuitable for local practice | Validate parameters and constraints with an agricultural advisor before relying on recommendations |
-| Cross-farm disclosure | Enforce membership in services and test wrong-farm and unassigned-worker requests |
-| Duplicate events or broker outage | Transactional outbox, idempotent storage, retries and dead-letter review |
-| Volume or cost misinterpretation | Store units explicitly and surface unpriced volume |
-| Integration delay | Agree on contracts first and test each service independently |
+### MS4 Water Demand Estimates
 
-## 13. Conclusion
+Reference crop-water demand using ETc, area and optional efficiency. Database water_estimate_db is proposed. MS5 requests seasonal estimates; the frontend requests saved week plans. MS1 area/efficiency, MS2 ET0 and MS3 Kc. Publishes WaterPlanCreated and WaterPlanRevised with daily values to MS5/MS6. Missing input gives 422; dependency down gives 503 and no finalized estimate.
 
-The proposal separates access, farm inventory, agronomy, weather, irrigation operations and analytics by data ownership. The six module names are final for the team. Validation 1 seeks professor approval of detailed entities, constraints, interfaces and calculation assumptions. Forecast provider, agronomic method, freshness thresholds and tariff sourcing remain decisions for later iterations.
+| Proposed class | Persistence role | Relevant fields and types |
+| --- | --- | --- |
+| WeekEstimate | entity | UUID id, Integer revision, UUID plantingId, UUID plotId, UUID farmId, String ownerSub, LocalDate startDate, LocalDate endDate, Decimal areaM2, Decimal efficiencyFraction_optional, Integer cropProfileVersion, String weatherProvider, Instant weatherFetchedAt, Boolean weatherStale, String methodVersion, Boolean published, Instant createdAt |
+| DailyEstimate | entity | UUID planId, Integer revision, LocalDate date, Decimal et0Mm, Decimal kc, Decimal rainMm, Decimal etcMm, Decimal cropUseM3, Decimal grossM3_optional |
+| SeasonalEstimate | entity | UUID id, UUID plantingId, UUID plotId, UUID farmId, String ownerSub, ClimateScenario scenario, YearMonth month, Decimal et0Mm, Decimal meanKc, Decimal etcMm, Decimal cropUseM3, Decimal grossM3_optional, String methodVersion, Instant createdAt |
 
-This report follows the supplied Session 4 brief. The professor's deliverables and evaluation-grid PDFs were unavailable in the inspected Documents and attachment locations.
+Class diagram 05-water-demand-service.svg is available in Documentation/Diagrams with its Mermaid source. Fields marked optional are nullable. Cross-service IDs are UUID references, with no database relationships across services. The current Java implementation contains WaterDemandApplication, Controller and an application health test. No domain entity, repository, database connection or business API is implemented.
 
-The initial planning model uses one normalized daily WeatherForecast for the selected local day. sourceForecastId identifies that full interval. Missing full-day coverage blocks a requirement. Supporting several source intervals would require a later collection of forecast references. This is a proposed simplification.
+| Method and path | Purpose | Called by | Success | Errors |
+|---|---|---|---|---|
+| `POST /api/v1/water-estimates/week` | Compute, save and publish a plan for 1 to 7 days | Front end | 201 | 400, 401, 403, 404, 422, 503 |
+| `GET /api/v1/water-estimates/week/{planId}` | Read a saved plan with its inputs | Front end | 200 | 401, 403, 404 |
+| `POST /internal/water-estimates/season` | Compute one seasonal scenario for a planting | MS5 | 200 | 400, 401, 403, 404, 422, 503 |
+
+Complete request/response examples, error cases, event behavior and proposed acceptance tests are in Documentation/API-Contracts/water-demand-service.md, derived from 04_MS4_Water_Demand_Estimates_Student_Handbook.md. Those acceptance tests have not been executed.
+
+### MS5 Seasonal Water Budget & Supply
+
+Declared water sources and deliveries, historical seasonal scenarios and conditional storage projection. Database supply_db is proposed. Frontend reads supply status and scenarios. MS1 farm owner check and MS4 seasonal values. Consumes plan events and IrrigationRecorded; publishes no event. Owner dependency down gives 503; missing scenario stays explicitly unavailable.
+
+| Proposed class | Persistence role | Relevant fields and types |
+| --- | --- | --- |
+| WaterSource | entity | UUID id, UUID farmId, String ownerSub, String name, Boolean hasStorage, Decimal capacityM3_optional, Decimal flowLps_optional |
+| Delivery | entity | UUID id, UUID sourceId, LocalDate expectedDate, Decimal expectedVolumeM3_optional, LocalDate receivedDate_optional, Decimal receivedVolumeM3_optional, Decimal durationMin_optional, Decimal flowLps_optional, DataKind volumeKind |
+| StorageReading | entity | UUID id, UUID sourceId, Instant readAt, Decimal volumeM3 |
+| PlanDayCopy | projection | UUID planId, Integer revision, UUID farmId, UUID plotId, String ownerSub, LocalDate date, Decimal cropUseM3, Decimal grossM3_optional |
+| RecordedUseCopy | projection | UUID recordId, UUID farmId, UUID plotId, String ownerSub, LocalDate date, Decimal volumeM3_optional, DataKind volumeKind |
+| ProcessedEvent | entity | UUID eventId_unique |
+| ScenarioBudget | entity | UUID id, UUID plantingId, UUID farmId, String ownerSub, ScenarioMonthList scenarios, Instant createdAt |
+
+Class diagram 06-water-budget-service.svg is available in Documentation/Diagrams with its Mermaid source. Fields marked optional are nullable. Cross-service IDs are UUID references, with no database relationships across services. The current Java implementation contains WaterBudgetApplication, Controller and an application health test. No domain entity, repository, database connection or business API is implemented.
+
+| Method and path | Purpose | Called by | Success | Errors |
+|---|---|---|---|---|
+| `POST /api/v1/water-sources` | Declare the farm's source | Front end | 201 | 400, 401, 403, 409, 503 |
+| `POST /api/v1/water-deliveries` | Enter an expected delivery | Front end | 201 | 400, 401, 403, 404 |
+| `PATCH /api/v1/water-deliveries/{id}/received` | Confirm a delivery: date, and volume or duration and flow | Front end | 200 | 400, 401, 403, 404 |
+| `POST /api/v1/storage-readings` | Enter a basin reading | Front end | 201 | 400, 401, 403, 404, 422 |
+| `GET /api/v1/water-supply-status?farmId=` | Deliveries with lateness; stock projection if storage | Front end | 200 | 401, 403, 404 |
+| `GET /api/v1/seasonal-water-budget?plantingId=&months=` | Low, typical, high demand by month, next to declared access | Front end | 200 | 400, 401, 403, 404 |
+
+Complete request/response examples, error cases, event behavior and proposed acceptance tests are in Documentation/API-Contracts/water-budget-service.md, derived from 05_MS5_Seasonal_Water_Budget_and_Supply_Student_Handbook.md. Those acceptance tests have not been executed.
+
+### MS6 Irrigation Journal & Analytics
+
+Declared irrigation journal, plan-versus-record differences and optional leaf-screening metadata. Database journal_db is proposed. Frontend creates and reads records, analytics and optional screening. MS1 plot owner check, optional MS2 context and proposed Python inference. Consumes plan events and publishes IrrigationRecorded to MS5. MS1 down blocks writes; Python down affects only screening; weather context is optional.
+
+| Proposed class | Persistence role | Relevant fields and types |
+| --- | --- | --- |
+| IrrigationRecord | entity | UUID id, UUID plotId, UUID farmId, String ownerSub, LocalDate date, Decimal volumeM3_optional, Decimal durationMin_optional, Decimal flowLps_optional, DataKind volumeKind, String note_optional, Boolean published, Instant createdAt |
+| PlanDayCopy | projection | UUID planId, Integer revision, UUID plotId, UUID farmId, String ownerSub, LocalDate date, Decimal cropUseM3, Decimal grossM3_optional |
+| ProcessedEvent | entity | UUID eventId_unique |
+| LeafCheck | optional_entity | UUID id, UUID plotId, String ownerSub, String cropCode, ScreeningStatus status, String topClass_optional, Decimal confidence_optional, String modelName, String modelVersion, Instant createdAt |
+| DayComparison | calculated_DTO | LocalDate date, Decimal plannedGrossM3_optional, Decimal recordedM3_optional, Decimal differenceM3_optional, Decimal differencePercent_optional, String flag_optional, String cause_UNKNOWN |
+
+Class diagram 07-irrigation-journal-service.svg is available in Documentation/Diagrams with its Mermaid source. Fields marked optional are nullable. Cross-service IDs are UUID references, with no database relationships across services. The current Java implementation contains IrrigationJournalApplication, Controller and an application health test. No domain entity, repository, database connection or business API is implemented.
+
+| Method and path | Purpose | Called by | Success | Errors |
+|---|---|---|---|---|
+| `POST /api/v1/irrigation-records` | Save one irrigation; publish the event | Front end | 201 | 400, 401, 403, 404, 503 |
+| `GET /api/v1/irrigation-records?plotId=&from=&to=` | My records | Front end | 200 | 401, 403 |
+| `GET /api/v1/irrigation-analytics?plotId=&from=&to=` | Plan and record per day, with marks | Front end | 200 | 400, 401, 403 |
+| `POST /api/v1/leaf-checks` | Upload a leaf photo; pass it to Python; show the answer | Front end | 201 | 400, 401, 403, 413, 415, 503 |
+
+Complete request/response examples, error cases, event behavior and proposed acceptance tests are in Documentation/API-Contracts/irrigation-journal-service.md, derived from 06_MS6_Irrigation_Journal_and_Analytics_Student_Handbook.md. Those acceptance tests have not been executed.
+
+## Relationships and database boundaries
+
+Farm has zero or more Plots and each Plot belongs to exactly one Farm. CropProfile is referenced by CropAssessment and Planting. CropAssessment contains structured CheckResult values. WeekEstimate owns one to seven DailyEstimate values per revision. WaterSource has zero or more Delivery and StorageReading rows. PlanDayCopy and RecordedUseCopy are service-local event projections. The same names in MS5 and MS6 denote independent local copies. ProcessedEvent has a unique eventId in each consumer's database. DayComparison is calculated output, with no persistent table. LeafCheck and SoilMapEstimate require optional-feature approval.
+
+The ClimateHistoricalSummary natural key, plan revision storage, immutable crop profile versions and overlapping plan ordering need explicit decisions. There is no justified inheritance hierarchy. No REST dependency appears as a foreign-key relationship in a class diagram.
+
+## REST communications and failure behavior
+
+The proposed graph has no synchronous cycle. MS2 calls MS1. MS3 calls MS1 and MS2. MS4 calls MS1, MS2 and MS3. MS5 calls MS1 and MS4. MS6 calls MS1, optional MS2 and shared Python. MS1 calls no business service. Ownership checks are required before private reads and writes. Internal paths have no public Gateway routes, including routes created automatically from discovery.
+
+Java callers forward the validated user's JWT. The shared rules' general forwarding sentence has an explicit exception from Python handbook 07: MS6 checks ownership first and sends only the image and cropCode to Python. Private network and service identity protection need a deployment decision. Proposed connect/read timeouts are 3/5 seconds and remain assumptions.
+
+MS2 fails closed for private soil if MS1 is unavailable. A provider outage may use an explicitly stale snapshot within the proposed 24-hour bound; otherwise it returns 503. MS3 may return UNKNOWN environmental checks if MS2 is unavailable. MS4 returns 503 for required dependencies offline, or 422 with missing fields when required input is absent. It saves no finalized new plan in those cases. MS5 shows scenario unavailable if MS4 fails, but never calculates ETc itself. MS6 keeps journal comparison usable if optional weather or Python fails; ownership failure still blocks private operations.
+
+## RabbitMQ communications
+
+Use the proposed topic exchange aquawise.events. MS4 publishes WaterPlanCreated on water.plan.created and WaterPlanRevised on water.plan.revised. MS5 uses queue ms5.water-plan and MS6 uses ms6.water-plan. MS6 publishes IrrigationRecorded on irrigation.recorded, consumed by MS5 through ms5.irrigation-recorded. MS1, MS2, MS3 and Python publish and consume no MVP events.
+
+A plan event carries eventId, eventType, schemaVersion 1, occurredAt, producer, planId, revision, ownerSub, farmId, plotId, plantingId and every daily date/cropUseM3/grossM3 value. An unknown efficiency leaves grossM3 null. A weekly sum alone is insufficient. A record event carries eventId/type/schema/time/producer, recordId, ownerSub, farmId, plotId, date, nullable volumeM3 and volumeKind. Exact illustrative JSON is in API-Contracts/events.md and source shared rules section 4.
+
+Each consumer inserts the unique eventId and updates its read model in one local transaction, commits, and acknowledges afterward. Redelivery is possible. Duplicate IDs and old revisions are ignored. Save and publish are separate operations; a published flag and retry are proposed, with stable event identity needing a decision. Exactly-once delivery and automatic atomicity between MySQL and RabbitMQ are not assumed.
+
+## Units calculations and provenance
+
+IDs are UUID text. Dates use the Tunisia calendar with zone Africa/Tunis; timestamps are UTC. Fields name their units, including areaM2, et0Mm, etcMm, rainMm, cropUseM3, grossM3, volumeM3, flowLps, durationMin, efficiencyFraction and temperatureC. Unknown is null with UNKNOWN, never an invented zero. Labels include DECLARED, FORECAST, ESTIMATED, SCENARIO and UNKNOWN; demoData is a separate boolean. Preserve full precision for sums and round for display.
+
+Only MS4 computes crop demand. The proposed equations are etcMm = kc times et0Mm, cropUseM3 = etcMm times areaM2 divided by 1000, and grossM3 = cropUseM3 divided by declared efficiencyFraction. When efficiency is unknown, grossM3 remains null. Rain is displayed without subtraction. This method lacks soil water balance and cannot prescribe when to irrigate.
+
+Teaching example: 6 mm ET0, Kc 1.15 and 5000 m2 produce 6.9 mm ETc, 34.5 m3 crop use and 38.333... m3 gross at efficiency 0.90. Seven identical days total 268.333... m3 gross before display rounding. Historical monthly low/typical/high scenarios use past years and are not forecasts.
+
+MS5 and MS6 separately convert declared duration and flow to water volume: durationMin times 60 times flowLps divided by 1000. For 120 minutes and 5 L/s the result is 36 m3. Duration alone produces UNKNOWN. MS5 uses recorded use instead of planned use for a day and must avoid double subtraction. Storage projections require declared storage and a fresh reading. Farms without storage receive delivery dates, delays and demand context, with no depletion date or sufficiency ratio.
+
+MS6 uses proposed anomaly limits of 30 percent and 5 m3, with configurable thresholds still requiring acceptance. A flag is a discrepancy with UNKNOWN cause. It does not establish a leak or savings. Zero planned volume, incomplete recorded quantities and comparison with net crop use require the decisions in REFERENCE-DECISIONS.md.
+
+## Shared Python screening proposal
+
+The team proposes FastAPI with a pretrained leaf classifier, called only by MS6. No training is planned. POST /predict-leaf accepts an image and cropCode, with proposed JPEG/PNG and 5 MB constraints. It returns CLASSIFIED, UNCERTAIN, UNSUPPORTED_CROP or INVALID_IMAGE, with applicable score, model/version and limitations. The proposed threshold starts at 0.85 subject to testing. Confidence is a model score and does not establish a calibrated probability of a correct diagnosis.
+
+Choose a model only after licence and class coverage review and an independent field-photo gate using at least 50 permitted examples, with a declared pass line before testing. No model, licence approval or performance measurement exists yet. Store optional result metadata in MS6 only after approval, with no image persistence. A shared PostgreSQL result table is a possible professor-requested change, not an implemented feature.
+
+Current Python code is only a FastAPI process-health scaffold that truthfully reports modelLoaded false. The previous weather sample is retired on this migration branch and remains recoverable in Git. The proposed model-ready health contract and actual Java-to-Python inference are pending.
+
+## Repository team planning and risks
+
+The repository keeps Backend, Frontend, Documentation/Presentation, Documentation/Diagrams, API-Contracts, Technical-Document and Infrastructure. The migration preserves Maven projects through Git moves, keeps ports and hello text, and imports the actual Angular six-service status implementation. Historical module branches remain intact. The recovery tag and before/after tree are in MIGRATION-REPORT.md. No rollout to historical branches is performed.
+
+The team has six unnamed slots. Each owns one service and must make genuine commits and present its own module. Proposed shared leads cover security/Gateway, providers, Eureka/Config, units/contracts, event review and Docker/Python. Names, GitHub handles, Python owner/reviewer and project board URL remain TO ASSIGN. Existing author identities do not demonstrate six personal contributors. GitHub connector errors leave public visibility, teacher collaboration and task-board access unverified.
+
+Session 4 requires review and approval. The provisional future schedule follows the AWD deck: Session 5 Gateway, Session 6 synchronous communication, Session 7 messaging, Session 8 security, Session 9 Docker, Session 10 final defense. No new business development is performed during this migration.
+
+The main risks are acceptance of the shared Python/database design, incomplete personal ownership/contribution evidence, and unresolved version/event/unknown-data contracts. Mitigations are written professor clarification, authentic student review/commits, and a contract freeze before coding. Provider and model uncertainty require sources, timestamps, nulls and explicit limitations. Version compatibility and laptop resource limits require later platform tests.
+
+## Oral presentation and submission
+
+The planned ten-minute running order assigns two minutes to topic/workflow/architecture, six minutes to the six owners, then two minutes to communications, shared Python, Git/planning and the approval/demo wrap-up. Each module's diagram and API slide share its sixty-second allocation. The defense guide contains individual scripts and concept questions. Rehearsal and actual speaking readiness remain unverified. The official deliverables allow ten to fifteen minutes while the rubric agenda targets ten; the plan uses ten.
+
+One student must submit the public repository link, project name, real team members, technical document, presentation and overall diagram to Blackboard. The teacher must be a repository collaborator. The union of the two official checklists is used. Publication of the migration, public access, collaborator permission, board and Blackboard receipt require manual action. The official grid is worth 12 team points plus 8 individual points. A local audit cannot award a grade or verify live oral performance.
+
+## Verification and outstanding decisions
+
+Actual commands, results and limitations are recorded in Documentation/VERIFICATION.md. Official criterion status is in VALIDATION1-CHECKLIST.md. Business acceptance scenarios in the handbooks remain not executed. Gateway, discovery, Config, Keycloak, databases, RabbitMQ, Docker and model inference are proposed. No evidence for them is inferred from a hello response.
+
+Before rollout, settle the six-student/shared-service interpretation, database choice, workshop versions and initialization permission with the professor. The team must also resolve plan/profile keying, duplicate publication identity, overlapping plan ordering, record correction semantics and unknown comparison basis. The full proposed corrections are in REFERENCE-DECISIONS.md. Original sources remain unchanged.

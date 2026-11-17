@@ -1,29 +1,29 @@
 flowchart TB
-  UI["Angular placeholder"]
-  UI -->|OIDC / PKCE planned| KC["Keycloak"]
-  subgraph DC["Docker Compose — target runtime, planned"]
-    GW["Spring Cloud Gateway"]
-    EU["Eureka Discovery<br/>all six services"]
-    CFG["Config Server<br/>all six services"]
-    ROUTES["REST APIs for all six services<br/>MS2–MS6 check MS1 access<br/>MS5 reads MS2, MS3 and MS4"]
-    GW -->|Public REST / JWT| ROUTES
-    EU -.- GW
-    CFG -.- GW
-    ROUTES --> S1["MS1 – User & Access Management (NEW)"]
-    ROUTES --> S2["MS2 – Farm & Field Management"]
-    ROUTES --> S3["MS3 – Crop & Soil Management"]
-    ROUTES --> S4["MS4 – Weather & Climate Intelligence"]
-    ROUTES --> S5["MS5 – Smart Irrigation Planning"]
-    ROUTES --> S6["MS6 – Water Consumption & Analytics"]
-    S1 --> D1[("MySQL mysql_users")]
-    S2 --> D2[("MySQL mysql_farms")]
-    S3 --> D3[("MySQL mysql_cropsoil")]
-    S4 --> D4[("MySQL mysql_weather")]
-    S5 --> D5[("MySQL mysql_irrigation")]
-    S6 --> D6[("MongoDB mongo_analytics")]
-    ROUTES -.->|MS2 and MS5 publish events| MQ["RabbitMQ<br/>FarmRegistered.v1 → MS1<br/>WaterConsumptionRecorded.v1 → MS6"]
+  F["Farmer / one owner per farm"] --> UI
+  subgraph DEPLOY["Docker Compose proposed"]
+    UI["Angular frontend"] -->|"JWT and REST"| GW["Spring Cloud Gateway"]
+    UI -. "OIDC PKCE" .-> KC["Keycloak"]
+    GW --> M1 & M2 & M3 & M4 & M5 & M6
+    subgraph BUSINESS["Six student services"]
+      M1["MS1 Farm & Plot Management"] --- D1[("farm_db")]
+      M2["MS2 Agro-Environment"] --- D2[("environment_db")]
+      M3["MS3 Crop Suitability & Seasons"] --- D3[("crop_db")]
+      M4["MS4 Water Demand Estimates"] --- D4[("water_estimate_db")]
+      M5["MS5 Seasonal Water Budget & Supply"] --- D5[("supply_db")]
+      M6["MS6 Irrigation Journal & Analytics"] --- D6[("journal_db")]
+    end
+    M4 -->|"plan events"| MQ["RabbitMQ / aquawise.events"]
+    M6 -->|"irrigation.recorded"| MQ
+    MQ -->|"plans and records"| M5
+    MQ -->|"plans"| M6
+    M6 -->|"image and cropCode / internal REST"| PY["Shared FastAPI / proposed pretrained model"]
+    EU["Eureka discovery"]
+    CF["Config Server"]
+    GW -. "lookup" .-> EU
+    GW -. "settings" .-> CF
+    BUSINESS -.-> EU
+    BUSINESS -.-> CF
+    BUSINESS -. "each validates JWT" .-> KC
   end
-  UI -->|REST with JWT planned| GW
-  ROUTES -->|MS4 provider REST| WX["Weather provider"]
-  classDef built fill:#cbeee2,stroke:#08776a,color:#123037
-  class UI,S1,S2,S3,S4,S5,S6 built
+  M2 -->|"HTTPS"| OM["Open-Meteo / external provider"]
+  M2 -. "optional test" .-> SOIL["SoilGrids / WCS"]

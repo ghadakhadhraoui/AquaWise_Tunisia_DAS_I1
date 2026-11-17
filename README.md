@@ -1,39 +1,35 @@
 # AquaWise Tunisia
 
-AquaWise Tunisia is a student project for managing farm irrigation. The proposed system helps farm teams plan watering and compare measured water use with approved schedules.
+AquaWise Tunisia is an academic project for farmers who need to understand crop water demand, organize water deliveries and keep an irrigation journal. A farmer registers a farm and plots, reviews environmental context and crop options, requests reference water-demand estimates, and compares those estimates with declared irrigation records.
 
-The Session 4 demo includes six Spring Boot services, an Angular dashboard, and a Python weather endpoint. Each Spring Boot service exposes a standalone `GET /hello` endpoint. The weather service also calls FastAPI over HTTP using sample weather data. The [technical report](Documentation/Technical-Document/Validation-1.md) describes the planned irrigation and water-use features.
+This branch contains the revised Session 4 design and the existing application initialization demo. The business features described below are PROPOSED. The six hello endpoints and Angular status checks are the implemented demo. See [verification](Documentation/VERIFICATION.md) for actual results and [open decisions](Documentation/REFERENCE-DECISIONS.md) for questions requiring approval.
 
 ## Services
 
-Each service has its own Git branch. The branch name matches the directory name under `Backend/`.
+| Module | Responsibility | Project | Port | Proposed MySQL database |
+| --- | --- | --- | --- | --- |
+| MS1 | Farm & Plot Management | `Backend/farm-plot-service/` | 8081 | `farm_db` |
+| MS2 | Agro-Environment | `Backend/agro-environment-service/` | 8082 | `environment_db` |
+| MS3 | Crop Suitability & Seasons | `Backend/crop-suitability-service/` | 8083 | `crop_db` |
+| MS4 | Water Demand Estimates | `Backend/water-demand-service/` | 8084 | `water_estimate_db` |
+| MS5 | Seasonal Water Budget & Supply | `Backend/water-budget-service/` | 8085 | `supply_db` |
+| MS6 | Irrigation Journal & Analytics | `Backend/irrigation-journal-service/` | 8086 | `journal_db` |
 
-| Module | Branch and directory name | Demo endpoint |
-| --- | --- | --- |
-| MS1 — User & Access Management | `user-access-service` | [localhost:8081/hello](http://localhost:8081/hello) |
-| MS2 — Farm & Field Management | `farm-field-service` | [localhost:8082/hello](http://localhost:8082/hello) |
-| MS3 — Crop & Soil Management | `crop-soil-service` | [localhost:8083/hello](http://localhost:8083/hello) |
-| MS4 — Weather & Climate Intelligence | `weather-climate-service` | [localhost:8084/hello](http://localhost:8084/hello) |
-| MS5 — Smart Irrigation Planning | `smart-irrigation-service` | [localhost:8085/hello](http://localhost:8085/hello) |
-| MS6 — Water Consumption & Analytics | `water-consumption-analytics-service` | [localhost:8086/hello](http://localhost:8086/hello) |
+The shared [Python component](Backend/shared-leaf-screening/README.md) is initialized separately. Pretrained leaf screening and its MS6 caller remain proposed. Keycloak handles login and JWT issuance. MS1 handles farm and plot ownership.
 
-## Run a service locally
+## Run the initialization demo
 
-Install JDK 21 and Maven 3.9 or later. Open a terminal at the repository root. For example, to start MS1:
+Use JDK 21 and Maven 3.9 or later. Run commands from the repository root on this migration branch. Each service has an independent Maven project.
 
 ```powershell
-git fetch origin
-git switch user-access-service
-mvn -f Backend/user-access-service/pom.xml clean spring-boot:run
+git switch migration/validation1-new-architecture-2026-11-17
+mvn -f Backend/farm-plot-service/pom.xml clean verify
+mvn -f Backend/farm-plot-service/pom.xml spring-boot:run
 ```
 
-Wait for Spring Boot to log `Started UserAccessApplication`, then open [localhost:8081/hello](http://localhost:8081/hello). The response is `Hello from MS1`. For another module, substitute its branch, directory name, and URL from the table. Use the exact path `/hello` without a trailing slash.
+Open http://localhost:8081/hello for `Hello from MS1`. For MS2 through MS6, replace farm-plot-service with the directory in the table and use ports 8082 through 8086. All six applications are present on this migration branch, so use one terminal per service. Their health route is /actuator/health. No database or shared infrastructure is required for hello. Stop an earlier process with Ctrl+C before restarting on its port.
 
-The hello endpoints run independently of Angular, FastAPI, and any database. If the port is already in use, check the URL before starting another instance. Use `Ctrl+C` in the running service's terminal to stop it before restarting or switching branches.
-
-## Run the dashboard and weather demo
-
-The dashboard is on `angular-frontend`. With Node.js 24 and npm installed, run these commands from a checkout of that branch:
+With Node.js 24 and npm, run the dashboard in a seventh terminal:
 
 ```powershell
 cd Frontend
@@ -41,24 +37,30 @@ npm ci
 npm start
 ```
 
-Open [localhost:4200](http://localhost:4200). To run several modules alongside the dashboard, use separate checkouts or Git worktrees so that each component stays on its own branch.
+Open http://localhost:4200. The existing development proxy calls the six real hello endpoints and shows ONLINE or OFFLINE. Gateway routing and protected business screens remain proposed.
 
-FastAPI is on `weather-climate-service`. From the root of that checkout, with Python available, run:
+## Repository layout
 
-```powershell
-cd Backend/weather-climate-service/fastapi
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe -m uvicorn app:app --port 8000
+```text
+Backend/                         Six Spring Boot projects and shared FastAPI initialization
+Frontend/                        Angular status demo
+Documentation/References/        Original handbooks and professor requirements
+Documentation/Presentation/      Session 4 slides with speaker notes
+Documentation/Diagrams/          Editable Mermaid sources and SVG exports
+Documentation/API-Contracts/     Proposed business endpoints and events
+Documentation/Technical-Document/ Editable technical report and PDF
+Infrastructure/                  Proposed platform design
 ```
 
-With both weather processes running, open [localhost:8000/weather](http://localhost:8000/weather) for the direct FastAPI response and [localhost:8084/weather](http://localhost:8084/weather) for the response relayed by Spring Boot.
+## Validation documents
 
-## Session 4 documentation
+- [Technical report](Documentation/Technical-Document/Validation-1.md), [editable LaTeX](Documentation/Technical-Document/Validation-1.tex) and [PDF](Documentation/Technical-Document/Validation-1.pdf)
+- [Presentation](Documentation/Presentation/AquaWise-Tunisia-Validation-1.pptx), [defense guide](Documentation/SESSION4_DEFENSE_GUIDE.md) and [team allocation](Documentation/TEAM-PLAN.md)
+- [Architecture and diagrams](Documentation/Diagrams/README.md), [data model](Documentation/DATA-MODEL.md) and [contracts](Documentation/API-Contracts/README.md)
+- [Migration record](Documentation/MIGRATION-REPORT.md), [rubric audit](Documentation/VALIDATION1-CHECKLIST.md) and [submission checklist](Documentation/SUBMISSION.md)
 
-- [Presentation slides](Documentation/Presentation/AquaWise-Tunisia-Validation-1.pptx) and [defense guide](Documentation/SESSION4_DEFENSE_GUIDE.md)
-- [Technical report (PDF)](Documentation/Technical-Document/Validation-1.pdf) and [design review](Documentation/SESSION4_DESIGN_REVIEW.md)
-- [Architecture and UML diagrams](Documentation/Diagrams/README.md) and [data model](Documentation/DATA-MODEL.md)
-- [Draft API contracts](Documentation/API-Contracts/README.md) and [team plan](Documentation/TEAM-PLAN.md)
+## Team and Git workflow
 
-Deployment files belong in `Infrastructure/`. See [CONTRIBUTING.md](CONTRIBUTING.md) and [AGENTS.md](AGENTS.md) for repository conventions.
+Six student slots are defined in the team plan. Their real names, GitHub handles and shared-task assignments still need confirmation. Existing Git history contains two author identities associated with the repository owner; it does not establish six personal contributions.
+
+The migration is isolated on its own branch. Existing module branches remain recoverable and retain the previous design. Review [AGENTS.md](AGENTS.md) and [contribution conventions](CONTRIBUTING.md) before further changes. Professor approval and a team decision are required before business implementation and rollout of the new architecture.

@@ -1,0 +1,27 @@
+sequenceDiagram
+  actor F as Farmer
+  participant G as Gateway
+  participant M6 as MS6 Journal Analytics
+  participant M1 as MS1 Farm Plot
+  participant P as Shared FastAPI
+  F->>G: POST /api/v1/leaf-checks image cropCode plotId + JWT
+  G->>M6: request and JWT
+  M6->>M1: plot owner check + JWT
+  alt access denied
+    M1-->>M6: 403
+    M6-->>G: 403 no inference
+  else access granted
+    M1-->>M6: 200 allowed
+    Note over M6,P: Proposed flow.<br/>Inference not implemented.
+    M6->>P: POST /predict-leaf image and cropCode only
+    P->>P: validate and run approved model
+    alt unavailable
+      P-->>M6: 503
+      M6-->>G: 503 leaf feature unavailable
+    else result
+      P-->>M6: status score version and limits
+      M6->>M6: save approved metadata only
+      M6-->>G: 201 screening result
+    end
+  end
+  G-->>F: response

@@ -1,26 +1,26 @@
-# Session 4 diagram index
+# Validation 1 diagrams
 
-The six official module names are final. Classes and communication paths are proposed designs. The diagrams do not imply implemented persistence or calculations.
+All diagrams describe PROPOSED business design. The six Java projects implement hello and health only. Open SVG files in a browser and zoom for field details; Mermaid sources remain editable. Class associations carry multiplicities without descriptive arrow labels. Optional entities, event projections and calculated DTOs are marked explicitly. See DATA-MODEL.md and REFERENCE-DECISIONS.md in the parent folder for proposed keys and unresolved versions.
 
-| Module | Editable Mermaid | SVG export |
+| Diagram | Editable source | Browser export |
 | --- | --- | --- |
-| MS1 – User & Access Management (NEW) | [02-user-access-service.mmd](02-user-access-service.mmd) | [02-user-access-service.svg](02-user-access-service.svg) |
-| MS2 – Farm & Field Management | [03-farm-field-service.mmd](03-farm-field-service.mmd) | [03-farm-field-service.svg](03-farm-field-service.svg) |
-| MS3 – Crop & Soil Management | [04-crop-soil-service.mmd](04-crop-soil-service.mmd) | [04-crop-soil-service.svg](04-crop-soil-service.svg) |
-| MS4 – Weather & Climate Intelligence | [05-weather-climate-service.mmd](05-weather-climate-service.mmd) | [05-weather-climate-service.svg](05-weather-climate-service.svg) |
-| MS5 – Smart Irrigation Planning | [06-smart-irrigation-service.mmd](06-smart-irrigation-service.mmd) | [06-smart-irrigation-service.svg](06-smart-irrigation-service.svg) |
-| MS6 – Water Consumption & Analytics | [07-water-consumption-analytics-service.mmd](07-water-consumption-analytics-service.mmd) | [07-water-consumption-analytics-service.svg](07-water-consumption-analytics-service.svg) |
+| 01-architecture | [01-architecture.mmd](01-architecture.mmd) | [SVG](01-architecture.svg) |
+| 02-farm-plot-service | [02-farm-plot-service.mmd](02-farm-plot-service.mmd) | [SVG](02-farm-plot-service.svg) |
+| 03-agro-environment-service | [03-agro-environment-service.mmd](03-agro-environment-service.mmd) | [SVG](03-agro-environment-service.svg) |
+| 04-crop-suitability-service | [04-crop-suitability-service.mmd](04-crop-suitability-service.mmd) | [SVG](04-crop-suitability-service.svg) |
+| 05-water-demand-service | [05-water-demand-service.mmd](05-water-demand-service.mmd) | [SVG](05-water-demand-service.svg) |
+| 06-water-budget-service | [06-water-budget-service.mmd](06-water-budget-service.mmd) | [SVG](06-water-budget-service.svg) |
+| 07-irrigation-journal-service | [07-irrigation-journal-service.mmd](07-irrigation-journal-service.mmd) | [SVG](07-irrigation-journal-service.svg) |
+| 08-synchronous | [08-synchronous.mmd](08-synchronous.mmd) | [SVG](08-synchronous.svg) |
+| 09-asynchronous | [09-asynchronous.mmd](09-asynchronous.mmd) | [SVG](09-asynchronous.svg) |
+| 10-farmer-workflow | [10-farmer-workflow.mmd](10-farmer-workflow.mmd) | [SVG](10-farmer-workflow.svg) |
+| 11-python-integration | [11-python-integration.mmd](11-python-integration.mmd) | [SVG](11-python-integration.svg) |
+| 12-presentation-architecture | [12-presentation-architecture.mmd](12-presentation-architecture.mmd) | [SVG](12-presentation-architecture.svg) |
+| 13-rest-dependencies | [13-rest-dependencies.mmd](13-rest-dependencies.mmd) | [SVG](13-rest-dependencies.svg) |
+| 14-water-demand-overview | [14-water-demand-overview.mmd](14-water-demand-overview.mmd) | [SVG](14-water-demand-overview.svg) |
 
-[Overall architecture](01-architecture.svg) · [REST sequence](08-synchronous.svg) · [RabbitMQ sequence](09-asynchronous.svg) · [Farmer workflow](10-farmer-workflow.svg)
+The complete runtime architecture shows platform components, service-owned databases, broker and shared Python. Diagram 13 provides the full acyclic REST call graph. Diagram 08 shows the week-estimate sequence; diagram 09 shows event fan-out and duplicate protection. Diagram 11 shows the proposed owner-checked MS6/Python flow. Diagram 12 is a compact view for slides. Diagram 14 is an MS4 presentation overview with selected fields; diagram 05 contains the full class model.
 
-## Reading rules
+In diagram 01, every service registers with Eureka and reads Config Server settings. Dashed links to those components are unlabeled for legibility. Each Java service validates JWTs using Keycloak public keys. Diagram 01 uses a proposed Docker Compose boundary, not a runtime Docker service. The shared Python advanced-database decision is pending. Databases and infrastructure are not initialized merely because they appear here.
 
-Open each SVG in a browser and zoom for full detail. The Mermaid source is editable. Private attributes use minus signs, public planned methods use plus signs, and local associations show multiplicities. IrrigationPlan has composition ownership of its check results. Dashed class-diagram edges show computed report dependencies, with no persistent foreign key.
-
-The [data dictionary](../DATA-MODEL.md) contains units, enum values, nullability rules, source-of-truth decisions and every relationship explanation. The [defense guide](../SESSION4_DEFENSE_GUIDE.md) explains them in simple English.
-
-Architecture green nodes are initialized local applications. Databases, platform components and inter-service connections are planned. Gateway routing and discovery/config apply to all six modules. The REST access/scope matrix is in the [contracts](../API-Contracts/README.md).
-
-The REST API box in the architecture is a visual grouping of the six existing service interfaces. Arrow labels describe which module performs the exchange.
-
-[Presentation overview](11-presentation-architecture.svg) uses a compact view for projection. The full architecture and REST inventory provide service names, private-store ownership and individual communication paths.
+All 14 sources rendered successfully in Mermaid with Edge. SVG roots were parsed, and exports were visually reviewed. Earlier diagrams remain recoverable in Git history and the migration checkpoint.

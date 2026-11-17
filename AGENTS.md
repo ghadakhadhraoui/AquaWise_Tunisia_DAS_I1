@@ -1,16 +1,19 @@
-# AquaWise Tunisia contributor conventions
+# AquaWise contributor conventions
 
-## Validation 1 (Session 4)
+## Current design
 
-- Keep work focused on startup skeletons, architecture diagrams, draft API contracts, and validation documents. Wait for design approval before adding business logic.
-- Use the exact service and directory names listed in the root README.
-- Place presentation material, diagrams, API contracts, and technical documentation in their respective directories under `Documentation/`.
-- Treat service boundaries as proposals until the team agrees on them. Record shared decisions in `Documentation/Technical-Document/` and draft interfaces in `Documentation/API-Contracts/`.
+The six module names and folders in README.md are the adopted team architecture. Documentation/References contains immutable supplied sources; record corrections in REFERENCE-DECISIONS.md. Proposed business entities are not implemented Java classes. Keep IMPLEMENTED, VERIFIED, PROPOSED and NEEDS PROFESSOR CONFIRMATION distinct.
 
-## Shared repository workflow
+## Branches and preservation
 
-- Run `git status --short --untracked-files=all` and inspect the files you plan to touch before editing. Preserve existing and uncommitted work. Coordinate with the owner before changing shared files or another student's work.
-- Keep each change focused on the agreed task. When implementation starts, put service-specific code and tests in that service's directory. Coordinate changes to service contracts with their consumers.
-- Keep credentials, local environment overrides, and generated build output out of Git. Use example configuration with placeholders when needed.
-- Keep the initial scaffold markers and coordinate any future cleanup with the team.
-- Obtain explicit approval before creating commits or pushing changes.
+The migration branch is migration/validation1-new-architecture-2026-11-17, based on project_presentation at 62beb5e. It temporarily contains all initialized components for review. Recovery tag checkpoint/pre-architecture-migration-2026-11-17 preserves the original checkout. The historical module branches are user-access-service, farm-field-service, crop-soil-service, weather-climate-service, smart-irrigation-service, and water-consumption-analytics-service. angular-frontend is the historical frontend branch. Do not rename, delete or merge these branches automatically. They retain earlier business meanings; the team must approve future branch ownership and rollout.
+
+Check git status before editing and preserve uncommitted work. Keep each future module's code on the branch agreed with its owner. Obtain explicit approval before pushes or merges. This task authorizes a local migration commit only. Never push to main or project_presentation as part of migration, force-push, rewrite teammates' history or fabricate student contributions.
+
+## Implementation boundaries
+
+Keep this milestone focused on initialized projects, contracts, diagrams and documentation. Preserve hello responses and ports 8081–8086. Do not implement domain APIs, equations, model inference, databases, auth or messaging before design approval. MS4 alone owns crop-water-demand equations; MS5/MS6 have distinct delivery/journal volume conversions. Every service owns its database. Cross-service IDs are not foreign keys. Private data requires a validated user JWT and ownership check. Python receives image and crop code only through the proposed MS6 route.
+
+## Verification
+
+Run existing Maven tests and startup HTTP checks after structural changes, build Angular and check actual status responses. Render all Mermaid diagrams before retiring predecessors. Review presentation notes and the technical report together. Record failures and untested checks honestly in Documentation/VERIFICATION.md. Keep credentials, dependency directories, environments, build output, logs and QA images outside Git.

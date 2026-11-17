@@ -1,15 +1,12 @@
-flowchart LR
-  M["Farmer or manager"] --> F["Register farm and field"]
-  F --> C["Record crop season and soil"]
-  A["Assigned advisor"] --> C
-  C --> I["Request estimate"]
-  W["Forecast and resource constraints"] --> I
-  I --> Q{"Inputs fresh and feasible?"}
-  Q -->|No| H["Review data and limits"]
-  H --> I
-  Q -->|Yes| S["Approve schedule"]
-  S --> T["Assign task"]
-  X["Assigned worker"] --> E["Complete task with measured volume"]
-  T --> E
-  E --> R["Review processed usage and variance"]
-  R --> M
+flowchart TD
+  A["Farmer signs in with Keycloak"] --> B["MS1 create farm and plots"]
+  B --> C["MS2 view weather / historical climate and declare soil"]
+  C --> D["MS3 review crop checks and confirm planting"]
+  D --> E["MS4 request reference water-demand estimate"]
+  E --> F["MS5 declare source and deliveries / compare scenarios"]
+  F --> G["MS6 record irrigation and view differences"]
+  G --> H{"Optional leaf screening approved?"}
+  H -->|"yes"| I["MS6 asks shared FastAPI for possible class"]
+  H -->|"no"| J["Continue journal"]
+  I --> J
+  E -. "estimate with limitations" .-> K["Farmer remains responsible for decisions"]

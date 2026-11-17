@@ -1,51 +1,77 @@
-# Planned RabbitMQ events
+# Proposed RabbitMQ contract
 
-Durable topic exchange aquawise.domain uses persistent messages, publisher confirms and acknowledgement after durable processing. All fields shown are required.
+## 4. Events (asynchronous)
 
-## WaterConsumptionRecorded.v1
+"Asynchronous" means: the sender says "this happened" and does not wait.
 
-Publisher is MS5 – Smart Irrigation Planning. Consumer is MS6 – Water Consumption & Analytics. Routing key is irrigation.water-consumption-recorded.v1.
+| Event | Routing key | Publisher | Consumers | Queue names (PROPOSED) |
+|---|---|---|---|---|
+| `WaterPlanCreated` | `water.plan.created` | MS4 | MS5, MS6 | `ms5.water-plan`, `ms6.water-plan` |
+| `WaterPlanRevised` | `water.plan.revised` | MS4 | MS5, MS6 | same two queues |
+| `IrrigationRecorded` | `irrigation.recorded` | MS6 | MS5 | `ms5.irrigation-recorded` |
 
-```json
-{
-  "eventType": "WaterConsumptionRecorded",
-  "schemaVersion": 1,
-  "eventId": "b8eb3ca7-349b-49fd-91fa-ce847af8e94f",
-  "occurredAt": "2026-11-11T08:00:00Z",
-  "farmId": "1b39b10d-dbe4-4f45-93ed-f0870af058d6",
-  "fieldId": "3ef6c290-08d1-47c2-b317-1ad4db753c44",
-  "taskId": "695ce554-2a9a-47c7-af7e-57971010ad33",
-  "plannedVolumeM3": 12.5,
-  "measuredVolumeM3": 13.1,
-  "measurementMethod": "MANUAL"
-}
-```
+One topic exchange for all: `aquawise.events` (PROPOSED). `schemaVersion` is `1` for all three.
 
-Example volumes are illustrative. Volume fields are nonnegative BigDecimal values, IDs are UUIDs, occurredAt is completion time and measurementMethod is MANUAL, SENSOR or IMPORTED.
+**Naming.** The proposal v1 uses the routing keys above and the type name `WaterPlanCreated`. This file keeps both: the routing key is the address on RabbitMQ, the `eventType` is the name inside the JSON. No other names are allowed.
 
-MS5 saves task completion and an outbox row in one MySQL transaction. The relay retries until broker confirmation. MS6 creates WaterConsumptionRecord with its own recordId and recordedAt, plus the event fields. Unique eventId and taskId indexes prevent double counting. A matching duplicate is acknowledged. Conflicting content for the same event or task is quarantined.
-
-MS5 owns completion evidence. MS6 owns the reporting projection, budgets, prices and reports. A later source correction requires a future versioned correction event. This v1 completion is immutable.
-
-## FarmRegistered.v1
-
-Publisher is MS2 – Farm & Field Management. Consumer is MS1 – User & Access Management. Routing key is farm.registered.v1.
+### 4.1 Water plan event (ILLUSTRATIVE / NOT EXECUTED)
 
 ```json
 {
-  "eventType": "FarmRegistered",
+  "eventId": "0d9f6c1e-0000-4000-8000-000000000001",
+  "eventType": "WaterPlanCreated",
   "schemaVersion": 1,
-  "eventId": "dc036c88-c7d3-4ce8-a325-7046b3352557",
-  "occurredAt": "2026-11-11T07:00:00Z",
-  "farmId": "1b39b10d-dbe4-4f45-93ed-f0870af058d6",
-  "ownerKeycloakUserId": "keycloak-opaque-subject"
+  "occurredAt": "2027-07-04T18:02:05Z",
+  "producer": "ms4-water-demand",
+  "planId": "3f6a0000-0000-4000-8000-000000000041",
+  "revision": 1,
+  "ownerSub": "user-id-from-the-checked-token",
+  "farmId": "9e2b0000-0000-4000-8000-000000000003",
+  "plotId": "c41d0000-0000-4000-8000-000000000007",
+  "plantingId": "7b0c0000-0000-4000-8000-000000000012",
+  "days": [
+    { "date": "2027-07-05", "cropUseM3": 34.5, "grossM3": 38.33 },
+    { "date": "2027-07-06", "cropUseM3": 34.5, "grossM3": 38.33 }
+  ]
 }
 ```
 
-MS2 derives ownerKeycloakUserId from authenticated identity and saves Farm plus outbox atomically. MS1 idempotently ensures UserProfile and one OWNER FarmMembership. Profile attributes come from trusted identity claims or profile synchronization after sign-in. Scoped access begins after membership exists.
+- The real message has one line per day of the plan. A weekly total alone is forbidden.
+- `grossM3` is `null` when the farmer did not declare an efficiency.
+- **Recommended addition to v1:** `cropUseM3` and `plantingId`. Reason: consumers still have a number when `grossM3` is unknown.
 
-## Failures and versions
+### 4.2 Irrigation recorded event (ILLUSTRATIVE / NOT EXECUTED)
 
-A broker outage leaves outbox records pending. A consumer acknowledges only after its local write. Retry transient failures with bounded backoff. Dead-letter invalid or exhausted messages for inspection and replay with the same eventId. Monitor lag and errors. Report generatedAt explains when the local query ran; recently unprocessed events may be absent.
+```json
+{
+  "eventId": "5a1b0000-0000-4000-8000-000000000002",
+  "eventType": "IrrigationRecorded",
+  "schemaVersion": 1,
+  "occurredAt": "2027-07-05T17:40:00Z",
+  "producer": "ms6-irrigation-journal",
+  "recordId": "aa010000-0000-4000-8000-000000000099",
+  "ownerSub": "user-id-from-the-checked-token",
+  "farmId": "9e2b0000-0000-4000-8000-000000000003",
+  "plotId": "c41d0000-0000-4000-8000-000000000007",
+  "date": "2027-07-05",
+  "volumeM3": 36.0,
+  "volumeKind": "ESTIMATED"
+}
+```
 
-These v1 payloads are design drafts. Breaking changes after implementation require new versions. Outbox persistence is infrastructure detail outside the business class diagrams.
+- `volumeM3` is `null` and `volumeKind` is `UNKNOWN` when the farmer knows only the hours.
+
+### 4.3 Rules for every consumer
+
+1. Save the `eventId` in a table with a unique rule. Save it in the same database transaction as your own rows.
+2. If the `eventId` is already there, do nothing and confirm the message.
+3. For plan events, keep only the highest `revision` for one `planId`. Ignore older ones.
+4. Confirm ("ack") the message only after your data is saved.
+5. Never say "exactly once". RabbitMQ can deliver a message again (VERIFIED, RabbitMQ reliability guide).
+6. Never say the database save and the publish are one atomic step. They are two steps.
+
+---
+
+
+
+No broker or publisher/consumer is implemented. The exact illustrative payloads above are design examples. See [decisions](../REFERENCE-DECISIONS.md) for event ID and revision tie cases.

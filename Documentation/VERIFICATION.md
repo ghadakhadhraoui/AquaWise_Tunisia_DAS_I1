@@ -1,0 +1,50 @@
+# Migration verification
+
+Executed locally on 17 November 2026. All temporary test processes launched for the audit were stopped. Existing unrelated/demo processes were preserved.
+
+## Spring Boot commands and results
+
+Runtime used portable JDK 21.0.8 and Maven 3.9.11 already available in the Codex work folder. The retained project configuration is Java 21 and Spring Boot 4.0.9.
+
+For each module, ran mvn -o -f Backend/<module>/pom.xml clean verify. This compiles main and test code, executes the existing randomized-port HTTP health test, and packages the service. Then ran java -Xmx192m -jar Backend/<module>/target/<module>-0.1.0-SNAPSHOT.jar --server.port=1808X and performed real HTTP requests to /hello and /actuator/health.
+
+| Module | Maven verify | Fresh start | HTTP hello | HTTP health | Test port |
+| --- | --- | --- | --- | --- | --- |
+| MS1 farm-plot-service | PASS, 1 existing test | PASS | 200 Hello from MS1 | 200 UP | 18081 |
+| MS2 agro-environment-service | PASS, 1 existing test | PASS | 200 Hello from MS2 | 200 UP | 18082 |
+| MS3 crop-suitability-service | PASS, 1 existing test | PASS | 200 Hello from MS3 | 200 UP | 18083 |
+| MS4 water-demand-service | PASS, 1 existing test | PASS | 200 Hello from MS4 | 200 UP | 18084 |
+| MS5 water-budget-service | PASS, 1 existing test | PASS | 200 Hello from MS5 | 200 UP | 18085 |
+| MS6 irrigation-journal-service | PASS, 1 existing test | PASS | 200 Hello from MS6 | 200 UP | 18086 |
+
+Configured default ports remain 8081–8086. Temporary ports avoid disturbing processes already using default demo ports. The post-migration default-port launch was not separately repeated. Tests verify initialized HTTP behavior, not proposed business features or production security.
+
+## Frontend and Python checks
+
+- Ran Angular CLI build through the bundled Node runtime. PASS. Production output was 112.73 kB raw, generated under ignored Frontend/dist.
+- Started the Angular development server on 14200 with a temporary proxy mapping to six freshly started migrated JARs on 18081–18086. Production proxy targets remain 8081–8086. Edge loaded the real page and verified all six new module names, all six expected hello strings and six ONLINE rows. PASS.
+- Clicked Refresh status and verified all six ONLINE again. PASS.
+- Stopped only the MS6 test process, clicked Refresh status and verified one OFFLINE row. PASS.
+- Started shared FastAPI with the existing isolated Python environment using python -m uvicorn app:app --host 127.0.0.1 --port 18000. GET /health returned 200 with modelLoaded false and phase INITIALIZATION_ONLY. PASS. Installing dependencies into a brand-new Python environment was NOT TESTED.
+- No model inference, MS6-to-Python screening call or business journey was executed. Those remain PROPOSED. The retired weather demonstration is preserved in historical Git branches.
+
+## Artifacts and source checks
+
+- Rendered fourteen Mermaid sources in headless Edge and parsed fourteen matching SVG roots. Reviewed full class diagrams and the architecture, REST, RabbitMQ, workflow and Python views. Diagram 14 is an abbreviated MS4 slide overview; diagram 05 is the full UML.
+- Exported nineteen PowerPoint slides with timed speaker notes. Package integrity, declared 1280 by 720 geometry, heading fit, font policy and first-party import validation passed. Slides were rendered for visual review. PowerPoint desktop itself was NOT TESTED.
+- Generated the editable LaTeX report and PDF from the same technical report content. LaTeX compilation PASS: downloaded a portable Tectonic 0.17.0 into the private work folder and ran tectonic --outdir work/migration/latex-build --keep-logs Documentation/Technical-Document/Validation-1.tex. It produced an eleven-page PDF with nonfatal underfull line-spacing warnings and no missing glyph warnings. The distributed eight-page PDF uses ReportLab with the same report content and a separate layout. Final distributed PDF pages were rendered and reviewed.
+- Original supplied references were copied byte for byte and SHA-256 checked against their Downloads sources. The module sheet was not located. Professor PDFs and the AWD source deck were read for the audit.
+- Current architecture files, Java packages, application names, contract ownership and Angular labels were searched for obsolete domain names. Historical naming remains only in explicit recovery/workflow notes and immutable references. Search findings are in MIGRATION-REPORT.md.
+- Markdown file-link targets and diagram references, generated-artifact exclusions, secret patterns and staged deletions are checked before the migration commit. Results are recorded in the final audit appendix.
+
+## Not verified
+
+No business entity/API, data store, Gateway, Eureka, Config Server, OpenFeign integration, Keycloak authorization, RabbitMQ consumer/publisher, Docker environment, pretrained model, field-photo gate, public GitHub visibility, teacher collaboration, current issues/board, oral performance, six personal contributions or Blackboard receipt is verified by these tests.
+
+The technical report and slides are design-review material. Relevant uncertainties and proposed corrections remain in REFERENCE-DECISIONS.md.
+
+## Final static audit
+
+PASS for local Markdown file targets, twelve original-source hashes in the working tree and index, current-domain naming, nineteen slide/note pairs, excluded build/dependency artifacts and the focused credential-signature scan. git diff --cached --check passed after preserving original reference line endings with Git attributes. Staged removals were reviewed against replacements. External vendor URLs inside immutable references were not revalidated during this repository migration.
+
+Detailed before/after paths, intentional retirements and search exceptions are recorded in MIGRATION-REPORT.md. Current commands are listed in DEMO.md. The local migration commit is identified by git log -1 on the migration branch; the final handoff records its hash.

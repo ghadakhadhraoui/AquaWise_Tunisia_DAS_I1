@@ -1,0 +1,51 @@
+classDiagram
+direction TB
+class WeatherSnapshot {
+  <<entity>>
+  +UUID id
+  +Decimal latitude
+  +Decimal longitude
+  +LocalDate date
+  +Decimal et0Mm_optional
+  +Decimal rainMm_optional
+  +Decimal temperatureC_optional
+  +DataKind dataKind
+  +String provider
+  +Instant fetchedAt
+  +Boolean demoData
+}
+class ClimateHistoricalSummary {
+  <<entity>>
+  +Decimal latitude
+  +Decimal longitude
+  +Integer month
+  +Decimal et0LowMm
+  +Decimal et0TypicalMm
+  +Decimal et0HighMm
+  +Decimal rainLowMm
+  +Decimal rainTypicalMm
+  +Decimal rainHighMm
+  +Decimal temperatureTypicalC
+  +Integer fromYear
+  +Integer toYear
+  +String provider
+  +Instant computedAt
+}
+class SoilObservation {
+  <<entity>>
+  +UUID id
+  +UUID plotId
+  +String ownerSub
+  +Decimal ph_optional
+  +SoilTexture texture_optional
+  +LocalDate observedOn_optional
+  +String sourceNote_optional
+}
+class SoilMapEstimate {
+  <<optional_entity>>
+  +UUID plotId
+  +Decimal ph_optional
+  +SoilTexture texture_optional
+  +String provider
+  +Instant fetchedAt
+}

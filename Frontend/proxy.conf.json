@@ -1,0 +1,38 @@
+{
+  "^/api/ms1/hello$": {
+    "target": "http://127.0.0.1:8081",
+    "pathRewrite": {
+      "^/api/ms1/hello$": "/hello"
+    }
+  },
+  "^/api/ms2/hello$": {
+    "target": "http://127.0.0.1:8082",
+    "pathRewrite": {
+      "^/api/ms2/hello$": "/hello"
+    }
+  },
+  "^/api/ms3/hello$": {
+    "target": "http://127.0.0.1:8083",
+    "pathRewrite": {
+      "^/api/ms3/hello$": "/hello"
+    }
+  },
+  "^/api/ms4/hello$": {
+    "target": "http://127.0.0.1:8084",
+    "pathRewrite": {
+      "^/api/ms4/hello$": "/hello"
+    }
+  },
+  "^/api/ms5/hello$": {
+    "target": "http://127.0.0.1:8085",
+    "pathRewrite": {
+      "^/api/ms5/hello$": "/hello"
+    }
+  },
+  "^/api/ms6/hello$": {
+    "target": "http://127.0.0.1:8086",
+    "pathRewrite": {
+      "^/api/ms6/hello$": "/hello"
+    }
+  }
+}

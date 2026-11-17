@@ -1,0 +1,67 @@
+classDiagram
+direction TB
+class WaterSource {
+  <<entity>>
+  +UUID id
+  +UUID farmId
+  +String ownerSub
+  +String name
+  +Boolean hasStorage
+  +Decimal capacityM3_optional
+  +Decimal flowLps_optional
+}
+class Delivery {
+  <<entity>>
+  +UUID id
+  +UUID sourceId
+  +LocalDate expectedDate
+  +Decimal expectedVolumeM3_optional
+  +LocalDate receivedDate_optional
+  +Decimal receivedVolumeM3_optional
+  +Decimal durationMin_optional
+  +Decimal flowLps_optional
+  +DataKind volumeKind
+}
+class StorageReading {
+  <<entity>>
+  +UUID id
+  +UUID sourceId
+  +Instant readAt
+  +Decimal volumeM3
+}
+class PlanDayCopy {
+  <<projection>>
+  +UUID planId
+  +Integer revision
+  +UUID farmId
+  +UUID plotId
+  +String ownerSub
+  +LocalDate date
+  +Decimal cropUseM3
+  +Decimal grossM3_optional
+}
+class RecordedUseCopy {
+  <<projection>>
+  +UUID recordId
+  +UUID farmId
+  +UUID plotId
+  +String ownerSub
+  +LocalDate date
+  +Decimal volumeM3_optional
+  +DataKind volumeKind
+}
+class ProcessedEvent {
+  <<entity>>
+  +UUID eventId_unique
+}
+class ScenarioBudget {
+  <<entity>>
+  +UUID id
+  +UUID plantingId
+  +UUID farmId
+  +String ownerSub
+  +ScenarioMonthList scenarios
+  +Instant createdAt
+}
+WaterSource "1" -- "0..*" Delivery
+WaterSource "1" -- "0..*" StorageReading

@@ -1,4 +1,17 @@
 <main>
   <h1>AquaWise Tunisia</h1>
-  <p>Hello</p>
+  <button type="button" (click)="refresh()" [disabled]="checking()">Refresh status</button>
+  <ul aria-live="polite">
+    @for (service of services(); track service.id) {
+      <li>
+        <strong>MS{{ service.id }} · {{ service.name }}</strong>
+        <span [class.online]="service.status === 'ONLINE'" [class.offline]="service.status === 'OFFLINE'">
+          {{ service.status }}
+        </span>
+        @if (service.response) {
+          <p>{{ service.response }}</p>
+        }
+      </li>
+    }
+  </ul>
 </main>

@@ -1,0 +1,11 @@
+flowchart LR
+  UI["Angular"] --> G["Gateway"]
+  UI -. "login" .-> K["Keycloak"]
+  G --> M1["MS1 Farm & Plot"] & M2["MS2 Agro-Environment"] & M3["MS3 Crop & Seasons"]
+  G --> M4["MS4 Water Demand"] & M5["MS5 Budget & Supply"] & M6["MS6 Journal & Analytics"]
+  M4 --> Q["RabbitMQ"]
+  M6 --> Q
+  Q --> M5 & M6
+  M6 --> P["Shared FastAPI screening"]
+  M2 --> E["Open-Meteo"]
+  G -. "discovery / configuration" .-> C["Eureka / Config Server"]

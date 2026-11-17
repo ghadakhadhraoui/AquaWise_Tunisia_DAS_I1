@@ -1,36 +1,25 @@
 sequenceDiagram
-  actor Farmer
+  actor F as Farmer
   participant G as Gateway
-  participant I as MS5 – Smart Irrigation Planning
-  participant F as MS2 – Farm & Field Management
-  participant U as MS1 – User & Access Management (NEW)
-  participant C as MS3 – Crop & Soil Management
-  participant W as MS4 – Weather & Climate Intelligence
-  Farmer->>G: POST /api/v1/fields/{fieldId}/irrigation-estimates
-  G->>I: Validated JWT + plannedDate + irrigationSystemId
-  I->>F: GET /internal/v1/fields/{fieldId}/irrigation-context
-  F-->>I: farmId, fieldAreaHa, source and system data
-  I->>U: GET /internal/v1/farms/{farmId}/access
-  U-->>I: allowed
-  alt Access denied
-    I-->>G: 403
-  else Required service or fresh data unavailable
-    I-->>G: 503
-  else Authorized
-    par Dated agronomy
-      I->>C: GET /internal/v1/fields/{fieldId}/crop-soil?forDate
-      C-->>I: plantingSeasonId, Kc and soil
-    and Forecast coverage
-      I->>W: GET /internal/v1/weather/forecast
-      W-->>I: forecastId, interval ET/rain, issue time, quality
-    end
-    alt Missing agronomic inputs
-      I-->>G: 422
-    else Stale or unavailable weather
-      I-->>G: 503
-    else Valid inputs
-      Note over I: Planned approved method + immutable input snapshot
-      I-->>G: 201 WaterRequirement
-    end
+  participant M4 as MS4 Water Demand
+  participant M1 as MS1 Farm Plot
+  participant M2 as MS2 Environment
+  participant M3 as MS3 Crop Seasons
+  F->>G: POST /api/v1/water-estimates/week + JWT
+  G->>M4: forward request and JWT
+  M4->>M3: GET /internal/plantings/{id}/kc + JWT
+  M3->>M1: validate plot ownership
+  M1-->>M3: owned plot
+  M3-->>M4: planting IDs and daily Kc
+  M4->>M1: GET /api/v1/plots/{plotId} + JWT
+  M1-->>M4: areaM2 and efficiencyFraction
+  M4->>M2: GET /internal/weather/daily + JWT
+  alt essential dependency unavailable
+    M4-->>G: 503 no saved estimate
+  else essential value missing
+    M4-->>G: 422 with missing fields
+  else valid inputs
+    M4->>M4: compute and save estimate with provenance
+    M4-->>G: 201 planId revision and daily values
   end
-  G-->>Farmer: HTTP result
+  G-->>F: response

@@ -1,0 +1,30 @@
+classDiagram
+direction LR
+class WeekEstimate {
+  <<entity>>
+  +UUID id
+  +Integer revision
+  +UUID plantingId
+  +UUID plotId
+  +String ownerSub
+  +String methodVersion
+}
+class DailyEstimate {
+  <<entity>>
+  +UUID planId
+  +LocalDate date
+  +Decimal et0Mm
+  +Decimal kc
+  +Decimal cropUseM3
+  +Decimal grossM3_optional
+}
+class SeasonalEstimate {
+  <<entity>>
+  +UUID id
+  +UUID plantingId
+  +ClimateScenario scenario
+  +YearMonth month
+  +Decimal cropUseM3
+  +Decimal grossM3_optional
+}
+WeekEstimate "1" *-- "1..7" DailyEstimate

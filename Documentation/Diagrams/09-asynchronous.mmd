@@ -1,22 +1,20 @@
 sequenceDiagram
-  actor Worker
-  participant I as MS5 – Smart Irrigation Planning
-  participant D as MS5 MySQL
-  participant R as RabbitMQ
-  participant A as MS6 – Water Consumption & Analytics
-  participant M as MS6 MongoDB
-  Worker->>I: PATCH task via Gateway / COMPLETED + measuredVolumeM3 + measurementMethod
-  Note over I: Check MS1 assignment and scope with Idempotency-Key
-  I->>D: Commit task completion and outbox atomically
-  D-->>I: Committed
-  I-->>Worker: 200 IrrigationTask
-  loop Retry until publisher confirm
-    I->>R: WaterConsumptionRecorded.v1
-    R-->>I: Confirm
-  end
-  R->>A: Durable event delivery
-  A->>M: Insert WaterConsumptionRecord once by eventId and taskId
-  M-->>A: Stored or identical duplicate
-  A-->>R: Acknowledge
-  Note over A,M: Compute reports on demand from local records
-  Note over R,A: Bounded retry, then dead-letter invalid or exhausted delivery
+  participant M4 as MS4 Water Demand
+  participant Q as RabbitMQ aquawise.events
+  participant M5 as MS5 Budget Supply
+  participant M6 as MS6 Journal Analytics
+  M4->>M4: save WeekEstimate and DailyEstimate
+  M4->>Q: WaterPlanCreated or WaterPlanRevised, daily values
+  Q->>M5: ms5.water-plan
+  M5->>M5: one transaction eventId and latest revision copies
+  M5-->>Q: ack after commit
+  Q->>M6: ms6.water-plan
+  M6->>M6: one transaction eventId and latest revision copies
+  M6-->>Q: ack after commit
+  M6->>M6: save IrrigationRecord
+  M6->>Q: IrrigationRecorded, nullable volumeM3 and volumeKind
+  Q->>M5: ms5.irrigation-recorded
+  M5->>M5: commit eventId and recorded-use copy
+  M5-->>Q: ack after commit
+  Note over M4,M6: Duplicate delivery possible.<br/>Save and publish are separate steps.
+  Note over M5,M6: Duplicate IDs ignored.<br/>Old revisions ignored.

@@ -1,0 +1,58 @@
+classDiagram
+direction LR
+class CropProfile {
+  <<entity>>
+  +String code
+  +String name
+  +IntegerList plantingMonths
+  +Integer stageIniDays
+  +Integer stageDevDays
+  +Integer stageMidDays
+  +Integer stageLateDays
+  +Decimal kcIni
+  +Decimal kcMid
+  +Decimal kcEnd
+  +Decimal tempOptMinC_optional
+  +Decimal tempOptMaxC_optional
+  +Decimal tempAbsMinC_optional
+  +Decimal tempAbsMaxC_optional
+  +Decimal phAbsMin_optional
+  +Decimal phAbsMax_optional
+  +String sourceKc
+  +String sourceStages
+  +String sourceEcology
+  +String localNote_optional
+  +Integer version
+}
+class CropAssessment {
+  <<entity>>
+  +UUID id
+  +UUID plotId
+  +String ownerSub
+  +String cropCode
+  +LocalDate plantingDate
+  +CheckResultList checks
+  +Integer profileVersion
+  +Instant createdAt
+}
+class Planting {
+  <<entity>>
+  +UUID id
+  +UUID plotId
+  +UUID farmId
+  +String ownerSub
+  +String cropCode
+  +LocalDate plantingDate
+  +PlantingStatus status
+  +Integer profileVersion
+}
+class CheckResult {
+  <<value>>
+  +String name
+  +CheckStatus result
+  +String reason
+  +String source
+}
+CropProfile "1" -- "0..*" CropAssessment
+CropProfile "1" -- "0..*" Planting
+CropAssessment "1" *-- "1..*" CheckResult

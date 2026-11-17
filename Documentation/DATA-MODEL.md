@@ -1,754 +1,308 @@
-# Session 4 data model
+# Proposed domain data model
 
-The six module names below are final. All classes, methods, constraints and APIs describe planned design. The running applications contain startup skeletons. Each class has private attributes. A plus sign in the diagram marks a proposed public operation. No passwords are stored.
+These are UML designs, not Java entities. Java source currently contains an application class and a hello controller per module. Each service owns one MySQL database with independent credentials. All stores and JPA mappings remain proposed. Cross-service UUIDs are references, with no foreign keys or ORM associations across databases.
 
-## UML notation and persistence
+## MS1 Farm & Plot Management
 
-UUID identifies an application record. String keycloakUserId is the external identity subject. BigDecimal carries precise quantities. LocalDate is a calendar date. Instant is a UTC time. Enums restrict values to the lists below.
+Database `farm_db`. [Class diagram](Diagrams/02-farm-plot-service.svg).
 
-Solid arrows are local associations with multiplicities. A filled diamond is used only for IrrigationPlan-owned IrrigationConstraint results. Dashed arrows are computed query dependencies and have no stored multiplicity or foreign key. Aggregation and inheritance are omitted because the current domain does not need them. Historical domain data is archived rather than cascading away.
+## 6. Data model and ownership
 
-Local relational IDs may be foreign keys inside one MySQL database. Cross-service IDs remain scalar values and are verified through the planned contracts. MongoDB references and uniqueness are enforced within MS6, without cross-database foreign keys.
+MS1 owns two tables. Types are PROPOSED.
 
-## MS1 – User & Access Management (NEW)
+**Table `farm`**
 
-Project user-access-service. Store MySQL mysql_users.
+| Field | Type | Required | Meaning |
+|---|---|---|---|
+| `id` | UUID | yes | ID of the farm. MS1 creates it. |
+| `ownerSub` | text | yes | User ID from the token. Never from the body. |
+| `name` | text | yes | Name chosen by the farmer. |
+| `latitude`, `longitude` | decimal | yes | Place of the farm, in degrees. Label: DECLARED. |
+| `areaM2` | decimal | no | Total area of the farm. `null` if unknown. |
+| `createdAt` | UTC time | yes | When the row was created. |
 
-[Editable UML](Diagrams/02-user-access-service.mmd) · [SVG](Diagrams/02-user-access-service.svg) · [Contract](API-Contracts/user-access-service.md)
+**Table `plot`**
 
-### UserProfile
+| Field | Type | Required | Meaning |
+|---|---|---|---|
+| `id` | UUID | yes | ID of the plot. |
+| `farmId` | UUID | yes | The farm of this plot. One farm has many plots. |
+| `name` | text | yes | For example "Plot A". |
+| `areaM2` | decimal | yes | Must be greater than 0. Label: DECLARED. |
+| `latitude`, `longitude` | decimal | no | If empty, the farm location is used. |
+| `irrigationMethod` | DRIP, SPRINKLER, SURFACE, OTHER | no | Declared by the farmer. |
+| `efficiencyFraction` | decimal | no | From 0 to 1, not 0. `null` if unknown. |
+| `efficiencyKind` | DECLARED or UNKNOWN | yes | UNKNOWN when the fraction is `null`. |
+| `flowLps` | decimal | no | Flow of the plot's system, litres per second. `null` if unknown. |
+| `archived` | true/false | yes | Used instead of deleting. |
 
-Application profile linked to one Keycloak identity.
+**Relationship.** `farm 1 — many plot`. A plot has no owner column. Its owner is the owner of its farm.
 
-| Java type | Private attribute |
-| --- | --- |
-| UUID | userId |
-| String | keycloakUserId |
-| String | firstName |
-| String | lastName |
-| String | email |
-| String | phoneNumber |
-| Language | preferredLanguage |
-| String | timeZone |
-| AccountStatus | accountStatus |
-| Instant | createdAt |
-| Instant | updatedAt |
-| Instant | lastLoginAt |
+**Unknown data.** Unknown is `null`, never 0. An efficiency of 0 would make MS4 divide by zero.
 
-- changePreferences(Language language, String timeZone) void — planned domain operation
-- isActive() Boolean — planned domain operation
+**Security.** Every read and every write first compares the token's `sub` with `farm.ownerSub`.
 
-Rules. keycloakUserId is unique. Keycloak owns credentials and verified identity claims. Phone and lastLoginAt are optional. Validate locale and IANA timeZone. Personal data retention needs review.
 
-### FarmMembership
 
-One user's current farm role and access state.
+## MS2 Agro-Environment
 
-| Java type | Private attribute |
-| --- | --- |
-| UUID | membershipId |
-| UUID | userId |
-| UUID | farmId |
-| AccessRole | role |
-| MembershipStatus | status |
-| Instant | joinedAt |
-| Instant | revokedAt |
+Database `environment_db`. [Class diagram](Diagrams/03-agro-environment-service.svg).
 
-- revoke(Instant revokedAt) void — planned domain operation
+## 6. Data model and ownership
 
-Rules. Unique userId and farmId. One active OWNER membership per farm in the initial design. Owner transfer must preserve that invariant.
+MS2 owns four tables. Types are PROPOSED.
 
-### FarmInvitation
+**Table `weather_snapshot`** (public grid data, no owner)
 
-A time-limited invitation to join a farm.
+| Field | Type | Required | Meaning |
+|---|---|---|---|
+| `id` | UUID | yes | ID of the row |
+| `latitude`, `longitude` | decimal | yes | Place, rounded to 2 decimals (ASSUMED) so that near plots share a copy |
+| `date` | local date | yes | The day, zone `Africa/Tunis` |
+| `et0Mm` | decimal | no | Reference evapotranspiration of the day, mm. `null` if the provider gave none |
+| `rainMm` | decimal | no | Rain of the day, mm |
+| `temperatureC` | decimal | no | Mean temperature of the day |
+| `dataKind` | FORECAST or ESTIMATED | yes | FORECAST for coming days. ESTIMATED for past days (the provider's model, not a station) |
+| `provider` | text | yes | For example `Open-Meteo` |
+| `fetchedAt` | UTC time | yes | When MS2 got it |
+| `demoData` | true/false | yes | True for a saved demo file |
 
-| Java type | Private attribute |
-| --- | --- |
-| UUID | invitationId |
-| UUID | farmId |
-| UUID | invitedByUserId |
-| UUID | acceptedByUserId |
-| String | invitedEmail |
-| AccessRole | offeredRole |
-| InvitationStatus | invitationStatus |
-| String | tokenHash |
-| Instant | createdAt |
-| Instant | expiresAt |
-| Instant | acceptedAt |
+**Table `climate_historical_summary`** (public grid data, no owner)
 
-- accept(UUID acceptingUserId, Instant now) void — planned domain operation
-- isExpired(Instant now) Boolean — planned domain operation
+| Field | Type | Required | Meaning |
+|---|---|---|---|
+| `latitude`, `longitude` | decimal | yes | Place, rounded |
+| `month` | 1 to 12 | yes | Calendar month |
+| `et0LowMm`, `et0TypicalMm`, `et0HighMm` | decimal | yes | Monthly ET0 totals of past years (rule in chapter 10) |
+| `rainLowMm`, `rainTypicalMm`, `rainHighMm` | decimal | yes | Same for rain |
+| `temperatureTypicalC` | decimal | yes | Typical mean temperature of the month |
+| `fromYear`, `toYear` | number | yes | Which years were used |
+| `provider`, `computedAt` | text, UTC time | yes | Source and time |
 
-Rules. Store a hash of a random single-use token. expiresAt is after createdAt. Acceptance must match the verified email and update invitation and membership atomically inside MS1.
+**Table `soil_observation`** (private)
 
-### WorkerAssignment
+| Field | Type | Required | Meaning |
+|---|---|---|---|
+| `id` | UUID | yes | ID |
+| `plotId` | UUID | yes | The plot in MS1. Only an ID, no link between databases |
+| `ownerSub` | text | yes | From the token, after MS1 said yes |
+| `ph` | decimal | no | 0 to 14. `null` if unknown |
+| `texture` | LIGHT, MEDIUM, HEAVY | no | Sandy, loamy, clayey in simple words. `null` if unknown |
+| `observedOn` | local date | no | When the farmer saw or tested it |
+| `sourceNote` | text | no | "my guess", "paper from a lab", ... |
 
-Assigns an existing farm worker to an MS5 task.
+**Table `soil_map_estimate`** (optional test, not MVP): `plotId`, `ph`, `texture`, `provider`, `fetchedAt`. Label ESTIMATED.
 
-| Java type | Private attribute |
-| --- | --- |
-| UUID | assignmentId |
-| UUID | membershipId |
-| UUID | taskId |
-| Instant | assignedAt |
-| Instant | revokedAt |
+**Data dictionary rules**
 
-- revoke(Instant revokedAt) void — planned domain operation
+- Unknown is `null`. Never 0. A pH of 0 would be a real, absurd value.
+- A soil observation is not a certified laboratory result, even when the note says "lab".
+- Honest resolution: a weather value is for a grid cell of several kilometres (about 11 to 25 km for the historical data, VERIFIED). It is not the weather on the plot.
 
-Rules. taskId is an external MS5 reference. One active assignee per task is proposed. Assignment requires an active WORKER membership and matching farm.
 
-### Relationships
 
-- UserProfile 1 → FarmMembership 0..*. A profile can have zero or many memberships. Each membership belongs to one profile.
-- UserProfile 1 → FarmInvitation 0..*. A profile can create many invitations. Each invitation has exactly one inviter. acceptedByUserId is an optional local reference after acceptance.
-- FarmMembership 1 → WorkerAssignment 0..*. A membership can receive many assignments. Every assignment belongs to one membership.
+## MS3 Crop Suitability & Seasons
 
-- UserProfile 0..1 → FarmInvitation 0..*. A profile can accept many invitations over time. Each invitation has zero or one accepting profile, recorded by acceptedByUserId.
+Database `crop_db`. [Class diagram](Diagrams/04-crop-suitability-service.svg).
 
-### Enum values
+## 6. Data model and ownership
 
-| Type | Allowed values |
-| --- | --- |
-| Language | AR, FR, EN |
-| AccountStatus | ACTIVE, SUSPENDED, ARCHIVED |
-| AccessRole | OWNER, MANAGER, ADVISOR, WORKER |
-| MembershipStatus | ACTIVE, REVOKED |
-| InvitationStatus | PENDING, ACCEPTED, EXPIRED, REVOKED |
+MS3 owns three tables. Types are PROPOSED.
 
-## MS2 – Farm & Field Management
+**Table `crop_profile`** (reference data, loaded by a seed script; same for all users)
 
-Project farm-field-service. Store MySQL mysql_farms.
+| Field | Type | Required | Meaning |
+|---|---|---|---|
+| `code` | text | yes | `TOMATO`, `BELL_PEPPER` |
+| `name` | text | yes | Display name |
+| `plantingMonths` | list of 1–12 | yes | Months of the source row |
+| `stageIniDays`, `stageDevDays`, `stageMidDays`, `stageLateDays` | number | yes | Length of the four stages |
+| `kcIni`, `kcMid`, `kcEnd` | decimal | yes | Kc at start, middle, end |
+| `tempOptMinC`, `tempOptMaxC`, `tempAbsMinC`, `tempAbsMaxC` | decimal | no | Temperature ranges. `null` if no source was read |
+| `phAbsMin`, `phAbsMax` | decimal | no | Soil pH range. `null` if no source was read |
+| `sourceKc`, `sourceStages`, `sourceEcology` | text | yes | Where each group of numbers comes from |
+| `localNote` | text | no | What is not checked for Tunisia |
+| `version` | number | yes | Goes up when a number changes |
 
-[Editable UML](Diagrams/03-farm-field-service.mmd) · [SVG](Diagrams/03-farm-field-service.svg) · [Contract](API-Contracts/farm-field-service.md)
-
-### Farm
+**Seed values (PROPOSED; the team must re-check them on the source pages)**
 
-Physical farm registry. Access ownership is managed by MS1.
+| Crop | Planting months | Stages (days) | Kc start / middle / end | Temperature best / wide (°C) | Soil pH range |
+|---|---|---|---|---|---|
+| Tomato | April, May | 30, 40, 45, 30 = 145 | 0.60 / 1.15 / 0.80 | 20–27 / 7–35 | 5.0–7.5 |
+| Bell pepper | April to June | 30, 35, 40, 20 = 125 | 0.60 / 1.05 / 0.90 | not loaded | not loaded |
 
-| Java type | Private attribute |
-| --- | --- |
-| UUID | farmId |
-| String | name |
-| String | description |
-| String | governorate |
-| String | delegation |
-| BigDecimal | latitude |
-| BigDecimal | longitude |
-| BigDecimal | totalAreaHa |
-| OperationalStatus | operationalStatus |
-| Instant | createdAt |
-| Instant | updatedAt |
+Notes: FAO gives 0.70 to 0.90 for the tomato end value; 0.80 is a team choice (ASSUMED). FAO gives 25 or 30 days for the first pepper stage; 30 is a team choice (ASSUMED). The author did not open the pepper ecology sheet, so those cells stay empty.
 
-- cultivatedAreaHa() BigDecimal — planned domain operation
+**Table `crop_assessment`** (private)
 
-Rules. Area is in hectares. Sum of active field areas cannot exceed totalAreaHa under the proposed non-overlapping field rule. cultivatedAreaHa is derived.
+| Field | Type | Required | Meaning |
+|---|---|---|---|
+| `id` | UUID | yes | ID |
+| `plotId`, `ownerSub` | UUID, text | yes | The plot (ID only) and the owner from the token |
+| `cropCode`, `plantingDate` | text, local date | yes | What was assessed |
+| `checks` | list | yes | For each check: name, result, reason, source |
+| `profileVersion` | number | yes | Which version of the profile was used |
+| `createdAt` | UTC time | yes | When |
 
-### Field
+**Table `planting`** (private)
 
-A plot in exactly one farm.
+| Field | Type | Required | Meaning |
+|---|---|---|---|
+| `id` | UUID | yes | ID. MS4 and MS5 use it |
+| `plotId`, `farmId`, `ownerSub` | UUID, UUID, text | yes | From MS1's access answer and the token |
+| `cropCode`, `plantingDate` | text, local date | yes | The farmer's choice |
+| `status` | ACTIVE, HARVESTED, ABANDONED | yes | Only forward: ACTIVE to one of the two others |
+| `profileVersion` | number | yes | Version used for Kc |
 
-| Java type | Private attribute |
-| --- | --- |
-| UUID | fieldId |
-| UUID | farmId |
-| String | name |
-| BigDecimal | fieldAreaHa |
-| BigDecimal | latitude |
-| BigDecimal | longitude |
-| OperationalStatus | operationalStatus |
-| Instant | createdAt |
-| Instant | updatedAt |
+**Unknown data.** A missing range in a profile is `null`. The check that needs it answers UNKNOWN.
 
-- updateArea(BigDecimal fieldAreaHa) void — planned domain operation
 
-Rules. fieldAreaHa > 0. Latitude is -90..90 and longitude is -180..180.
 
-### WaterSource
+## MS4 Water Demand Estimates
 
-Farm water source and timestamped available volume.
+Database `water_estimate_db`. [Class diagram](Diagrams/05-water-demand-service.svg).
 
-| Java type | Private attribute |
-| --- | --- |
-| UUID | waterSourceId |
-| UUID | farmId |
-| String | name |
-| WaterSourceType | waterSourceType |
-| BigDecimal | capacityM3 |
-| BigDecimal | availableVolumeM3 |
-| Instant | availabilityMeasuredAt |
-| OperationalStatus | operationalStatus |
-| Instant | createdAt |
-| Instant | updatedAt |
+## 6. Data model and ownership
 
-- updateAvailability(BigDecimal volumeM3, Instant measuredAt) void — planned domain operation
+MS4 owns three tables. Types are PROPOSED.
 
-Rules. 0 <= availableVolumeM3 <= capacityM3. A dated availability reading is a planning input.
+**Table `week_estimate`** (this is "the plan")
 
-### Pump
+| Field | Type | Required | Meaning |
+|---|---|---|---|
+| `id` | UUID | yes | The `planId` |
+| `revision` | number | yes | 1 at first. +1 each time the same plan is computed again |
+| `plantingId`, `plotId`, `farmId` | UUID | yes | IDs only, from MS3's answer |
+| `ownerSub` | text | yes | From the token |
+| `startDate`, `endDate` | local date | yes | 1 to 7 days |
+| `areaM2` | decimal | yes | Copy of the input used |
+| `efficiencyFraction` | decimal | no | Copy of the input used. `null` if not declared |
+| `cropProfileVersion` | number | yes | From MS3 |
+| `weatherProvider`, `weatherFetchedAt`, `weatherStale` | text, UTC time, true/false | yes | From MS2 |
+| `methodVersion` | text | yes | `fao56-single-kc-v1` |
+| `published` | true/false | yes | False until the event is sent |
+| `createdAt` | UTC time | yes | When |
 
-Pump attached to one farm water source.
+**Table `daily_estimate`**
 
-| Java type | Private attribute |
-| --- | --- |
-| UUID | pumpId |
-| UUID | farmId |
-| UUID | waterSourceId |
-| String | name |
-| BigDecimal | flowRateM3H |
-| BigDecimal | pumpPowerKw |
-| OperationalStatus | operationalStatus |
-| Instant | createdAt |
-| Instant | updatedAt |
+| Field | Type | Required | Meaning |
+|---|---|---|---|
+| `planId`, `revision`, `date` | UUID, number, local date | yes | One row per day of a plan revision |
+| `et0Mm`, `kc`, `rainMm` | decimal | yes | Inputs of the day |
+| `etcMm` | decimal | yes | `kc × et0Mm`. Label ESTIMATED |
+| `cropUseM3` | decimal | yes | `etcMm × areaM2 ÷ 1000`. Label ESTIMATED |
+| `grossM3` | decimal | no | `cropUseM3 ÷ efficiencyFraction`. `null` if efficiency is unknown |
 
-- isOperational() Boolean — planned domain operation
+**Table `seasonal_estimate`**
 
-Rules. Flow rate is in cubic metres per hour. Power is in kW. Both are positive for an active pump. Source and pump must belong to the same farm.
+| Field | Type | Required | Meaning |
+|---|---|---|---|
+| `id` | UUID | yes | ID |
+| `plantingId`, `plotId`, `farmId`, `ownerSub` | — | yes | As above |
+| `scenario` | LOW, TYPICAL, HIGH | yes | Which past-years value of ET0 was used |
+| `month`, `et0Mm`, `meanKc`, `etcMm`, `cropUseM3`, `grossM3` | — | yes (gross: no) | One row per month. Label SCENARIO |
+| `methodVersion`, `createdAt` | — | yes | As above |
 
-### IrrigationSystem
+**Why save the inputs?** So that anyone can compute the plan again by hand and get the same result. This is your best defense.
 
-Field equipment and its delivery efficiency assumption.
+**Unknown data.** `grossM3 = null` when efficiency is unknown. Never use 1. Never use 0.
 
-| Java type | Private attribute |
-| --- | --- |
-| UUID | irrigationSystemId |
-| UUID | fieldId |
-| UUID | waterSourceId |
-| UUID | pumpId |
-| IrrigationMethod | irrigationMethod |
-| BigDecimal | flowRateM3H |
-| BigDecimal | irrigationEfficiencyPercent |
-| OperationalStatus | operationalStatus |
-| Instant | createdAt |
-| Instant | updatedAt |
 
-- isOperational() Boolean — planned domain operation
 
-Rules. 0 < irrigationEfficiencyPercent <= 100. flowRateM3H > 0. pumpId is optional for gravity-fed delivery. Field, source and optional pump must share a farm.
+## MS5 Seasonal Water Budget & Supply
 
-### Relationships
+Database `supply_db`. [Class diagram](Diagrams/06-water-budget-service.svg).
 
-- Farm 1 → Field 0..*. A farm can have many fields. A field belongs to exactly one farm. Historical fields are archived.
-- Farm 1 → WaterSource 0..*. A farm can own many water sources. Each source belongs to one farm.
-- WaterSource 1 → Pump 0..*. A source can feed many pumps. Each pump draws from one source in this initial design.
-- Field 1 → IrrigationSystem 0..*. A field can have many systems. Each system serves one field.
-- WaterSource 1 → IrrigationSystem 0..*. A source can supply many systems. Each system has one source.
-- Pump 0..1 → IrrigationSystem 0..*. A system may use one pump or gravity feed. One pump may support many systems, subject to concurrent capacity checks.
+## 6. Data model and ownership
 
-### Enum values
+MS5 owns seven tables. Types are PROPOSED.
 
-| Type | Allowed values |
-| --- | --- |
-| OperationalStatus | ACTIVE, MAINTENANCE, INACTIVE, ARCHIVED |
-| WaterSourceType | WELL, RESERVOIR, NETWORK, RAINWATER |
-| IrrigationMethod | DRIP, SPRINKLER, SURFACE |
+**Table `water_source`**
 
-## MS3 – Crop & Soil Management
+| Field | Type | Required | Meaning |
+|---|---|---|---|
+| `id` | UUID | yes | ID |
+| `farmId`, `ownerSub` | UUID, text | yes | The farm (ID only) and the owner from the token |
+| `name` | text | yes | "Basin near Plot A", "Canal turn" |
+| `hasStorage` | true/false | yes | True if water can be kept for later days |
+| `capacityM3` | decimal | no | Size of the basin. `null` if unknown or no storage |
+| `flowLps` | decimal | no | Declared flow of the supply, litres per second. `null` if unknown |
 
-Project crop-soil-service. Store MySQL mysql_cropsoil.
+MVP rule (ASSUMED): one source per farm. The screen says: "Only the source you entered is counted."
 
-[Editable UML](Diagrams/04-crop-soil-service.mmd) · [SVG](Diagrams/04-crop-soil-service.svg) · [Contract](API-Contracts/crop-soil-service.md)
+**Table `delivery`**
 
-### Crop
+| Field | Type | Required | Meaning |
+|---|---|---|---|
+| `id`, `sourceId` | UUID | yes | ID and source |
+| `expectedDate` | local date | yes | When the turn should come |
+| `expectedVolumeM3` | decimal | no | `null` if unknown |
+| `receivedDate` | local date | no | Empty until the farmer confirms |
+| `receivedVolumeM3` | decimal | no | Declared, or computed from duration and flow, or `null` |
+| `durationMin`, `flowLps` | decimal | no | What the farmer knows about the received turn |
+| `volumeKind` | DECLARED, ESTIMATED, UNKNOWN | yes | How the received volume is known |
 
-Crop species catalogue.
+**Table `storage_reading`**: `id`, `sourceId`, `readAt` (UTC time), `volumeM3` (required), kind DECLARED.
 
-| Java type | Private attribute |
-| --- | --- |
-| UUID | cropId |
-| String | commonName |
-| String | scientificName |
-| Boolean | active |
-| Instant | createdAt |
-| Instant | updatedAt |
+**Table `plan_day_copy`** (from MS4's event): `planId`, `revision`, `farmId`, `plotId`, `ownerSub`, `date`, `cropUseM3`, `grossM3` (may be `null`).
 
-Rules. commonName is required. Scientific name is recorded when known.
+**Table `recorded_use_copy`** (from MS6's event): `recordId`, `farmId`, `plotId`, `ownerSub`, `date`, `volumeM3` (may be `null`), `volumeKind`.
 
-### CropVariety
+**Table `processed_event`**: `eventId` with a unique rule.
 
-Optional cultivar detail for a crop.
+**Table `scenario_budget`**: `id`, `plantingId`, `farmId`, `ownerSub`, the three scenarios by month as received from MS4, `createdAt`.
 
-| Java type | Private attribute |
-| --- | --- |
-| UUID | varietyId |
-| UUID | cropId |
-| String | varietyName |
-| Integer | expectedCycleDays |
-| Instant | createdAt |
+**Unknown data.** An unknown volume is `null` with `UNKNOWN`. A reading typed by the farmer is DECLARED, never "measured".
 
-Rules. expectedCycleDays > 0 when known. A variety belongs to one crop.
 
-### PlantingSeason
 
-A dated crop cycle for an external MS2 field.
+## MS6 Irrigation Journal & Analytics
 
-| Java type | Private attribute |
-| --- | --- |
-| UUID | plantingSeasonId |
-| UUID | fieldId |
-| UUID | cropId |
-| UUID | varietyId |
-| UUID | growthStageId |
-| UUID | soilProfileId |
-| LocalDate | plantingDate |
-| LocalDate | expectedHarvestDate |
-| SeasonStatus | status |
-| Instant | createdAt |
-| Instant | updatedAt |
+Database `journal_db`. [Class diagram](Diagrams/07-irrigation-journal-service.svg).
 
-- changeGrowthStage(UUID growthStageId) void — planned domain operation
+## 6. Data model and ownership
 
-Rules. Harvest date follows planting date. Optional variety and growth stage must match the chosen crop. One active non-overlapping season per field is proposed.
+MS6 owns four tables. Types are PROPOSED.
 
-### GrowthStage
+**Table `irrigation_record`**
 
-Crop-specific stage parameters awaiting agronomic approval.
+| Field | Type | Required | Meaning |
+|---|---|---|---|
+| `id` | UUID | yes | The `recordId` |
+| `plotId`, `farmId`, `ownerSub` | UUID, UUID, text | yes | From MS1's access answer and the token |
+| `date` | local date | yes | Day of the irrigation, zone `Africa/Tunis` |
+| `volumeM3` | decimal | no | `null` if unknown |
+| `durationMin`, `flowLps` | decimal | no | What the farmer knows |
+| `volumeKind` | DECLARED, ESTIMATED, UNKNOWN | yes | How the volume is known (rule in chapter 10) |
+| `note` | text | no | Free words: "pressure was low" |
+| `published` | true/false | yes | False until the event is sent |
+| `createdAt` | UTC time | yes | When |
 
-| Java type | Private attribute |
-| --- | --- |
-| UUID | growthStageId |
-| UUID | cropId |
-| String | stageName |
-| Integer | sequenceNumber |
-| BigDecimal | cropCoefficientKc |
-| BigDecimal | rootDepthCm |
-| Instant | updatedAt |
+MVP rule (ASSUMED): a record is not edited after saving. A mistake is corrected by a new record with a note.
 
-Rules. sequenceNumber >= 1. cropCoefficientKc >= 0 and rootDepthCm > 0. Values require an approved source and local agronomic review.
+**Table `plan_day_copy`** (from MS4's event): `planId`, `revision`, `plotId`, `farmId`, `ownerSub`, `date`, `cropUseM3`, `grossM3` (may be `null`).
 
-### SoilProfile
+**Table `processed_event`**: `eventId` with a unique rule.
 
-One active soil characterization for an external field.
+**Table `leaf_check`** (only if the photo feature is approved)
 
-| Java type | Private attribute |
-| --- | --- |
-| UUID | soilProfileId |
-| UUID | fieldId |
-| SoilTexture | soilTexture |
-| BigDecimal | soilDepthCm |
-| BigDecimal | fieldCapacityPercent |
-| BigDecimal | permanentWiltingPointPercent |
-| BigDecimal | infiltrationRateMmH |
-| Instant | sampledAt |
-| Instant | updatedAt |
+| Field | Type | Required | Meaning |
+|---|---|---|---|
+| `id`, `plotId`, `ownerSub` | UUID, UUID, text | yes | Who asked, for which plot |
+| `cropCode` | text | yes | The crop the farmer says is on the photo |
+| `status` | CLASSIFIED, UNCERTAIN, UNSUPPORTED_CROP, INVALID_IMAGE | yes | From the Python service |
+| `topClass`, `confidence` | text, decimal | no | Only when CLASSIFIED |
+| `modelName`, `modelVersion` | text | yes | Which model answered |
+| `createdAt` | UTC time | yes | When |
 
-- availableWaterCapacityMm() BigDecimal — planned domain operation
+The image itself is **not** stored in the MVP.
 
-Rules. Percentages are volumetric 0..100 and field capacity exceeds permanent wilting point. Depth > 0. Infiltration >= 0. Derived water capacity requires consistent sampled depth.
+**Unknown data.** Unknown volume is `null` with `UNKNOWN`. A day without a record has no row; it is not a record of 0.
 
-### SoilMeasurement
 
-A dated moisture measurement in a soil profile.
 
-| Java type | Private attribute |
-| --- | --- |
-| UUID | measurementId |
-| UUID | soilProfileId |
-| BigDecimal | moisturePercent |
-| BigDecimal | measurementDepthCm |
-| MeasurementMethod | measurementMethod |
-| Instant | measuredAt |
-| String | sourceReference |
+## UML conventions
 
-Rules. 0 <= moisturePercent <= 100. measurementDepthCm > 0 and <= profile depth. Record provenance for manual or sensor readings.
+entity means proposed persistent row; projection means a local event-derived table; optional_entity requires scope approval; value means embedded structured content; calculated_DTO is computed output without a table. The suffix _optional means nullable, and _unique marks an intended unique key. Those suffixes are UML annotations and are not JSON field renames. Decimal maps to BigDecimal for future Java values. No inheritance is proposed. Relationships show only local database ownership. Independent classes with shared external plot IDs have no local foreign-key relationship.
 
-### Relationships
-
-- Crop 1 → CropVariety 0..*. A crop can have many varieties. Each variety belongs to one crop.
-- Crop 1 → GrowthStage 0..*. A crop can have many stage definitions. Each definition belongs to one crop. Missing definitions block planning.
-- Crop 1 → PlantingSeason 0..*. A crop can appear in many seasons. Every season identifies one crop.
-- CropVariety 0..1 → PlantingSeason 0..*. A season may identify a variety. Each variety can be used in many seasons.
-- GrowthStage 0..1 → PlantingSeason 0..*. A season may have a current stage. The same stage definition can be used in many seasons.
-- SoilProfile 0..1 → PlantingSeason 0..*. A season can reference one profile. A profile can support many seasons over time.
-- SoilProfile 1 → SoilMeasurement 0..*. A soil profile can have many measurements. Each reading belongs to one profile.
-
-### Enum values
-
-| Type | Allowed values |
-| --- | --- |
-| SeasonStatus | PLANNED, ACTIVE, HARVESTED, CANCELLED |
-| SoilTexture | SANDY, LOAMY, CLAYEY, SILTY, OTHER |
-| MeasurementMethod | MANUAL, SENSOR, IMPORTED |
-
-## MS4 – Weather & Climate Intelligence
-
-Project weather-climate-service. Store MySQL mysql_weather.
-
-[Editable UML](Diagrams/05-weather-climate-service.mmd) · [SVG](Diagrams/05-weather-climate-service.svg) · [Contract](API-Contracts/weather-climate-service.md)
-
-### WeatherProvider
-
-External weather source configuration and provenance.
-
-| Java type | Private attribute |
-| --- | --- |
-| UUID | providerId |
-| String | name |
-| String | baseUrl |
-| Boolean | enabled |
-| Integer | freshnessMinutes |
-| Instant | updatedAt |
-
-Rules. freshnessMinutes > 0. Provider credentials are deployment secrets.
-
-### WeatherLocation
-
-Normalized coordinates used for weather queries.
-
-| Java type | Private attribute |
-| --- | --- |
-| UUID | locationId |
-| BigDecimal | latitude |
-| BigDecimal | longitude |
-| String | timeZone |
-| Instant | createdAt |
-
-Rules. Coordinates are WGS 84. timeZone is an IANA identifier. Field references remain in MS2.
-
-### WeatherObservation
-
-Actual observed weather for one location and provider.
-
-| Java type | Private attribute |
-| --- | --- |
-| UUID | observationId |
-| UUID | locationId |
-| UUID | providerId |
-| Instant | observationTime |
-| Instant | receivedAt |
-| BigDecimal | temperatureC |
-| BigDecimal | humidityPercent |
-| BigDecimal | precipitationMm |
-| BigDecimal | windSpeedMs |
-| BigDecimal | solarRadiationMjM2Day |
-| BigDecimal | referenceEvapotranspirationMm |
-| DataQualityStatus | dataQualityStatus |
-
-Rules. Daily accumulated quantities use the provider location's local day, ending at observationTime. Humidity is 0..100. Precipitation, wind, radiation and ET are nonnegative. Missing metrics are nullable.
-
-### WeatherForecast
-
-Predicted weather for an explicit interval and issue time.
-
-| Java type | Private attribute |
-| --- | --- |
-| UUID | forecastId |
-| UUID | locationId |
-| UUID | providerId |
-| Instant | forecastIssuedAt |
-| Instant | forecastTime |
-| Instant | validUntil |
-| BigDecimal | temperatureC |
-| BigDecimal | humidityPercent |
-| BigDecimal | precipitationMm |
-| BigDecimal | windSpeedMs |
-| BigDecimal | solarRadiationMjM2Day |
-| BigDecimal | referenceEvapotranspirationMm |
-| DataQualityStatus | dataQualityStatus |
-
-- isFresh(Instant now, Integer maxAgeMinutes) Boolean — planned domain operation
-
-Rules. forecastTime < validUntil. Rainfall and ET refer to that interval. Issued time and accepted quality gate planning. Required missing ET or rainfall blocks an estimate.
-
-### ClimateAlert
-
-Traceable weather warning for a location.
-
-| Java type | Private attribute |
-| --- | --- |
-| UUID | alertId |
-| UUID | providerId |
-| UUID | locationId |
-| AlertType | alertType |
-| Severity | severity |
-| String | message |
-| Instant | issuedAt |
-| Instant | validUntil |
-
-- isActive(Instant now) Boolean — planned domain operation
-
-Rules. issuedAt < validUntil. Provider provenance is mandatory. Locally inferred warnings need an approved rule and distinct provenance.
-
-### Relationships
-
-- WeatherProvider 1 → WeatherObservation 0..*. A provider can supply many observations. Every observation names one provider.
-- WeatherLocation 1 → WeatherObservation 0..*. A location can have many observations. Each observation is for one location.
-- WeatherProvider 1 → WeatherForecast 0..*. A provider can issue many forecasts. Each forecast has one provider.
-- WeatherLocation 1 → WeatherForecast 0..*. A location can have many forecasts. Each forecast describes one location.
-- WeatherProvider 1 → ClimateAlert 0..*. A provider can issue many alerts. Each alert names one provider.
-- WeatherLocation 1 → ClimateAlert 0..*. A location can have many alerts. Each alert applies to one location in this initial design.
-
-### Enum values
-
-| Type | Allowed values |
-| --- | --- |
-| DataQualityStatus | ACCEPTED, INCOMPLETE, REJECTED |
-| AlertType | HEAT, FROST, HEAVY_RAIN, STRONG_WIND |
-| Severity | INFO, WARNING, CRITICAL |
-
-## MS5 – Smart Irrigation Planning
-
-Project smart-irrigation-service. Store MySQL mysql_irrigation.
-
-[Editable UML](Diagrams/06-smart-irrigation-service.mmd) · [SVG](Diagrams/06-smart-irrigation-service.svg) · [Contract](API-Contracts/smart-irrigation-service.md)
-
-### WaterRequirement
-
-Auditable snapshot of the inputs and proposed water requirement.
-
-| Java type | Private attribute |
-| --- | --- |
-| UUID | waterRequirementId |
-| UUID | farmId |
-| UUID | fieldId |
-| UUID | plantingSeasonId |
-| UUID | sourceForecastId |
-| LocalDate | plannedDate |
-| BigDecimal | cropCoefficientKc |
-| BigDecimal | fieldAreaHa |
-| String | soilInputSnapshot |
-| BigDecimal | referenceEvapotranspirationMm |
-| BigDecimal | effectiveRainfallMm |
-| BigDecimal | netWaterRequirementMm |
-| BigDecimal | grossWaterRequirementM3 |
-| BigDecimal | irrigationEfficiencyPercent |
-| Instant | calculatedAt |
-| Instant | expiresAt |
-| String | calculationMethodVersion |
-
-- isExpired(Instant now) Boolean — planned domain operation
-
-Rules. Quantities are nonnegative. 0 < efficiency <= 100. Calculation method requires professor and agronomic approval.
-
-### IrrigationPlan
-
-Manager-reviewed proposal based on a requirement.
-
-| Java type | Private attribute |
-| --- | --- |
-| UUID | planId |
-| UUID | waterRequirementId |
-| BigDecimal | plannedVolumeM3 |
-| PlanStatus | planStatus |
-| Priority | priority |
-| UUID | approvedByUserId |
-| Instant | createdAt |
-| Instant | approvedAt |
-
-- approve(UUID userId, Instant now) void — planned domain operation
-
-Rules. Approval requires a fresh requirement and current resource checks. approvedByUserId is an external MS1 identifier.
-
-### IrrigationSchedule
-
-A time slot on selected field equipment.
-
-| Java type | Private attribute |
-| --- | --- |
-| UUID | scheduleId |
-| UUID | planId |
-| UUID | irrigationSystemId |
-| Instant | scheduledStart |
-| Instant | scheduledEnd |
-| Integer | estimatedDurationMinutes |
-| BigDecimal | plannedVolumeM3 |
-| ScheduleStatus | scheduleStatus |
-
-- reschedule(Instant start, Instant end) void — planned domain operation
-
-Rules. Start < end. Duration > 0. Equipment is an MS2 reference. Concurrent flow and source availability must be checked atomically within the planning service's reservations.
-
-### IrrigationTask
-
-Operational state and completion measurement for a scheduled task.
-
-| Java type | Private attribute |
-| --- | --- |
-| UUID | taskId |
-| UUID | scheduleId |
-| ExecutionStatus | executionStatus |
-| Instant | actualStart |
-| Instant | actualEnd |
-| BigDecimal | measuredVolumeM3 |
-| MeasurementMethod | measurementMethod |
-| UUID | completedByUserId |
-| Instant | updatedAt |
-
-- start(Instant now) void — planned domain operation
-- complete(BigDecimal measuredVolumeM3, MeasurementMethod method, Instant now) void — planned domain operation
-
-Rules. Measurement is required for COMPLETED, otherwise nullable. End >= start. MS5 owns completion evidence. MS6 receives the measured result as a reporting projection.
-
-### IrrigationConstraint
-
-The result of one limit check for a plan.
-
-| Java type | Private attribute |
-| --- | --- |
-| UUID | constraintId |
-| UUID | planId |
-| ConstraintType | constraintType |
-| Boolean | passed |
-| String | reason |
-| Instant | checkedAt |
-
-Rules. Required constraints must pass before approval. Store the checked resource value in the reason or structured check payload.
-
-### Relationships
-
-- WaterRequirement 1 → IrrigationPlan 0..1. A requirement may become one plan. Each plan is based on exactly one requirement.
-- IrrigationPlan 1 → IrrigationSchedule 0..*. A draft plan may have no schedules. One plan can split the approved volume across several schedules. Each schedule belongs to one plan.
-- IrrigationSchedule 1 → IrrigationTask 1. Each accepted schedule creates exactly one task. A task belongs to exactly one schedule. A new attempt uses a new schedule.
-- IrrigationPlan 1 → IrrigationConstraint 0..*. A plan owns its check results. Checks have no independent lifecycle. Keep approved plans and their checks for audit.
-
-### Enum values
-
-| Type | Allowed values |
-| --- | --- |
-| PlanStatus | DRAFT, APPROVED, CANCELLED |
-| Priority | LOW, NORMAL, HIGH |
-| ScheduleStatus | SCHEDULED, CANCELLED, FINISHED |
-| ExecutionStatus | PENDING, RUNNING, COMPLETED, CANCELLED |
-| ConstraintType | SOURCE_VOLUME, FLOW_CAPACITY, WEATHER_FRESHNESS, INPUT_COMPLETENESS |
-| MeasurementMethod | MANUAL, SENSOR, IMPORTED |
-
-## MS6 – Water Consumption & Analytics
-
-Project water-consumption-analytics-service. Store MongoDB mongo_analytics.
-
-[Editable UML](Diagrams/07-water-consumption-analytics-service.mmd) · [SVG](Diagrams/07-water-consumption-analytics-service.svg) · [Contract](API-Contracts/water-consumption-analytics-service.md)
-
-### WaterConsumptionRecord
-
-Immutable reporting projection of a completed MS5 task.
-
-| Java type | Private attribute |
-| --- | --- |
-| UUID | recordId |
-| UUID | eventId |
-| UUID | farmId |
-| UUID | fieldId |
-| UUID | taskId |
-| BigDecimal | plannedVolumeM3 |
-| BigDecimal | measuredVolumeM3 |
-| MeasurementMethod | measurementMethod |
-| Instant | recordedAt |
-| Instant | occurredAt |
-
-Rules. eventId and taskId are unique. This is the local analytics projection of MS5 completion evidence. Source correction needs a future versioned correction event.
-
-### WaterBudget
-
-An advisory volume allocation for reporting.
-
-| Java type | Private attribute |
-| --- | --- |
-| UUID | budgetId |
-| UUID | farmId |
-| UUID | fieldId |
-| LocalDate | periodStart |
-| LocalDate | periodEnd |
-| BigDecimal | allocatedVolumeM3 |
-| Instant | createdAt |
-| Instant | updatedAt |
-
-Rules. allocatedVolumeM3 >= 0. fieldId is optional for a farm-wide budget. Reject overlapping budgets for the same scope. MS5 hard resource checks use MS2 inventory.
-
-### ConsumptionSummary
-
-Computed totals over processed consumption records. This is computed on demand and has no persistent primary key.
-
-| Java type | Private attribute |
-| --- | --- |
-| UUID | farmId |
-| UUID | fieldId |
-| LocalDate | periodStart |
-| LocalDate | periodEnd |
-| BigDecimal | plannedVolumeM3 |
-| BigDecimal | consumedVolumeM3 |
-| Integer | recordCount |
-| Instant | generatedAt |
-
-Rules. Computed read DTO. consumedVolumeM3 is the sum of measuredVolumeM3 within the declared reporting time zone. Empty period yields zero totals.
-
-### EfficiencyReport
-
-Computed planning-variance and coverage report. This is computed on demand and has no persistent primary key.
-
-| Java type | Private attribute |
-| --- | --- |
-| UUID | farmId |
-| UUID | fieldId |
-| LocalDate | periodStart |
-| LocalDate | periodEnd |
-| BigDecimal | varianceM3 |
-| BigDecimal | variancePercent |
-| BigDecimal | dataCoveragePercent |
-| Instant | generatedAt |
-
-Rules. varianceM3 = consumed minus planned. variancePercent = 100 * varianceM3 / planned when planned > 0, otherwise null. dataCoveragePercent describes priced records. Agronomic efficiency needs extra measurements and an approved method.
-
-### WaterCostRecord
-
-Optional price snapshot for one usage record.
-
-| Java type | Private attribute |
-| --- | --- |
-| UUID | costRecordId |
-| UUID | recordId |
-| BigDecimal | tariffPerM3 |
-| BigDecimal | totalCostTnd |
-| String | tariffSource |
-| LocalDate | tariffEffectiveDate |
-| Instant | calculatedAt |
-
-Rules. Tariff is TND per cubic metre. Round totalCostTnd to 3 fractional digits using an agreed rounding mode. No cost record means unpriced volume.
-
-### Relationships
-
-- WaterConsumptionRecord 1 → WaterCostRecord 0..1. A consumption record may have one cost snapshot. Each cost record prices exactly one consumption record.
-- ConsumptionSummary → WaterConsumptionRecord (computed query). Each summary query may aggregate zero or many matching records. A record can be included in many different report queries. This is a query dependency, not a stored parent link.
-- EfficiencyReport → ConsumptionSummary (computed query). Each variance report uses one computed summary for the same scope and period. A summary query can be reused by reports.
-- ConsumptionSummary → WaterBudget (computed query). Each summary may be compared with one matching non-overlapping budget. A budget may be compared with many report queries. Matching uses scope and period.
-
-### Enum values
-
-| Type | Allowed values |
-| --- | --- |
-| MeasurementMethod | MANUAL, SENSOR, IMPORTED |
-
-## Cross-service identity and ownership
-
-| Reference | Origin | Resolution |
-| --- | --- | --- |
-| farmId | MS2 Farm | MS1 membership and invitation, MS5 estimate and MS6 budget/report store external IDs |
-| fieldId | MS2 Field | MS3 seasons/soil, MS5 requirements and MS6 records store external IDs |
-| plantingSeasonId | MS3 PlantingSeason | MS5 snapshots the selected dated season |
-| sourceForecastId | MS4 WeatherForecast | MS5 preserves the selected input provenance |
-| irrigationSystemId | MS2 IrrigationSystem | MS5 validates equipment scope and capacity before scheduling |
-| taskId | MS5 IrrigationTask | MS1 assignments and MS6 event projections reference task scope |
-| approvedByUserId / completedByUserId | MS1 UserProfile | MS5 records the authorized application user |
-
-## Decisions requiring review
-
-- One OWNER per farm, one active worker assignee per task, one active non-overlapping season per field and single-source pumps are simplifying assumptions.
-- A farm may start with no fields. A crop may start with no stage definitions. Those gaps block the relevant planning operation.
-- WaterSource availability is timestamped inventory input. Reservation concurrency and source refresh policy need approval. Estimates support decisions and do not actuate pumps.
-- WaterBudget is advisory reporting allocation. MS5 checks physical availability and capacity from MS2.
-- EfficiencyReport calculates planning variance. Actual agronomic efficiency requires additional observations and an approved metric. Avoid claiming measured savings.
-- Weather provider, freshness thresholds, ET/rain interval conventions, agronomic calculation, soil sampling policy and tariff authority need approval.
-- MS6 duplicates immutable completion facts as an event projection with explicit provenance. MS5 remains authoritative for operational completion. A correction event needs separate design.
-- WaterConsumptionRecord, WaterBudget and WaterCostRecord are persistent MongoDB documents. ConsumptionSummary and EfficiencyReport are derived DTOs.
-- Proposed MS6 indexes are unique eventId and taskId, farmId/occurredAt for usage, and unique recordId in WaterCostRecord. Prevent overlapping budget scopes through controlled writes.
-- Proposed MySQL constraints include unique keycloakUserId; unique userId/farmId membership; unique active owner and assignee enforced transactionally; and local referential integrity.
-
-The initial planning model uses one normalized daily WeatherForecast for the selected local day. sourceForecastId identifies that full interval. Missing full-day coverage blocks a requirement. Supporting several source intervals would require a later collection of forecast references. This is a proposed simplification.
-
-## Nullability and history rules
-
-IDs, required associations and server creation/update timestamps are populated when records are created. acceptedByUserId and acceptedAt are null until invitation acceptance. revokedAt is null while membership or assignment is active. UserProfile may be minimal during owner provisioning and personal attributes are synchronized from trusted identity data. PlantingSeason varietyId, growthStageId, soilProfileId and expectedHarvestDate may be unknown until entered. Planning requires the needed active stage and soil input. Optional pumpId supports gravity-fed delivery.
-
-Actual execution times and measurements are null before the corresponding task transition. Forecast/observation metrics may be null when absent from the provider, but required estimate inputs must pass completeness checks. WaterBudget and report fieldId may be null for farm scope. variancePercent is null when the planned denominator is zero. totalCostTnd remains null for a report with unpriced volume. No agronomic efficiency percentage is inferred from volume variance.
-
-WeatherLocation timeZone controls local daily normalization. MS6 reporting uses a configured reporting time zone, proposed as Africa/Tunis for this prototype. All persisted event timestamps remain UTC. Prices use TND per cubic metre. Rounding mode, retention and reporting periods require review.
-
-The MS1 access response resolves local userId for MS5 approval/completion audit attributes. MS6 validates a field-budget target through MS2 field scope. dataCoveragePercent is null for an empty record set.
+Farm to Plot is 1 to 0..*. CropProfile to CropAssessment and Planting is 1 to 0..*. CropAssessment embeds 1..* CheckResult values. WeekEstimate owns 1..7 DailyEstimate rows per revision. WaterSource links to 0..* Delivery and StorageReading rows. Crop profile version pinning is required, but historical profile storage needs a decision before coding. Compound keys and event-copy revision ties also need decisions. See REFERENCE-DECISIONS.md.

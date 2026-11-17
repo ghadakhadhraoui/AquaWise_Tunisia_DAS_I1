@@ -1,0 +1,19 @@
+flowchart BT
+  M1["MS1 Farm & Plot"]
+  M2["MS2 Agro-Environment"]
+  M3["MS3 Crop Suitability & Seasons"]
+  M4["MS4 Water Demand"]
+  M5["MS5 Budget & Supply"]
+  M6["MS6 Journal & Analytics"]
+  PY["Shared FastAPI"]
+  M2 -->|"owner / location"| M1
+  M3 -->|"owner / plot"| M1
+  M3 -->|"environment"| M2
+  M4 -->|"area / efficiency"| M1
+  M4 -->|"ET0 / climate"| M2
+  M4 -->|"planting / Kc"| M3
+  M5 -->|"farm owner"| M1
+  M5 -->|"season"| M4
+  M6 -->|"plot owner"| M1
+  M6 -. "optional past context" .-> M2
+  M6 -->|"image screening"| PY
