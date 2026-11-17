@@ -25,3 +25,11 @@ All items below are PROPOSED corrections or NEEDS PROFESSOR CONFIRMATION. The re
 | D19 | Official rubric prohibits business development before approval; team reports hello permission. | Preserve only existing hello initialization and a truthful FastAPI process health. Ask professor to confirm initialization demo and technical migration are allowed. | Professor |
 
 Private ownership checks fail closed. No business API or database implementation is added in this migration. The copied handbooks may include stale statements such as no repository inspected and no code run; those describe the reference author's original context. Current repository evidence is reported separately in VERIFICATION.md.
+
+## Final audit clarifications
+
+- MS3 CheckResult multiplicity is corrected to exactly 3, matching the existing three-check requirement. No class or attribute is removed.
+- D06 draft create-plot errors now include 409. D10 draft seasonal-budget errors include 503 for failed required ownership checks. Unavailable-scenario payload details remain open.
+- The MS6 handbook groups id, plotId and ownerSub as UUID types, while the shared contract defines ownerSub as JWT sub text. The diagrams correctly use String ownerSub. Source handbooks remain unchanged.
+- All six class diagrams are conceptual attribute/relationship models with no operation signatures. The official I1 rubric requires responsibilities, data model, database justification and planned REST contracts; it does not explicitly demand methods in every class. Ask the professor if operation-level UML is expected. Record any requested signatures before code changes.
+- The user accepted the entire migration in 914d670. Restoration is cancelled. This acceptance is a team/code decision and does not establish professor design approval.

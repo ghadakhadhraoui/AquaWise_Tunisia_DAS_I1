@@ -6,7 +6,7 @@ Audit date 17 November 2026. Sources are the unchanged professor PDFs and AWD de
 
 | Criterion | Status | Evidence | Remaining gap |
 | --- | --- | --- | --- |
-| E1 Topic and functional analysis, 2 points | PASS | Technical-Document/Validation-1.md topic, actors and scope; Diagrams/10-farmer-workflow.svg | Professor reviews scope |
+| E1 Topic and functional analysis, 2 points | PASS | Technical-Document/Validation-1.md topic, actors and scope; Diagrams/15-global-use-cases.svg and Diagrams/10-farmer-workflow.svg | Professor reviews scope |
 | E2 Microservice breakdown, 2 points | PARTIAL | Six handbooks, six class models, README service table | Six-student/shared advanced-service interpretation requires confirmation |
 | E3 Data and communications, 2 points | PARTIAL | DATA-MODEL.md; API-Contracts; Diagrams/08, 09, 13 | MySQL isolation proposal needs acceptance; revision/profile and UNKNOWN cases D07–D14 need agreement |
 | E4 Technical architecture, 2 points | PARTIAL | Diagrams/01-architecture.svg and Infrastructure/README.md cover frontend, Gateway, Eureka, Config, Keycloak, stores, Docker, RabbitMQ | Required shared advanced database/stateless Python interpretation and future workshop versions unresolved; runtime infrastructure is later work |
@@ -53,12 +53,12 @@ Each I1 is worth 3 points, I2 2 points, I3 1 point and I4 2 points. Naming a slo
 | Technical document in Word or LaTeX | PASS | Technical-Document/Validation-1.tex and accompanying architecture.png; PDF generated from the same content |
 | Technical document covers all slide material in greater detail | PASS | Topic, use case, six data models, APIs/statuses, interactions, stack, ownership, planning, risks and submission are covered |
 | Editable technical source compiles through its own typesetting tool | PASS | Tectonic 0.17.0 compiled Validation-1.tex to an eleven-page PDF, with no missing glyph warnings. The distributed eight-page report PDF uses the same content with a separate ReportLab layout |
-| Architecture and main diagrams | PASS | Fourteen rendered Mermaid/SVG pairs, including six full UML class models |
+| Architecture and main diagrams | PASS | Fourteen Mermaid/SVG pairs and one PlantUML/SVG global use case pair, including six full class models |
 | Individual API contracts and event examples | PARTIAL | Complete handbook-derived drafts; identified corrections require team acceptance |
 | Public repository accessible to professor | NOT VERIFIED | Connector metadata 404, search 422 and unauthenticated REST API 404; Git fetch succeeds |
 | Teacher added as collaborator | NOT VERIFIED | Professor handle and permissions not available |
 | Six student names, assignments and personal commits | PARTIAL | Six slots; author history has two identities associated with repository owner |
-| Project management tool | FAIL | Historical issue links exist; no verified board URL or current task state |
+| Project management tool | NOT VERIFIED | Historical issue links exist; current issue state and board URL have not been established |
 | Each owner presents their own module in at most one minute | NOT VERIFIED | Timed notes allocate 20 seconds diagram plus 40 seconds API; rehearsal pending |
 | Shared service presented by one member and owned by whole team | PARTIAL | Shared Python design slide assigned to Student 5; real owner/reviewer and professor scope acceptance pending |
 | Ten-to-fifteen-minute presentation and ten-minute discussion | PARTIAL | Ten-minute plan meets both timing documents; live delivery not verified |
@@ -77,3 +77,7 @@ The official grid is 12 team points and 8 individual points. A weighted completi
 5. Rehearse the ten-minute talk and ten-minute question round, then have one named member submit the Blackboard package and record the receipt. Estimate 30–40 minutes plus any portal delay.
 
 Business persistence, providers, crop/Kc rules, estimates, budgets, journal logic, real inference, Gateway, OpenFeign, RabbitMQ, Keycloak and Docker belong to the approved later implementation plan. They are not required to be complete for this design validation.
+
+## Follow-up audit
+
+The full migration is retained by user decision. [Final design audit](FINAL-DESIGN-AUDIT.md) records the six model checks, corrected MS3 multiplicity, global UML use cases and draft status-code clarifications. A missing verified board URL is reported as NOT VERIFIED rather than proof that no board exists. Professor approval and external submission checks remain pending.

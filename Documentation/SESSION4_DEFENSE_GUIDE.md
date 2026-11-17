@@ -74,3 +74,7 @@ Run a service from the migration branch and open its exact /hello path without a
 ## Before entering the room
 
 Assign real names and shared owners. Review D01–D19. Open the technical PDF, slides, architecture SVG, individual class SVGs, contracts and Git history. Confirm public access, teacher collaborator permission and Blackboard submission. Do not claim approval, personal contribution or integration work without evidence.
+
+## Final design audit additions
+
+Open [global UML use cases](Diagrams/15-global-use-cases.svg) when explaining the farmer actor and overall scope. Use it within the existing shared overview slot; the running order remains ten minutes. The MS3 diagram now specifies exactly three checks. The [class audit](FINAL-DESIGN-AUDIT.md) distinguishes valid relationships from unresolved keys and method-level design decisions. Do not describe the absent domain method signatures as implemented behavior.

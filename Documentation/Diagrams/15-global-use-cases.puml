@@ -1,0 +1,79 @@
+@startuml
+!pragma layout smetana
+left to right direction
+skinparam backgroundColor white
+skinparam defaultFontName Segoe UI
+skinparam defaultFontSize 16
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam usecase {
+  BackgroundColor #F5FAF7
+  BorderColor #315A55
+}
+title AquaWise Tunisia global use cases\nProposed Validation 1 design
+
+actor "Farmer\n(single farm owner)" as Farmer
+actor "Keycloak\nidentity provider" as Keycloak
+actor "Open-Meteo\nenvironment provider" as Meteo
+
+rectangle "AquaWise Tunisia" {
+  usecase "Sign in" as Login
+  package "MS1 Farm & Plot Management" {
+    usecase "Register and view farms" as Farm
+    usecase "Add and view plots" as Plot
+    usecase "Declare irrigation setup" as Setup
+  }
+  package "MS2 Agro-Environment" {
+    usecase "View weather and\nhistorical climate" as Environment
+    usecase "Declare and view\nprivate soil information" as Soil
+  }
+  package "MS3 Crop Suitability & Seasons" {
+    usecase "Assess crop suitability" as Assess
+    usecase "Confirm and view planting" as Planting
+  }
+  package "MS4 Water Demand Estimates" {
+    usecase "Request and read\n1-7 day demand estimates" as Demand
+    usecase "Estimate seasonal\ncrop demand" as SeasonDemand
+  }
+  package "MS5 Seasonal Water Budget & Supply" {
+    usecase "Declare source and\nexpected deliveries" as Supply
+    usecase "Confirm delivery receipt" as Receipt
+    usecase "Enter storage reading\n(storage users only)" as Reading
+    usecase "View supply status\nand delivery delays" as Status
+    usecase "View storage projection\n(if storage and inputs available)" as Storage
+    usecase "View seasonal\nbudget scenarios" as Budget
+  }
+  package "MS6 Irrigation Journal & Analytics" {
+    usecase "Record and read\nirrigation journal" as Journal
+    usecase "Compare planned and\nrecorded irrigation" as Compare
+    usecase "Screen a leaf image\n(optional, approval pending)" as Screen
+  }
+  package "Shared Python component" {
+    usecase "Classify leaf image with\napproved pretrained model\n(proposed)" as Predict
+  }
+  note "Private business use cases require a validated JWT and ownership checks.\nHistorical scenarios are distinct from forecasts. Demand is a reference estimate.\nLeaf screening returns a possible class or uncertainty, with limitations." as Limits
+}
+
+Farmer -- Login
+Farmer -- Farm
+Farmer -- Plot
+Farmer -- Setup
+Farmer -- Environment
+Farmer -- Soil
+Farmer -- Assess
+Farmer -- Planting
+Farmer -- Demand
+Farmer -- Supply
+Farmer -- Receipt
+Farmer -- Reading
+Farmer -- Status
+Farmer -- Budget
+Farmer -- Journal
+Farmer -- Compare
+Farmer -- Screen
+Keycloak -- Login
+Meteo -- Environment
+Storage ..> Status : <<extend>>
+Budget ..> SeasonDemand : <<include>>\n\n
+Screen ..> Predict : <<include>>
+@enduml

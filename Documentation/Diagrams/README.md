@@ -24,3 +24,9 @@ The complete runtime architecture shows platform components, service-owned datab
 In diagram 01, every service registers with Eureka and reads Config Server settings. Dashed links to those components are unlabeled for legibility. Each Java service validates JWTs using Keycloak public keys. Diagram 01 uses a proposed Docker Compose boundary, not a runtime Docker service. The shared Python advanced-database decision is pending. Databases and infrastructure are not initialized merely because they appear here.
 
 All 14 sources rendered successfully in Mermaid with Edge. SVG roots were parsed, and exports were visually reviewed. Earlier diagrams remain recoverable in Git history and the migration checkpoint.
+
+## Global UML use case diagram
+
+[Editable PlantUML source](15-global-use-cases.puml) and [global SVG](15-global-use-cases.svg) cover the main farmer workflows across all six modules. The farmer is the single owner actor. Keycloak and Open-Meteo are supporting external actors. Shared Python is an internal subsystem. The storage projection extends supply-status viewing conditionally; seasonal budget includes MS4 seasonal demand; optional screening includes proposed Python classification. These are proposed use cases, with scope limits on the diagram.
+
+There are now fifteen diagram pairs: fourteen Mermaid/SVG pairs and one PlantUML/SVG pair. The original farmer workflow is an activity view and is retained alongside the UML use case view. The six complete class diagrams are 02 through 07. Diagram 14 is a selected-field presentation overview and does not replace the full MS4 class diagram.

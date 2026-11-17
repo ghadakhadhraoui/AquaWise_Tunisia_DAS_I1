@@ -15,7 +15,7 @@ All endpoints are PROPOSED. They do not exist in a repository yet. All need a JW
 | `PATCH /api/v1/water-deliveries/{id}/received` | Confirm a delivery: date, and volume or duration and flow | Front end | 200 | 400, 401, 403, 404 |
 | `POST /api/v1/storage-readings` | Enter a basin reading | Front end | 201 | 400, 401, 403, 404, 422 |
 | `GET /api/v1/water-supply-status?farmId=` | Deliveries with lateness; stock projection if storage | Front end | 200 | 401, 403, 404 |
-| `GET /api/v1/seasonal-water-budget?plantingId=&months=` | Low, typical, high demand by month, next to declared access | Front end | 200 | 400, 401, 403, 404 |
+| `GET /api/v1/seasonal-water-budget?plantingId=&months=` | Low, typical, high demand by month, next to declared access | Front end | 200 | 400, 401, 403, 404, 503 |
 
 The `PATCH`, the readings endpoint and the status endpoint are small additions to v1 (file 00, section 7).
 
@@ -174,3 +174,7 @@ Confirmed only: last covered 7 July, first uncovered 8 July. With the expected 1
 
 
 These business acceptance checks are NOT EXECUTED. See [actual verification](../VERIFICATION.md) and [contract decisions](../REFERENCE-DECISIONS.md). Proposed failure responses include 503 for unavailable required dependencies. A denied owner check propagates 403. Java callers forward the validated user JWT.
+
+## Audit clarification
+
+The seasonal-budget draft includes 503 when a required farm-ownership dependency is unavailable. A failed MS4 seasonal calculation may instead produce a 200 response explicitly marking scenarios unavailable, as proposed in D10. The exact unavailable-scenario response schema remains a team decision. No response handler is implemented.

@@ -46,3 +46,11 @@ Project root C:/Users/ghada/webproject/AquaWise_Tunisia. The following paths are
 ## Missing or requiring external action
 
 No verified project board URL, six real names/handles, six personal contributions, teacher collaborator permission, public repository access, professor design approval or Blackboard receipt is available. No Docker Compose file, Gateway project, Eureka/Config project, business database configuration or screening model exists. These runtime implementation items belong to later approved work. A module sheet referenced by the handbooks was not found.
+
+## Final audit additions
+
+| Deliverable | Path | Status |
+| --- | --- | --- |
+| Complete global UML use cases | Documentation/Diagrams/15-global-use-cases.puml and .svg | Rendered proposed design |
+| Six-class-model audit and final readiness | Documentation/FINAL-DESIGN-AUDIT.md | Reviewed against source handbooks and official rubric |
+| Accepted migration and code boundary | Documentation/CODE-MIGRATION-PLAN.md | Migration retained; future executable changes need approval |

@@ -64,3 +64,7 @@ Infrastructure/                  Proposed platform design
 Six student slots are defined in the team plan. Their real names, GitHub handles and shared-task assignments still need confirmation. Existing Git history contains two author identities associated with the repository owner; it does not establish six personal contributions.
 
 The migration is isolated on its own branch. Existing module branches remain recoverable and retain the previous design. Review [AGENTS.md](AGENTS.md) and [contribution conventions](CONTRIBUTING.md) before further changes. Professor approval and a team decision are required before business implementation and rollout of the new architecture.
+
+## Final Validation 1 review
+
+The team has explicitly retained migration commit 914d670, including its existing Java, Angular and Python changes. The [final design audit](Documentation/FINAL-DESIGN-AUDIT.md) records UML checks, consistency findings, official requirements and remaining actions. The [global UML use case diagram](Documentation/Diagrams/15-global-use-cases.svg) complements the farmer workflow. Further code changes and publishing require approval.

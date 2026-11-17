@@ -12,7 +12,7 @@ All endpoints are PROPOSED. They do not exist in a repository yet. Public endpoi
 |---|---|---|---|---|
 | `POST /api/v1/farms` | Create a farm for the logged-in user | Front end | 201 | 400, 401 |
 | `GET /api/v1/farms` | List my farms | Front end | 200 | 401 |
-| `POST /api/v1/farms/{farmId}/plots` | Add a plot to my farm | Front end | 201 | 400, 401, 403, 404 |
+| `POST /api/v1/farms/{farmId}/plots` | Add a plot to my farm | Front end | 201 | 400, 401, 403, 404, 409 |
 | `GET /api/v1/plots/{plotId}` | Plot area, location, irrigation setup | Front end, MS3, MS4 | 200 | 401, 403, 404 |
 | `PUT /api/v1/plots/{plotId}/irrigation-setup` | Set method, efficiency, flow | Front end | 200 | 400, 401, 403, 404 |
 | `GET /internal/plots/{plotId}/access` | "May this user use this plot?" plus location | MS2, MS3, MS6 | 200 | 401, 403, 404 |
@@ -130,3 +130,7 @@ A possible event later (not MVP): "plot archived". It needs a team decision (cha
 
 
 These business acceptance checks are NOT EXECUTED. See [actual verification](../VERIFICATION.md) and [contract decisions](../REFERENCE-DECISIONS.md). Proposed failure responses include 503 for unavailable required dependencies. A denied owner check propagates 403. Java callers forward the validated user JWT.
+
+## Audit clarification
+
+The draft create-plot errors include 409 PLOT_AREA_EXCEEDS_FARM, matching the handbook business-rule example. This corrects the source table omission without changing the source handbook or implementing an endpoint. See D06 in REFERENCE-DECISIONS.md.

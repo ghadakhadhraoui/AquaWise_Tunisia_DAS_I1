@@ -38,6 +38,8 @@ The main journey starts with a farm and two plots. MS2 supplies sourced environm
 
 All quantities in teaching examples are illustrative. The project has no sensors. Declared records, model estimates, forecasts and historical scenarios carry distinct provenance. A demand estimate cannot determine exact pumping decisions. No savings, root-cause or disease-diagnosis claim is made.\par\medskip
 
+The global UML use case diagram is Documentation/Diagrams/15-global-use-cases.svg, with editable PlantUML source. It covers sign-in, all six farmer workflows, optional storage/seasonal scenarios and optional leaf screening. Keycloak and Open-Meteo are supporting actors. Authenticated ownership is a precondition for private use cases. The farmer workflow diagram remains a complementary activity view.\par\medskip
+
 \section{Overall architecture and technology choices}
 
 Angular will call protected business APIs through Spring Cloud Gateway. Keycloak issues JWTs and each Java service validates them. Eureka supplies discovery and Config Server centralizes configuration. OpenFeign is the proposed synchronous client; RabbitMQ distributes saved plan and record events. Docker Compose will provide a deployment environment. These platform components are documented and remain unimplemented.\par\medskip
@@ -66,7 +68,7 @@ Class diagram 02-farm-plot-service.svg is available in Documentation/Diagrams wi
 
 `GET /api/v1/farms`  -  Purpose: List my farms. Called by: Front end. Success: 200. Errors: 401\par\medskip
 
-`POST /api/v1/farms/\{farmId\}/plots`  -  Purpose: Add a plot to my farm. Called by: Front end. Success: 201. Errors: 400, 401, 403, 404\par\medskip
+`POST /api/v1/farms/\{farmId\}/plots`  -  Purpose: Add a plot to my farm. Called by: Front end. Success: 201. Errors: 400, 401, 403, 404, 409\par\medskip
 
 `GET /api/v1/plots/\{plotId\}`  -  Purpose: Plot area, location, irrigation setup. Called by: Front end, MS3, MS4. Success: 200. Errors: 401, 403, 404\par\medskip
 
@@ -178,7 +180,7 @@ Class diagram 06-water-budget-service.svg is available in Documentation/Diagrams
 
 `GET /api/v1/water-supply-status?farmId=`  -  Purpose: Deliveries with lateness; stock projection if storage. Called by: Front end. Success: 200. Errors: 401, 403, 404\par\medskip
 
-`GET /api/v1/seasonal-water-budget?plantingId=\&months=`  -  Purpose: Low, typical, high demand by month, next to declared access. Called by: Front end. Success: 200. Errors: 400, 401, 403, 404\par\medskip
+`GET /api/v1/seasonal-water-budget?plantingId=\&months=`  -  Purpose: Low, typical, high demand by month, next to declared access. Called by: Front end. Success: 200. Errors: 400, 401, 403, 404, 503\par\medskip
 
 Complete request/response examples, error cases, event behavior and proposed acceptance tests are in Documentation/API-Contracts/water-budget-service.md, derived from 05\_MS5\_Seasonal\_Water\_Budget\_and\_Supply\_Student\_Handbook.md. Those acceptance tests have not been executed.\par\medskip
 
@@ -210,7 +212,7 @@ Complete request/response examples, error cases, event behavior and proposed acc
 
 \section{Relationships and database boundaries}
 
-Farm has zero or more Plots and each Plot belongs to exactly one Farm. CropProfile is referenced by CropAssessment and Planting. CropAssessment contains structured CheckResult values. WeekEstimate owns one to seven DailyEstimate values per revision. WaterSource has zero or more Delivery and StorageReading rows. PlanDayCopy and RecordedUseCopy are service-local event projections. The same names in MS5 and MS6 denote independent local copies. ProcessedEvent has a unique eventId in each consumer's database. DayComparison is calculated output, with no persistent table. LeafCheck and SoilMapEstimate require optional-feature approval.\par\medskip
+Farm has zero or more Plots and each Plot belongs to exactly one Farm. CropProfile is referenced by CropAssessment and Planting. CropAssessment contains exactly three CheckResult values for planting window, season temperature and soil pH. No domain methods are specified in these conceptual class diagrams; proposed operations are described in the API contracts. Method placement and signatures require agreement before implementation. WeekEstimate owns one to seven DailyEstimate values per revision. WaterSource has zero or more Delivery and StorageReading rows. PlanDayCopy and RecordedUseCopy are service-local event projections. The same names in MS5 and MS6 denote independent local copies. ProcessedEvent has a unique eventId in each consumer's database. DayComparison is calculated output, with no persistent table. LeafCheck and SoilMapEstimate require optional-feature approval.\par\medskip
 
 The ClimateHistoricalSummary natural key, plan revision storage, immutable crop profile versions and overlapping plan ordering need explicit decisions. There is no justified inheritance hierarchy. No REST dependency appears as a foreign-key relationship in a class diagram.\par\medskip
 
