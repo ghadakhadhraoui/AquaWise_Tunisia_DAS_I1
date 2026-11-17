@@ -2,7 +2,7 @@
 
 AquaWise Tunisia is an academic microservices project for farmers managing irrigation in Tunisia. It brings together farm and plot information, environmental context, crop suitability checks, reference water-demand estimates, water deliveries and an irrigation journal.
 
-The project is at **Validation 1 — Session 4**. The team has adopted the six-service design below. Business APIs, persistence and platform integration remain proposed and require professor approval before development. The initialized applications and their existing hello demo are retained in the local migration checkout.
+The team has adopted the six-service design below. Business APIs, persistence and platform integration remain proposed and require professor approval before development. The initialized applications and their existing hello demo are retained in the local migration checkout.
 
 ## Design references
 
