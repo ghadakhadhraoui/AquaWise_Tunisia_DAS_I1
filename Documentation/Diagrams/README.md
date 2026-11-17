@@ -1,5 +1,15 @@
 # AquaWise Tunisia diagrams
 
+## Global architecture
+
+[Open the supplied global architecture image](01-global-architecture.png).
+
+![Supplied AquaWise Tunisia system architecture](01-global-architecture.png)
+
+The image is preserved as supplied by the team. Its MS2–MS5 labels, MS6 MongoDB choice, all-service RabbitMQ arrows and Gateway-to-Python route differ from the adopted six-service design. Reconcile those details before presenting it as the final architecture. The current class diagrams below use the adopted module names. The proposed design routes leaf screening through MS6, with database choices pending professor confirmation.
+
+## Class diagrams
+
 Proposed domain models for Validation 1, using the adopted six-microservice architecture. Open an SVG in a browser to inspect the diagram. Edit its matching Mermaid source to update the model.
 
 | Module | Mermaid source | Diagram |
