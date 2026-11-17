@@ -42,3 +42,7 @@ These diagrams describe proposed communications and user flows for the adopted s
 [View the global UML use case diagram](15-global-use-cases.svg) or edit its [PlantUML source](15-global-use-cases.puml). It covers the single-owner farmer workflows across all six modules, including conditional storage projection, seasonal scenarios and optional leaf screening.
 
 The [API contracts](../API-Contracts/README.md) document the proposed endpoints and event messages. [Design decisions](../REFERENCE-DECISIONS.md) identify unresolved questions and professor approvals. [Verification notes](../VERIFICATION.md) distinguish local migration tests from proposed business functionality.
+
+## Report architecture overview
+
+[Adopted six-service overview](01-architecture.svg) and its [editable source](01-architecture.mmd) accompany the technical report. This existing design is published for zoomable inspection. The supplied global architecture PNG above remains unchanged; its documented differences still require a design decision.
