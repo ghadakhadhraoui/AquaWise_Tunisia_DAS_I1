@@ -224,17 +224,17 @@ Professor: Badia Bouhdid (GitHub badi3a), identified by the team as Badi3a. The 
 | --- | --- | --- |
 | MS1 Farm & Plot Management | Yesmine Fattoum | Confirmed by the team |
 | MS2 Agro-Environment | Ghada Khadhraoui | Confirmed by the team |
-| MS3 Crop Suitability & Seasons | Emna Dridi | Confirmed by the team |
-| MS4 Water Demand Estimates | Pending response | Leave unassigned for now |
-| MS5 Seasonal Water Budget & Supply | Pending response | Leave unassigned for now |
-| MS6 Irrigation Journal & Analytics | Pending response | Leave unassigned for now |
+| MS3 Crop Suitability & Seasons | Noor Al Yaqeen Babay | Confirmed by the team |
+| MS4 Water Demand Estimates | Omar Hlal | Confirmed by the team |
+| MS5 Seasonal Water Budget & Supply | Emna Dridi | Confirmed by the team |
+| MS6 Irrigation Journal & Analytics | Firas Hassine | Confirmed by the team |
 
 Shared platform tasks and Python lead/reviewer remain to be assigned. The user reports GitHub issues, project tracking and contribution evidence completed. This update records that confirmation without claiming a fresh remote audit. The supplied collaborator screenshot shows Badi3a accepted and Emna's invitation awaiting a response at capture time. Other collaborator handles do not establish module ownership.
 
 
 Session 4 requires review and approval. The provisional future schedule follows the AWD deck: Session 5 Gateway, Session 6 synchronous communication, Session 7 messaging, Session 8 security, Session 9 Docker, Session 10 final defense. No new business development is performed during this migration.
 
-The main risks are acceptance of the shared Python/database design, remaining module/shared-task ownership, and unresolved version/event/unknown-data contracts. Mitigations are written professor clarification, authentic student review/commits, and a contract freeze before coding. Provider and model uncertainty require sources, timestamps, nulls and explicit limitations. Version compatibility and laptop resource limits require later platform tests.
+The main risks are acceptance of the shared Python/database design, remaining shared-task ownership, and unresolved version/event/unknown-data contracts. Mitigations are written professor clarification, authentic student review/commits, and a contract freeze before coding. Provider and model uncertainty require sources, timestamps, nulls and explicit limitations. Version compatibility and laptop resource limits require later platform tests.
 
 ## Oral presentation and submission
 

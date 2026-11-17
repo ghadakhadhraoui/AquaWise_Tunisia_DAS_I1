@@ -8,16 +8,16 @@ Use the adopted architecture in the technical report. The slides were prepared e
 | --- | --- | --- |
 | 0:00–0:30 | Yesmine Fattoum | Topic and farmer problem |
 | 0:30–1:00 | Ghada Khadhraoui | Farmer workflow and scope |
-| 1:00–2:00 | Emna Dridi | Overall architecture and databases |
+| 1:00–2:00 | Noor Al Yaqeen Babay | Overall architecture and databases |
 | 2:00–3:00 | Yesmine Fattoum | MS1 design and contracts |
 | 3:00–4:00 | Ghada Khadhraoui | MS2 design and contracts |
-| 4:00–5:00 | Emna Dridi | MS3 design and contracts |
-| 5:00–6:00 | Student 4 | MS4 design and contracts |
-| 6:00–7:00 | Student 5 | MS5 design and contracts |
-| 7:00–8:00 | Student 6 | MS6 design and contracts |
-| 8:00–8:30 | Student 4 | REST versus RabbitMQ |
-| 8:30–9:00 | Student 5 | Shared Python proposal and limits |
-| 9:00–9:30 | Student 6 | Git evidence, schedule and risks |
+| 4:00–5:00 | Noor Al Yaqeen Babay | MS3 design and contracts |
+| 5:00–6:00 | Omar Hlal | MS4 design and contracts |
+| 6:00–7:00 | Emna Dridi | MS5 design and contracts |
+| 7:00–8:00 | Firas Hassine | MS6 design and contracts |
+| 8:00–8:30 | Omar Hlal | REST versus RabbitMQ |
+| 8:30–9:00 | Emna Dridi | Shared Python proposal and limits |
+| 9:00–9:30 | Firas Hassine | Git evidence, schedule and risks |
 | 9:30–10:00 | Yesmine Fattoum | Live hello check and approval questions |
 
 The individual diagram and contract slides share each student's sixty-second slot. Leave ten minutes after the talk for questions. The required-deliverables sheet allows ten to fifteen minutes, while the rubric agenda targets ten; rehearse ten.
@@ -73,7 +73,7 @@ Run a service from the migration branch and open its exact /hello path without a
 
 ## Before entering the room
 
-MS1 is Yesmine Fattoum, MS2 is Ghada Khadhraoui and MS3 is Emna Dridi. Other owners and shared responsibilities are pending. Badi3a is the professor. Review D01-D19. Open the technical PDF, slides, architecture SVG, individual class SVGs, contracts and Git history. The user confirms GitHub setup completed and the screenshot shows professor badi3a as a collaborator. Keep that evidence available and confirm the Blackboard receipt. Do not claim approval, personal contribution or integration work without evidence.
+Confirmed module owners are Yesmine Fattoum (MS1), Ghada Khadhraoui (MS2), Noor Al Yaqeen Babay (MS3), Omar Hlal (MS4), Emna Dridi (MS5), Firas Hassine (MS6). Shared responsibilities still need confirmation. Badi3a is the professor. Review D01-D19. Open the technical PDF, slides, architecture SVG, individual class SVGs, contracts and Git history. The user confirms GitHub setup completed and the screenshot shows professor badi3a as a collaborator. Keep that evidence available and confirm the Blackboard receipt. Do not claim approval, personal contribution or integration work without evidence.
 
 ## Final design audit additions
 

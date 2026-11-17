@@ -2,7 +2,7 @@
 
 Official sources are References/AWD_Required_Deliverables.pdf and References/Validation1_Evaluation_Grid.pdf. The user confirms the GitHub setup is completed. The screenshot shows professor badi3a as a collaborator. This update does not change account permissions, slides or code.
 
-- Keep remaining module assignments pending until the students respond. Confirm shared-task and Python responsibilities.
+- The six module owners are confirmed in TEAM-PLAN.md. Confirm shared-task and Python responsibilities.
 - Ask Badi3a to accept the six-student/shared Python and database interpretation. Review open decisions in REFERENCE-DECISIONS.md.
 - Use Technical-Document/Validation-1.pdf and its editable .tex source with architecture.png.
 - Export the externally prepared final slides into Documentation/Presentation and include them in Blackboard. This update deliberately leaves the presentation untouched.
