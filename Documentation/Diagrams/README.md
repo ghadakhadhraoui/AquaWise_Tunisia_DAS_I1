@@ -1,4 +1,4 @@
-# AquaWise Tunisia class diagrams
+# AquaWise Tunisia diagrams
 
 Proposed domain models for Validation 1, using the adopted six-microservice architecture. Open an SVG in a browser to inspect the diagram. Edit its matching Mermaid source to update the model.
 
@@ -16,3 +16,13 @@ Solid lines show entity associations and their multiplicities. Filled diamonds s
 The suffix optional marks a nullable attribute, and unique marks a uniqueness constraint. Projections are local event-derived copies. Optional entities require scope approval. Cross-service UUID references do not create foreign keys between service databases. The technical ProcessedEvent ledger and independent optional features retain their separate purposes.
 
 These are design models. Their presence does not establish that business entities, APIs, databases or calculations have been implemented. Identifier/version details and professor approval remain part of the Validation 1 review.
+
+## Communication and farmer workflow
+
+| Diagram | Editable source | Browser export |
+| --- | --- | --- |
+| Synchronous REST sequence | [Mermaid](08-synchronous.mmd) | [SVG](08-synchronous.svg) |
+| Asynchronous RabbitMQ events | [Mermaid](09-asynchronous.mmd) | [SVG](09-asynchronous.svg) |
+| Main farmer workflow | [Mermaid](10-farmer-workflow.mmd) | [SVG](10-farmer-workflow.svg) |
+
+These diagrams describe proposed communications and user flows for the adopted six-service architecture.
