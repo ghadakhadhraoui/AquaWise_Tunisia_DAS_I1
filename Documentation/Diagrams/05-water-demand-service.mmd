@@ -1,0 +1,52 @@
+classDiagram
+direction TB
+class WeekEstimate {
+  <<entity>>
+  +UUID id
+  +Integer revision
+  +UUID plantingId
+  +UUID plotId
+  +UUID farmId
+  +String ownerSub
+  +LocalDate startDate
+  +LocalDate endDate
+  +Decimal areaM2
+  +Decimal efficiencyFraction_optional
+  +Integer cropProfileVersion
+  +String weatherProvider
+  +Instant weatherFetchedAt
+  +Boolean weatherStale
+  +String methodVersion
+  +Boolean published
+  +Instant createdAt
+}
+class DailyEstimate {
+  <<entity>>
+  +UUID planId
+  +Integer revision
+  +LocalDate date
+  +Decimal et0Mm
+  +Decimal kc
+  +Decimal rainMm
+  +Decimal etcMm
+  +Decimal cropUseM3
+  +Decimal grossM3_optional
+}
+class SeasonalEstimate {
+  <<entity>>
+  +UUID id
+  +UUID plantingId
+  +UUID plotId
+  +UUID farmId
+  +String ownerSub
+  +ClimateScenario scenario
+  +YearMonth month
+  +Decimal et0Mm
+  +Decimal meanKc
+  +Decimal etcMm
+  +Decimal cropUseM3
+  +Decimal grossM3_optional
+  +String methodVersion
+  +Instant createdAt
+}
+WeekEstimate "1" *-- "1..7" DailyEstimate

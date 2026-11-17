@@ -1,0 +1,27 @@
+classDiagram
+direction LR
+class Farm {
+  <<entity>>
+  +UUID id
+  +String ownerSub
+  +String name
+  +Decimal latitude
+  +Decimal longitude
+  +Decimal areaM2_optional
+  +Instant createdAt
+}
+class Plot {
+  <<entity>>
+  +UUID id
+  +UUID farmId
+  +String name
+  +Decimal areaM2
+  +Decimal latitude_optional
+  +Decimal longitude_optional
+  +IrrigationMethod irrigationMethod_optional
+  +Decimal efficiencyFraction_optional
+  +DataKind efficiencyKind
+  +Decimal flowLps_optional
+  +Boolean archived
+}
+Farm "1" -- "0..*" Plot

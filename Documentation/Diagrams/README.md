@@ -1,0 +1,18 @@
+# AquaWise Tunisia class diagrams
+
+Proposed domain models for Validation 1, using the adopted six-microservice architecture. Open an SVG in a browser to inspect the diagram. Edit its matching Mermaid source to update the model.
+
+| Module | Mermaid source | Diagram |
+| --- | --- | --- |
+| MS1 Farm & Plot Management | [Source](02-farm-plot-service.mmd) | [SVG](02-farm-plot-service.svg) |
+| MS2 Agro-Environment | [Source](03-agro-environment-service.mmd) | [SVG](03-agro-environment-service.svg) |
+| MS3 Crop Suitability & Seasons | [Source](04-crop-suitability-service.mmd) | [SVG](04-crop-suitability-service.svg) |
+| MS4 Water Demand Estimates | [Source](05-water-demand-service.mmd) | [SVG](05-water-demand-service.svg) |
+| MS5 Seasonal Water Budget & Supply | [Source](06-water-budget-service.mmd) | [SVG](06-water-budget-service.svg) |
+| MS6 Irrigation Journal & Analytics | [Source](07-irrigation-journal-service.mmd) | [SVG](07-irrigation-journal-service.svg) |
+
+Solid lines show entity associations and their multiplicities. Filled diamonds show composition. Dashed arrows show response or calculation dependencies. EnvironmentContext and SupplyStatus represent existing proposed API responses. DayComparison uses plan-day copies and irrigation records. These response and calculation classes have no persistence table.
+
+The suffix optional marks a nullable attribute, and unique marks a uniqueness constraint. Projections are local event-derived copies. Optional entities require scope approval. Cross-service UUID references do not create foreign keys between service databases. The technical ProcessedEvent ledger and independent optional features retain their separate purposes.
+
+These are design models. Their presence does not establish that business entities, APIs, databases or calculations have been implemented. Identifier/version details and professor approval remain part of the Validation 1 review.
