@@ -178,3 +178,7 @@ These business acceptance checks are NOT EXECUTED. See [actual verification](../
 ## Audit clarification
 
 The seasonal-budget draft includes 503 when a required farm-ownership dependency is unavailable. A failed MS4 seasonal calculation may instead produce a 200 response explicitly marking scenarios unavailable, as proposed in D10. The exact unavailable-scenario response schema remains a team decision. No response handler is implemented.
+
+## UML response view
+
+SupplyStatus is the diagram name for the existing GET supply-status response. It depends on WaterSource, Delivery, StorageReading, PlanDayCopy and RecordedUseCopy. It is calculated output, with no new table or implemented Java class.

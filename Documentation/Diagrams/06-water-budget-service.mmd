@@ -1,5 +1,9 @@
 classDiagram
 direction TB
+class SupplyStatus {
+  <<calculated_DTO>>
+  +UUID farmId
+}
 class WaterSource {
   <<entity>>
   +UUID id
@@ -65,3 +69,7 @@ class ScenarioBudget {
 }
 WaterSource "1" -- "0..*" Delivery
 WaterSource "1" -- "0..*" StorageReading
+
+SupplyStatus ..> WaterSource
+SupplyStatus ..> PlanDayCopy
+SupplyStatus ..> RecordedUseCopy

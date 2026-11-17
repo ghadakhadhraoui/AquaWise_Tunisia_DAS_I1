@@ -49,3 +49,12 @@ class SoilMapEstimate {
   +String provider
   +Instant fetchedAt
 }
+
+class EnvironmentContext {
+  <<response_DTO>>
+  +UUID plotId
+}
+EnvironmentContext ..> WeatherSnapshot
+EnvironmentContext ..> ClimateHistoricalSummary
+EnvironmentContext ..> SoilObservation
+EnvironmentContext ..> SoilMapEstimate

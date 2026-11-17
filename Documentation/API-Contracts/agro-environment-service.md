@@ -141,3 +141,7 @@ This answers the prediction question of chapter 3: after two days of outage, MS2
 
 
 These business acceptance checks are NOT EXECUTED. See [actual verification](../VERIFICATION.md) and [contract decisions](../REFERENCE-DECISIONS.md). Proposed failure responses include 503 for unavailable required dependencies. A denied owner check propagates 403. Java callers forward the validated user JWT.
+
+## UML response view
+
+EnvironmentContext is the diagram name for the existing GET environment response. Dashed dependencies show its weather, climate, declared-soil and optional soil-map inputs. It is a response DTO, with no table or implemented Java class.

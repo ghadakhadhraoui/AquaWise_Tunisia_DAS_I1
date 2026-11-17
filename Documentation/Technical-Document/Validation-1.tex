@@ -216,6 +216,8 @@ Farm has zero or more Plots and each Plot belongs to exactly one Farm. CropProfi
 
 The ClimateHistoricalSummary natural key, plan revision storage, immutable crop profile versions and overlapping plan ordering need explicit decisions. There is no justified inheritance hierarchy. No REST dependency appears as a foreign-key relationship in a class diagram.\par\medskip
 
+The class diagrams also show response and calculation dependencies. EnvironmentContext assembles the existing environment response from weather, historical climate, soil observations and optional soil-map data. SupplyStatus computes the existing supply response using sources, deliveries, storage readings and local plan/use copies. DayComparison depends on plan-day copies and irrigation records. These dashed arrows describe data usage. The two response helper classes are DTOs and introduce no persistent entity or business endpoint. Technical idempotency ledgers and independent optional features retain their separate purposes.\par\medskip
+
 \section{REST communications and failure behavior}
 
 The proposed graph has no synchronous cycle. MS2 calls MS1. MS3 calls MS1 and MS2. MS4 calls MS1, MS2 and MS3. MS5 calls MS1 and MS4. MS6 calls MS1, optional MS2 and shared Python. MS1 calls no business service. Ownership checks are required before private reads and writes. Internal paths have no public Gateway routes, including routes created automatically from discovery.\par\medskip

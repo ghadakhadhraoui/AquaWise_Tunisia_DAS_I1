@@ -177,3 +177,7 @@ Worked example: 120 minutes at 5 L/s → 120 × 60 × 5 = 36,000 litres = **36 m
 
 
 These business acceptance checks are NOT EXECUTED. See [actual verification](../VERIFICATION.md) and [contract decisions](../REFERENCE-DECISIONS.md). Proposed failure responses include 503 for unavailable required dependencies. A denied owner check propagates 403. Java callers forward the validated user JWT.
+
+## UML calculation view
+
+DayComparison depends on PlanDayCopy and IrrigationRecord. Dashed arrows show those calculation inputs; the comparison remains a computed DTO.
