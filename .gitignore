@@ -10,6 +10,8 @@ out/
 node_modules/
 dist/
 coverage/
+.angular/
+*.tsbuildinfo
 
 # Editor and operating system metadata
 .idea/
@@ -22,3 +24,12 @@ Thumbs.db
 .env
 .env.*
 !.env.example
+
+# Python local environments and caches
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Local evaluation demo logs and process IDs
+.demo/

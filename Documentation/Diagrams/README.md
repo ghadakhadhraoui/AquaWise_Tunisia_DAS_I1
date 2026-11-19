@@ -46,3 +46,7 @@ The [API contracts](../API-Contracts/README.md) document the proposed endpoints 
 ## Report architecture overview
 
 [Adopted six-service overview](01-architecture.svg) and its [editable source](01-architecture.mmd) accompany the technical report. This existing design is published for zoomable inspection. The supplied global architecture PNG above remains unchanged; its documented differences still require a design decision.
+
+## MS2 planned alerts and notifications
+
+The existing [MS2 handbook](../References/02_MS2_Agro_Environment_Student_Handbook.md#environmental-alerts-and-notifications-design-extension) is the canonical updated design. Diagram 03 includes planned AlertRule and EnvironmentalAlert attributes, a one-to-zero-or-more relationship and status/type enumerations. No alert class is implemented in the main Hello submission. Diagram 01 and the global use cases reflect this planned responsibility. Other module diagrams and the supplied global PNG are preserved.

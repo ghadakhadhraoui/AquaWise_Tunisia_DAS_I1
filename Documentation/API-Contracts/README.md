@@ -134,3 +134,7 @@ Proposed service names in Eureka: `ms1-farm-plot`, `ms2-agro-environment`, `ms3-
 - [Shared Python screening](shared-leaf-screening.md)
 
 See [contract reconciliation](../REFERENCE-DECISIONS.md). The proposed Java REST dependency graph is acyclic. MS1 calls no business service, MS2 calls MS1, MS3 calls MS1/MS2, MS4 calls MS1/MS2/MS3, MS5 calls MS1/MS4, and MS6 calls MS1/MS2/Python. Event feedback is asynchronous and does not create a synchronous call cycle. The all-callers JWT rule has an explicit exception for private-network Python inference, which receives image and cropCode only.
+
+## Latest MS2 design
+
+The [MS2 handbook](../References/02_MS2_Agro_Environment_Student_Handbook.md#environmental-alerts-and-notifications-design-extension) adds planned environmental alerts and private notifications. This is documentation only: the main evaluation implements six Hello endpoints and Eureka, without business APIs or database migrations.

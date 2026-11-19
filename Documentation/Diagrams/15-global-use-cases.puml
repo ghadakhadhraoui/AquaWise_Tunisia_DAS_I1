@@ -24,6 +24,8 @@ rectangle "AquaWise Tunisia" {
     usecase "Declare irrigation setup" as Setup
   }
   package "MS2 Agro-Environment" {
+    usecase "Configure environmental\nalert rules (planned)" as AlertRules
+    usecase "Read forecast warnings and\nnotifications (planned)" as Notifications
     usecase "View weather and\nhistorical climate" as Environment
     usecase "Declare and view\nprivate soil information" as Soil
   }
@@ -60,6 +62,8 @@ Farmer -- Plot
 Farmer -- Setup
 Farmer -- Environment
 Farmer -- Soil
+Farmer -- AlertRules
+Farmer -- Notifications
 Farmer -- Assess
 Farmer -- Planting
 Farmer -- Demand

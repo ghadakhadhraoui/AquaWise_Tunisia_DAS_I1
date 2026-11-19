@@ -1,7 +1,7 @@
 classDiagram
 direction TB
 class WeatherSnapshot {
-  <<entity>>
+  <<planned_entity>>
   +UUID id
   +Decimal latitude
   +Decimal longitude
@@ -15,7 +15,7 @@ class WeatherSnapshot {
   +Boolean demoData
 }
 class ClimateHistoricalSummary {
-  <<entity>>
+  <<planned_entity>>
   +Decimal latitude
   +Decimal longitude
   +Integer month
@@ -32,7 +32,7 @@ class ClimateHistoricalSummary {
   +Instant computedAt
 }
 class SoilObservation {
-  <<entity>>
+  <<planned_entity>>
   +UUID id
   +UUID plotId
   +String ownerSub
@@ -42,7 +42,7 @@ class SoilObservation {
   +String sourceNote_optional
 }
 class SoilMapEstimate {
-  <<optional_entity>>
+  <<planned_optional_entity>>
   +UUID plotId
   +Decimal ph_optional
   +SoilTexture texture_optional
@@ -51,10 +51,59 @@ class SoilMapEstimate {
 }
 
 class EnvironmentContext {
-  <<response_DTO>>
+  <<planned_response_DTO>>
   +UUID plotId
 }
 EnvironmentContext ..> WeatherSnapshot
 EnvironmentContext ..> ClimateHistoricalSummary
 EnvironmentContext ..> SoilObservation
 EnvironmentContext ..> SoilMapEstimate
+
+class AlertRule {
+  <<planned_entity>>
+  +UUID id
+  +String ownerSub
+  +UUID plotId
+  +AlertType type
+  +Decimal threshold
+  +Boolean enabled
+  +Boolean deleted
+  +Instant createdAt
+  +Instant updatedAt
+  +Long version
+}
+class EnvironmentalAlert {
+  <<planned_entity>>
+  +UUID id
+  +UUID ruleId
+  +String ownerSub
+  +UUID plotId
+  +AlertType type
+  +LocalDate forecastStart
+  +LocalDate forecastEnd
+  +Decimal threshold
+  +Decimal forecastValue
+  +String unit
+  +AlertSeverity severity
+  +AlertStatus status
+  +String source
+  +DataKind dataKind_FORECAST
+  +Instant sourceFetchedAt
+  +Instant evaluatedAt
+  +Instant readAt_optional
+}
+class AlertType {
+  <<planned_enumeration>>
+  HIGH_TEMPERATURE
+  HEAVY_RAINFALL
+  PROLONGED_DRY_WEATHER
+}
+class AlertStatus {
+  <<planned_enumeration>>
+  UNREAD
+  READ
+}
+AlertRule "1" --> "0..*" EnvironmentalAlert
+AlertRule ..> AlertType
+EnvironmentalAlert ..> AlertType
+EnvironmentalAlert ..> AlertStatus

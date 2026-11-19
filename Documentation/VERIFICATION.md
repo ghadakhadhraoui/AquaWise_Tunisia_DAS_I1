@@ -1,3 +1,22 @@
+# Current minimal Hello evaluation verification
+
+Verified 20 November 2026. The current main submission is limited to six Java 17 Hello services and Eureka. MS2 alerts, notifications, MySQL, Keycloak and Angular notification code are NOT included. The MS2 handbook, API contract and UML describe planned functionality only. This status supersedes the older local-migration records retained below.
+
+- Extracted the intended tracked source ZIP into a new folder containing spaces. No target, node_modules or local build cache was copied.
+- Ran included Maven Wrapper with JDK 17.0.12: `mvnw.cmd clean verify` passed for all six services and Eureka, with six tests and zero failures/errors.
+- Ran the supplied Windows PowerShell 5 launcher with -WithEureka in that fresh folder. Its clean package/build and all seven application startups passed.
+- Real HTTP on localhost ports 8081-8086 returned 200 and the exact responses Hello from MS1 through Hello from MS6. All six actuator health responses were UP.
+- The Eureka registry on port 8761 showed all six services UP. Checked-in ports remain unchanged.
+- Confirmed MS2 GET /api/v1/environment/alert-rules returns 404: no alert API is shipped.
+- Tested the supplied stop helper: it stopped only the seven recorded demo processes after verifying PID/jar ownership.
+- Inspected the six built application jars: each contains only its application and Hello controller classes. No alert classes or migrations are included, and no JPA, MySQL, Keycloak or OpenFeign business dependencies were added.
+- Updated existing MS2 handbook, API design, class diagram, overall architecture and global use cases to describe alerts as PLANNED. Other service diagrams, main technical report, external presentation and team assignments are preserved.
+- The unfinished alert prototype is preserved locally on archive/ms2-alert-prototype-2026-11-19 at b8e86af. That branch is not merged into or pushed with the main submission.
+
+The main integration retains the accepted Java 17/Eureka migration history. Historical individual module branches remain unchanged. The earlier three professor reference-file deletions and removed guide/submission files on main remain preserved. A source/credential/conflict/build-output check was completed before publication. No Windows or VS Code global settings were changed.
+
+## Earlier verification records
+
 # Migration verification
 
 This record describes tests of the local migration checkout. This publication on main contains design documents and diagrams. Application and presentation/report artifacts mentioned below remain on their existing branches or in the local migration package; these results are not a claim that the current main checkout was tested as the complete application.

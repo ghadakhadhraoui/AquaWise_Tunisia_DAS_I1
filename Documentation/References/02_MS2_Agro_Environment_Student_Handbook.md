@@ -5,10 +5,10 @@
 | | |
 |---|---|
 | Service | MS2 "Agro-Environment" |
-| Owner | Student 2 (name: to assign) |
+| Owner | Ghada Khadhraoui (MS2) |
 | Technology | Java and Spring Boot (use the versions of the course workshops) |
 | Own database | `environment_db` (PROPOSED: MySQL. The official deck lists H2 and MySQL.) |
-| Status | **PROPOSAL. NOT YET APPROVED by the professor. NOT implemented.** |
+| Status | **Only GET /hello is implemented for evaluation. Environmental alerts and notifications are planned, professor-approved according to the team; no business functionality is included in this submission.** |
 | Source | Team proposal v1; official mini-project presentation and module sheet |
 | Last check of sources | 16 November 2026 |
 | Read together with | `00_AquaWise_Shared_Integration_Rules.md` |
@@ -23,11 +23,12 @@ Status words (VERIFIED, PROPOSED, ASSUMED, TEACHING EXAMPLE and others) are expl
 
 **The farmer's problem.** Ahmed's crops lose water every day. How much depends on the weather. The soil also matters for the choice of a crop. Ahmed has no weather station and often no soil test.
 
-**What we build.** MS2 collects three kinds of facts and keeps them with their source and date:
+**What we build.** MS2 is planned to manage weather forecasts, historical climate information, soil datasets and sourced environmental monitoring. It keeps provenance and adds farmer-owned environmental alerts and notifications. The following existing environment functions remain planned:
 
 1. **Weather** for the next days (a forecast).
 2. **Historical climate**: what past years looked like, month by month.
-3. **Soil**: what the farmer says about his own plot.
+3. **Soil**: declared observations or documented datasets with provenance. No real dataset has been located or integrated.
+4. **Alerts and notifications**: high forecast temperature, heavy forecast rainfall and prolonged forecast dry weather. See the design extension below.
 
 **Why this service exists.** MS3 and MS4 need these facts. If each of them called the weather provider alone, they would get different numbers at different times. With MS2 there is one copy, with one timestamp.
 
@@ -106,6 +107,7 @@ The course allows AI assistants, but the module sheet says you must check the an
 - Build monthly summaries of past years: low, typical, high.
 - Save soil values typed by the farmer. Protect them with an owner check.
 - Optional test only: an approximate soil value from a soil map.
+- Planned environmental alert rules, forecast evaluation and private in-app notifications (design extension below).
 
 **Out of scope**
 
@@ -127,7 +129,7 @@ The course allows AI assistants, but the module sheet says you must check the an
 
 ## 6. Data model and ownership
 
-MS2 owns four tables. Types are PROPOSED.
+MS2 proposes four existing environment tables plus alert_rule and environmental_alert described in the design extension. All are proposed; no database implementation is included in the Hello submission.
 
 **Table `weather_snapshot`** (public grid data, no owner)
 
@@ -285,7 +287,7 @@ Every arrow:
 
 **MS2 does not publish and does not consume any event in the MVP.**
 
-Why: MS3 and MS4 need the weather **before** they can answer the farmer. They must wait. That is a job for REST. Nothing in MS2 "happens" that others must hear about later.
+Why: MS3 and MS4 need the weather **before** they can answer the farmer. They must wait. That is a job for REST. Weather context is read synchronously. The alert extension stores private in-app notifications for Angular to retrieve; no RabbitMQ alert event is part of this evaluation design.
 
 ## 10. Business logic
 
@@ -591,3 +593,48 @@ Try to answer before you look at the answer key below.
 4. MS1, in the access answer.
 5. The middle of the ten monthly totals of past years.
 6. No. That is ETc, and only MS4 computes it.
+
+
+## Environmental alerts and notifications design extension
+
+This is the latest agreed MS2 design, reported as approved by the professor by the team. It is documentation only. The main submission implements GET /hello and health plus Eureka, with no alert controllers, repositories, migrations, database, security platform or notification UI. MS3 still owns crop suitability; MS4 still owns ETc and water-demand calculations.
+
+### Planned REST API
+
+All private business paths require a validated farmer JWT and ownership verification through MS1. UUID identifiers are required. ownerSub comes from the validated JWT, never from a request field.
+
+| Method | Path | Proposed success | Main errors |
+| --- | --- | --- | --- |
+| POST | /api/v1/environment/alert-rules | 201 and created rule | 400 invalid fields/threshold, 401, 403, 404 plot, 503 ownership unavailable |
+| GET | /api/v1/environment/alert-rules | 200, own rules | 401 |
+| PUT | /api/v1/environment/alert-rules/{id} | 200, updated own rule | 400, 401, 403/404, 409 conflict, 503 |
+| DELETE | /api/v1/environment/alert-rules/{id} | 204, disable/soft-delete own rule | 401, 403/404, 503 |
+| GET | /api/v1/environment/plots/{plotId}/alerts | 200, own plot notifications | 401, 403/404, 503 |
+| PATCH | /api/v1/environment/alerts/{id}/read | 200, mark own alert read idempotently | 401, 403/404, 503 |
+
+POST body example (design only; the UUID is not a seeded plot):
+
+```json
+{"plotId":"c41d0000-0000-4000-8000-000000000007","type":"HIGH_TEMPERATURE","threshold":40,"enabled":true}
+```
+
+Proposed validation: HIGH_TEMPERATURE uses Celsius (-20 to 60); HEAVY_RAINFALL uses daily forecast millimeters (greater than 0, at most 500); PROLONGED_DRY_WEATHER uses an integer 2-7 days. A dry period means all N consecutive forecast days have rainfall below a configurable cutoff, initially 1 mm/day. These are threshold notices, not scientific risk scores or irrigation instructions. Values and limits need implementation-time validation and configuration.
+
+### Proposed tables and class attributes
+
+AlertRule maps to alert_rule: id UUID primary key, ownerSub String, plotId UUID external reference, type AlertType, threshold Decimal, enabled Boolean, deleted Boolean, createdAt Instant, updatedAt Instant and version Long. The type determines whether the threshold unit is C, mm/day or days.
+
+EnvironmentalAlert maps to environmental_alert: id UUID primary key, ruleId UUID local reference, ownerSub String, plotId UUID external reference, type AlertType, forecastStart/forecastEnd LocalDate, threshold Decimal snapshot, forecastValue Decimal, unit String, severity AlertSeverity, status AlertStatus, source String, dataKind FORECAST, sourceFetchedAt Instant, evaluatedAt Instant and nullable readAt Instant.
+
+One AlertRule has zero or more EnvironmentalAlert records. Every EnvironmentalAlert belongs to exactly one local rule. Soft-deleting a rule stops evaluation while preserving notification history. A unique key on (ruleId, forecastStart, forecastEnd) prevents duplicate alerts for the same forecast period. ownerSub and plotId are external identifiers, with no foreign keys into another microservice database. No schema or entity is implemented in this submission.
+
+### Planned communications and workflow
+
+1. The farmer opens the future Angular environment page and selects a plot, rule type and threshold.
+2. Angular sends the POST through the planned Gateway. MS2 validates the JWT and calls MS1 GET /internal/plots/{plotId}/access through OpenFeign for ownership and coordinates. Failed ownership or an unavailable MS1 blocks the operation.
+3. MS2 saves the rule in its own environment_db. A planned scheduled evaluator obtains an appropriately authorized service identity and rechecks ownership. Service-account permissions must be agreed with MS1/Keycloak; stored farmer access tokens must not be used as a shortcut.
+4. MS2 requests a dated Open-Meteo forecast with explicit units and Africa/Tunis calendar dates. It evaluates only active rules, preserving source and fetch timestamps. Forecast values remain FORECAST, never actual measurements. Missing rainfall, dates or coordinates produce no invented values or safe-condition claim.
+5. A satisfied rule creates one warning per rule/forecast period, initially UNREAD, with source, dates and severity. Future severity policy must remain a documented warning classification, not a crop-damage or soil-moisture estimate.
+6. The planned Angular notification bell reads private alerts, shows unread count, severity and affected plot, and PATCH marks an alert READ with readAt. This interface is not implemented in the Hello submission.
+
+No real soil dataset, MS1 ownership endpoint, Keycloak realm or database configuration is claimed to work. Current MS2 has only the Hello initialization. Open-Meteo integration, persistence, scheduled evaluation and notifications await the later implementation phase. See the existing MS2 class diagram for the planned model; other service responsibilities and contracts remain unchanged.

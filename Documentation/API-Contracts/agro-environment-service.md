@@ -145,3 +145,7 @@ These business acceptance checks are NOT EXECUTED. See [actual verification](../
 ## UML response view
 
 EnvironmentContext is the diagram name for the existing GET environment response. Dashed dependencies show its weather, climate, declared-soil and optional soil-map inputs. It is a response DTO, with no table or implemented Java class.
+
+## Planned alert-rule and notification extension
+
+Only GET /hello and health are implemented. The canonical [updated MS2 handbook](../References/02_MS2_Agro_Environment_Student_Handbook.md#environmental-alerts-and-notifications-design-extension) now includes the planned POST/GET/PUT/DELETE rule endpoints, GET plot alerts and PATCH read endpoint, request validation, proposed tables, ownership, provider and Angular workflow. These business endpoints do not exist in the runnable main submission.
