@@ -56,3 +56,30 @@ The retained executable baseline is 914d670. Follow-up documentation commit 472f
 Follow-up results PASS for fourteen Mermaid renders and one PlantUML/SVG global use case render, matching source/export presence, all six class-field/relationship reviews, local Markdown links, twelve original-source hashes, obsolete current-domain names and the focused credential scan. PowerPoint package/layout/font/import validation passed for nineteen slides; the MS3 image and overview notes were updated. The eight-page PDF was regenerated and visually reviewed, and editable LaTeX compilation passed. git diff 914d670 -- Backend Frontend Infrastructure returned no differences. Runtime tests were not repeated because executable files are unchanged.
 
 The relationship clarification adds nine dependency arrows across MS2, MS5 and MS6. EnvironmentContext and SupplyStatus are diagram-only response DTOs for existing proposed endpoints. Original class bodies, attributes, solid associations and multiplicities were compared with 622722a and preserved. SVGs and three presentation figures were regenerated and reviewed; presentation text/notes are unchanged. Diagram rendering, report generation, LaTeX compilation, Markdown links and unchanged application-code checks passed.
+
+
+## Eureka addition verified 18 November 2026
+
+This follow-up supersedes the earlier no-Eureka verification statement for the local migration checkout only. The user requested Eureka dependencies and service integration. Spring Boot 4.0.9 and Java 21 are retained; Spring Cloud BOM 2025.1.4 manages the six Eureka clients and new Infrastructure/eureka-server project. Existing application names, ports 8081-8086 and hello controllers are unchanged. Existing health tests disable Eureka to retain independent test execution.
+
+- Seven Maven clean verify builds PASS, with six existing application tests passing (zero failures/errors). The first MS3 build failed with a missing transitive Apache HTTP client class during initial dependency resolution. A clean rerun after downloads completed passed without a dependency/code workaround. The original failed log and successful rerun are retained privately.
+- Eureka server startup and dashboard HTTP 200 PASS.
+- All six applications appeared in GET /eureka/apps with status UP, using their configured service names.
+- All six exact Hello from MS1 through Hello from MS6 responses PASS after registration, and all six actuator health responses were UP.
+- Integration tests used registry port 18761, services 18081-18086 and EUREKA_SERVER_URL as process-only overrides. Checked-in configuration remains registry 8761 and services 8081-8086. These isolated test processes were stopped afterward.
+- Angular was not changed or rebuilt for this dependency-only change. Gateway routing, discovery-based inter-service calls, authentication, databases and business functionality were not added or verified by this check.
+
+Commands and startup order are in Infrastructure/eureka-server/README.md. These changes are local and uncommitted; no module branch, main or remote was updated. Earlier tests and design-approval notes remain historical evidence.
+
+
+## Java 17 baseline verified 18 November 2026
+
+The user requested Java 17. All six service Maven projects and Infrastructure/eureka-server now set java.version to 17. Spring Boot 4.0.9 and Spring Cloud 2025.1.4 are unchanged. The earlier Java 21 statements describe prior verification; the current application baseline is Java 17.
+
+- Built all seven projects with clean verify using the installed C:/Program Files/Java/jdk-17 (17.0.12) and Maven 3.9.11: PASS. All six existing application tests pass.
+- Verified all seven application main classes have Java class-file major version 61 (Java 17): PASS.
+- Started the registry and all six clients with that same Java 17 executable: PASS. Registry dashboard returned HTTP 200 and all six registrations showed UP.
+- All six hello responses and all six actuator health checks: PASS. Test-only registry port 18761 and service ports 18081-18086 left configured demo ports unchanged. Test processes were stopped afterward.
+- Updated the root, six service and registry run instructions to Java 17. Angular, Python, hello controllers and business design are unchanged. No commit or push was made.
+
+VS Code's Oracle Java extension has a separate language-server runtime requirement (Java 21 or newer in the user's error log). Building the project for Java 17 does not lower that extension requirement or change global VS Code/Windows settings.

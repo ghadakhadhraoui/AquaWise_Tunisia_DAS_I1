@@ -1,6 +1,6 @@
 # MS1 Farm & Plot Management
 
-Initialized Spring Boot service. Java 21 and Spring Boot 4.0.9 are retained from the existing project. Port 8081.
+Initialized Spring Boot service. Targets Java 17 and retains Spring Boot 4.0.9. Port 8081.
 
 ```powershell
 mvn -f Backend/farm-plot-service/pom.xml clean verify

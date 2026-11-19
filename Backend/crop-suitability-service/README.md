@@ -1,6 +1,6 @@
 # MS3 Crop Suitability & Seasons
 
-Initialized Spring Boot service. Java 21 and Spring Boot 4.0.9 are retained from the existing project. Port 8083.
+Initialized Spring Boot service. Targets Java 17 and retains Spring Boot 4.0.9. Port 8083.
 
 ```powershell
 mvn -f Backend/crop-suitability-service/pom.xml clean verify

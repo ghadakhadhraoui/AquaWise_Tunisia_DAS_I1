@@ -1,6 +1,6 @@
 # MS5 Seasonal Water Budget & Supply
 
-Initialized Spring Boot service. Java 21 and Spring Boot 4.0.9 are retained from the existing project. Port 8085.
+Initialized Spring Boot service. Targets Java 17 and retains Spring Boot 4.0.9. Port 8085.
 
 ```powershell
 mvn -f Backend/water-budget-service/pom.xml clean verify

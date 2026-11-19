@@ -19,7 +19,7 @@ The shared [Python component](Backend/shared-leaf-screening/README.md) is initia
 
 ## Run the initialization demo
 
-Use JDK 21 and Maven 3.9 or later. Run commands from the repository root on this migration branch. Each service has an independent Maven project.
+Use JDK 17 and Maven 3.9 or later. Run commands from the repository root on this migration branch. Each service has an independent Maven project.
 
 ```powershell
 git switch migration/validation1-new-architecture-2026-11-17
@@ -27,7 +27,7 @@ mvn -f Backend/farm-plot-service/pom.xml clean verify
 mvn -f Backend/farm-plot-service/pom.xml spring-boot:run
 ```
 
-Open http://localhost:8081/hello for `Hello from MS1`. For MS2 through MS6, replace farm-plot-service with the directory in the table and use ports 8082 through 8086. All six applications are present on this migration branch, so use one terminal per service. Their health route is /actuator/health. No database or shared infrastructure is required for hello. Stop an earlier process with Ctrl+C before restarting on its port.
+Open http://localhost:8081/hello for `Hello from MS1`. For MS2 through MS6, replace farm-plot-service with the directory in the table and use ports 8082 through 8086. All six applications are present on this migration branch, so use one terminal per service. Their health route is /actuator/health. No database is required for hello. For discovery, start the [Eureka registry](Infrastructure/eureka-server/README.md) first on port 8761, then start the six services. To run hello independently without registry connection attempts, append "-Dspring-boot.run.arguments=--eureka.client.enabled=false" to the service run command. Stop an earlier process with Ctrl+C before restarting on its port.
 
 With Node.js 24 and npm, run the dashboard in a seventh terminal:
 
@@ -49,7 +49,7 @@ Documentation/Presentation/      Session 4 slides with speaker notes
 Documentation/Diagrams/          Editable Mermaid sources and SVG exports
 Documentation/API-Contracts/     Proposed business endpoints and events
 Documentation/Technical-Document/ Editable technical report and PDF
-Infrastructure/                  Proposed platform design
+Infrastructure/                  Eureka registry and proposed platform design
 ```
 
 ## Validation documents

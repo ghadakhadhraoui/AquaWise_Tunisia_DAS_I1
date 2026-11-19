@@ -1,6 +1,6 @@
 # MS6 Irrigation Journal & Analytics
 
-Initialized Spring Boot service. Java 21 and Spring Boot 4.0.9 are retained from the existing project. Port 8086.
+Initialized Spring Boot service. Targets Java 17 and retains Spring Boot 4.0.9. Port 8086.
 
 ```powershell
 mvn -f Backend/irrigation-journal-service/pom.xml clean verify

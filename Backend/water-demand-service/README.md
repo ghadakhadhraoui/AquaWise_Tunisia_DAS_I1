@@ -1,6 +1,6 @@
 # MS4 Water Demand Estimates
 
-Initialized Spring Boot service. Java 21 and Spring Boot 4.0.9 are retained from the existing project. Port 8084.
+Initialized Spring Boot service. Targets Java 17 and retains Spring Boot 4.0.9. Port 8084.
 
 ```powershell
 mvn -f Backend/water-demand-service/pom.xml clean verify
