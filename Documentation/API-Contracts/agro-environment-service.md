@@ -11,14 +11,13 @@ All endpoints are PROPOSED. They do not exist in a repository yet. All need a JW
 | Method and path | Purpose | Called by | Success | Errors |
 |---|---|---|---|---|
 | `GET /api/v1/environment/plots/{plotId}` | Soil, weather and climate summary of one plot, with sources and missing fields | Front end, MS3 | 200 | 401, 403, 404, 503 |
-| `PUT /api/v1/environment/plots/{plotId}/soil` | Save declared soil values | Front end | 200 | 400, 401, 403, 404, 503 |
 | `GET /api/v1/climate/historical?lat=&lon=&from=&to=` | Monthly low, typical, high of past years | Front end, MS4 | 200 | 400, 401, 503 |
 | `GET /internal/weather/daily?lat=&lon=&from=&to=` | Daily ET0, rain, temperature for a list of days | MS4, MS6 | 200 | 400, 401, 503 |
 
 Notes:
 
 - `GET /internal/weather/daily` is a small addition to v1 (file 00, section 7). v1 says MS4 gets ET0 from MS2 but names no endpoint for it.
-- The two plot paths ask MS1 first. The two place paths (`lat`, `lon`) hold public grid data; any logged-in user may read them.
+- Plot-scoped environment and alert requests ask MS1 for ownership and coordinates first. The two place paths (`lat`, `lon`) hold public grid data; any logged-in user may read them.
 
 **Exchange 1: daily weather for MS4** (ILLUSTRATIVE / NOT EXECUTED)
 
@@ -41,25 +40,13 @@ Authorization: Bearer <Ahmed's token, forwarded by MS4>
 
 (The real answer has one line per day asked.) If one day has no ET0, that day has `"et0Mm": null`. MS2 does not fill the hole.
 
-**Exchange 2: save soil** (ILLUSTRATIVE / NOT EXECUTED)
+**Exchange 2: read dataset soil context** (PROPOSED / NOT EXECUTED)
 
-```
-PUT /api/v1/environment/plots/c41d0000-0000-4000-8000-000000000007/soil
-Authorization: Bearer <Ahmed's token>
+The farmer reads GET /api/v1/environment/plots/{plotId}. MS2 first verifies ownership and obtains the coordinates from MS1, then looks up the selected dataset. No farmer-entered pH, texture or soil-upload body is accepted by this design.
 
-{ "ph": 8.1, "texture": "MEDIUM", "observedOn": "2026-10-12", "sourceNote": "paper from a lab" }
-```
+If the dataset is unconfigured or does not cover the location, the proposed environment response keeps ph and texture null, labels the missing information UNKNOWN and explains the missing source/coverage. Available records retain datasetName, version, sourceRecordId and resolution metadata. A dataset value is never invented to complete a response.
 
-```
-200 OK
-
-{ "plotId": "c41d0000-0000-4000-8000-000000000007",
-  "ph": 8.1, "phKind": "DECLARED",
-  "texture": "MEDIUM", "textureKind": "DECLARED",
-  "observedOn": "2026-10-12", "sourceNote": "paper from a lab" }
-```
-
-With a second user's token, MS1 says 403, and MS2 answers 403 without any soil value. If the body has only `{"texture": "LIGHT"}`, then `ph` stays `null` with `"phKind": "UNKNOWN"`.
+> Superseded: PUT /api/v1/environment/plots/{plotId}/soil belonged to the earlier manual-entry proposal. It is not part of the current proposed API and is not implemented.
 
 **The call MS2 makes to the provider** (ILLUSTRATIVE; the parameter names are VERIFIED on the Open-Meteo pages):
 
@@ -99,7 +86,7 @@ This answers the prediction question of chapter 3: after two days of outage, MS2
 
 **Rule 3: no invented values.** A missing day stays `null`. A missing pH stays `null`.
 
-**Rule 4: private soil.** Read or write soil only after MS1 said "allowed" for this user and this plot.
+**Rule 4: private soil.** Read dataset-derived context for a plot only after MS1 confirms ownership. No farmer-facing soil write endpoint is planned.
 
 **Rule 5: low, typical, high (ASSUMED simple rule).** Take the last 10 full years. For one calendar month, add the daily ET0 of each year: you get 10 monthly totals. Sort them. **Low** = the second smallest. **Typical** = the middle (the mean of the 5th and 6th). **High** = the second largest.
 
@@ -128,13 +115,13 @@ This answers the prediction question of chapter 3: after two days of outage, MS2
 |---|---|---|---|
 | 1 | Integration | Owner reads the environment of his plot | 200 with weather, provider, `fetchedAt` |
 | 2 | Integration | Second user reads the same plot | 403; no soil in the answer |
-| 3 | Unit | Soil saved without pH | `ph = null`, `phKind = UNKNOWN` |
-| 4 | Unit | pH 15 or −1 | 400 |
+| 3 | Unit | Dataset record has no pH or the location is uncovered | ph remains null with UNKNOWN and a missing-data explanation |
+| 4 | Unit | Dataset contains invalid pH or unsupported units | Reject the invalid source value; return unknown soil information, not an invented correction |
 | 5 | Integration | Provider times out; snapshot 3 hours old | 200, `stale: true` |
 | 6 | Integration | Provider times out; snapshot 30 hours old | 503 `WEATHER_UNAVAILABLE` |
 | 7 | Unit | One forecast day has no ET0 | That day has `et0Mm: null`; no average is inserted |
 | 8 | Unit | The ten July totals of chapter 10 | Low 175, typical 186, high 201 |
-| 9 | Integration | MS1 does not answer | 503; soil is neither shown nor changed |
+| 9 | Integration | MS1 does not answer | 503; no private plot soil context is returned |
 | 10 | Unit | `from` after `to`, or latitude 120 | 400 |
 | 11 | Demo | Demo mode on | Answer has `demoData: true` and the screen says "demo data" |
 
@@ -144,7 +131,7 @@ These business acceptance checks are NOT EXECUTED. See [actual verification](../
 
 ## UML response view
 
-EnvironmentContext is the diagram name for the existing GET environment response. Dashed dependencies show its weather, climate, declared-soil and optional soil-map inputs. It is a response DTO, with no table or implemented Java class.
+EnvironmentContext is the diagram name for the PROPOSED GET environment response. Dashed dependencies show its weather, climate, dataset-sourced soil and optional soil-map inputs. It is a response DTO, with no table or implemented Java class.
 
 ## Planned alert-rule and notification extension
 

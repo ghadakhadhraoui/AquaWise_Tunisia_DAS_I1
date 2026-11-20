@@ -10,7 +10,7 @@
 | Own database | `environment_db` (PROPOSED: MySQL. The official deck lists H2 and MySQL.) |
 | Status | **Only GET /hello is implemented for evaluation. Environmental alerts and notifications are planned, professor-approved according to the team; no business functionality is included in this submission.** |
 | Source | Team proposal v1; official mini-project presentation and module sheet |
-| Last check of sources | 16 November 2026 |
+| Design correction | 20 November 2026: dataset-sourced soil; no manual submission |
 | Read together with | `00_AquaWise_Shared_Integration_Rules.md` |
 
 > **Today I can do:** Open the Open-Meteo documentation page in a browser. Find the two daily values `et0_fao_evapotranspiration` and `precipitation_sum`. Write down their units.
@@ -27,12 +27,12 @@ Status words (VERIFIED, PROPOSED, ASSUMED, TEACHING EXAMPLE and others) are expl
 
 1. **Weather** for the next days (a forecast).
 2. **Historical climate**: what past years looked like, month by month.
-3. **Soil**: declared observations or documented datasets with provenance. No real dataset has been located or integrated.
+3. **Soil**: information retrieved from a selected dataset using plot coordinates, with source/version and spatial coverage. Dataset selection and integration are pending; farmers do not enter soil values.
 4. **Alerts and notifications**: high forecast temperature, heavy forecast rainfall and prolonged forecast dry weather. See the design extension below.
 
 **Why this service exists.** MS3 and MS4 need these facts. If each of them called the weather provider alone, they would get different numbers at different times. With MS2 there is one copy, with one timestamp.
 
-**What the farmer sees.** A page for the plot: weather with "source: Open-Meteo, fetched at 18:02", his soil values with "declared by you", and "unknown" where nothing is known.
+**What the farmer sees.** A page for the plot: weather with "source: Open-Meteo, fetched at 18:02", dataset-derived soil information with its source and coverage, and "unknown" where nothing is known.
 
 **Three words you must not mix.**
 
@@ -40,19 +40,19 @@ Status words (VERIFIED, PROPOSED, ASSUMED, TEACHING EXAMPLE and others) are expl
 |---|---|---|
 | Forecast | What a provider predicts for the next days | FORECAST |
 | Historical climate | What happened in past years | SCENARIO when used for the future |
-| Soil observation | What the farmer typed | DECLARED |
+| Soil dataset information | What the selected dataset provides for the location | Preserve source classification; ESTIMATED for model-derived values, UNKNOWN when unavailable |
 
 ## 3. Story of Ahmed
 
-All values here are a TEACHING EXAMPLE.
+All values here are a TEACHING EXAMPLE of planned functionality, NOT IMPLEMENTED. MS2 currently has no implemented business database or Open-Meteo integration.
 
 1. **Input.** Ahmed opens the environment page of Plot A.
 2. **Action.** MS2 asks MS1: "May this user use Plot A? Where is it?" MS1 answers yes: latitude 35.68, longitude 10.10, from the farm.
 3. **Action.** MS2 looks in its database. It has no snapshot for this place from today. So it calls Open-Meteo.
 4. **Result.** Open-Meteo gives 7 days. For 5 July: ET0 6.0 mm, rain 0.0 mm. MS2 saves them with `provider = Open-Meteo` and `fetchedAt = 2027-07-04T18:02:00Z`.
 5. **Result.** The page shows the 7 days, label FORECAST, with source and time. Soil shows "unknown".
-6. **Action.** Ahmed types soil pH 8.1 and texture "medium", source note "paper from a lab, 2026".
-7. **Result.** MS2 saves a soil observation, label DECLARED. It does not call it a lab result. MS2 cannot check the paper.
+6. **Planned action.** MS2 uses the coordinates returned by MS1 to find the matching soil dataset record. Ahmed does not submit pH or texture.
+7. **Planned result.** The page shows available dataset values and their source, version and spatial resolution. Until a dataset is selected and matched, soil fields remain null with UNKNOWN. Dataset estimates are not presented as measurements taken on the farm.
 8. **Next day.** Open-Meteo does not answer. MS2 has the snapshot from 18:02 yesterday. It is younger than 24 hours. MS2 gives it with `"stale": true`.
 
 Tiny prediction question: two days later the provider is still down. What does MS2 answer when MS4 asks for ET0? (Answer in chapter 10.)
@@ -105,8 +105,8 @@ The course allows AI assistants, but the module sheet says you must check the an
 
 - Call the weather provider. Save snapshots with provider, time and units.
 - Build monthly summaries of past years: low, typical, high.
-- Save soil values typed by the farmer. Protect them with an owner check.
-- Optional test only: an approximate soil value from a soil map.
+- Retrieve soil information from a selected dataset and protect plot-specific context with an ownership check.
+- Dataset selection, spatial matching, units and provenance must be documented before implementation; no specific soil provider is assumed.
 - Planned environmental alert rules, forecast evaluation and private in-app notifications (design extension below).
 
 **Out of scope**
@@ -121,15 +121,15 @@ The course allows AI assistants, but the module sheet says you must check the an
 | Do not | Why it hurts |
 |---|---|
 | Multiply ET0 by a crop number | That is ETc. Only MS4 (Student 4) computes it. |
-| Return a pH when none was typed | MS3 (Student 3) would give a false PASS or WARNING. Return `null` and UNKNOWN. |
+| Return a pH when the dataset has no valid matching value | MS3 (Student 3) would give a false PASS or WARNING. Return `null` and UNKNOWN. |
 | Fill a missing forecast day with an average | MS4 would build a plan on an invented number. |
 | Show soil of a plot without asking MS1 | Soil is private. Another farmer could read it. |
 | Change `et0Mm` to `et0` or to another unit | MS4 reads `et0Mm` in millimetres. |
-| Make the soil map lookup a required step | Its simple API is paused (VERIFIED). Farm creation must never wait for it. |
+| Treat an unselected dataset as an available source | Dataset selection and coverage are unverified. Farm creation must not depend on invented soil information. |
 
 ## 6. Data model and ownership
 
-MS2 proposes four existing environment tables plus alert_rule and environmental_alert described in the design extension. All are proposed; no database implementation is included in the Hello submission.
+MS2 proposes four environment tables plus alert_rule and environmental_alert described in the design extension. All are proposed; no database implementation is included in the Hello submission.
 
 **Table `weather_snapshot`** (public grid data, no owner)
 
@@ -158,24 +158,29 @@ MS2 proposes four existing environment tables plus alert_rule and environmental_
 | `fromYear`, `toYear` | number | yes | Which years were used |
 | `provider`, `computedAt` | text, UTC time | yes | Source and time |
 
-**Table `soil_observation`** (private)
+**Table `soil_observation`** (proposed plot-associated dataset record)
+
+The existing conceptual name SoilObservation is retained for continuity. Its values come from a dataset, not from farmer submission.
 
 | Field | Type | Required | Meaning |
 |---|---|---|---|
-| `id` | UUID | yes | ID |
-| `plotId` | UUID | yes | The plot in MS1. Only an ID, no link between databases |
-| `ownerSub` | text | yes | From the token, after MS1 said yes |
-| `ph` | decimal | no | 0 to 14. `null` if unknown |
-| `texture` | LIGHT, MEDIUM, HEAVY | no | Sandy, loamy, clayey in simple words. `null` if unknown |
-| `observedOn` | local date | no | When the farmer saw or tested it |
-| `sourceNote` | text | no | "my guess", "paper from a lab", ... |
+| `id` | UUID | yes | Local record ID |
+| `plotId` | UUID | yes | External MS1 plot reference, no cross-service foreign key |
+| `ownerSub` | text | yes | Verified plot owner; never provided as soil input |
+| `ph`, `texture` | decimal, SoilTexture | no | Valid dataset values after documented unit/category mapping; null when unavailable |
+| `datasetName` | text | yes for an available record | Source identity; no dataset has yet been selected |
+| `datasetVersion`, `sourceRecordId` | text | no | Available source version and record identifier |
+| `datasetDate` | local date | no | Source date if supplied by the dataset |
+| `spatialResolutionNote` | text | no | Published grid resolution or coverage; do not imply plot-level measurement |
+| `fetchedAt` | UTC time | yes | Retrieval/import time |
+| `dataKind` | provenance label | yes | Follow source metadata; ESTIMATED for model-derived values, UNKNOWN when unavailable |
 
-**Table `soil_map_estimate`** (optional test, not MVP): `plotId`, `ph`, `texture`, `provider`, `fetchedAt`. Label ESTIMATED.
+**Table `soil_map_estimate`** remains an optional dataset-lookup variant, with `plotId`, `ph`, `texture`, `provider` and `fetchedAt`. It does not introduce manual entry or a confirmed external provider. Its necessity will be reviewed when the actual dataset is selected.
 
 **Data dictionary rules**
 
 - Unknown is `null`. Never 0. A pH of 0 would be a real, absurd value.
-- A soil observation is not a certified laboratory result, even when the note says "lab".
+- Dataset values are not certified on-farm measurements. Preserve the source, version, spatial coverage and uncertainty; no dataset is currently integrated.
 - Honest resolution: a weather value is for a grid cell of several kilometres (about 11 to 25 km for the historical data, VERIFIED). It is not the weather on the plot.
 
 ## 7. API contract
@@ -185,14 +190,13 @@ All endpoints are PROPOSED. They do not exist in a repository yet. All need a JW
 | Method and path | Purpose | Called by | Success | Errors |
 |---|---|---|---|---|
 | `GET /api/v1/environment/plots/{plotId}` | Soil, weather and climate summary of one plot, with sources and missing fields | Front end, MS3 | 200 | 401, 403, 404, 503 |
-| `PUT /api/v1/environment/plots/{plotId}/soil` | Save declared soil values | Front end | 200 | 400, 401, 403, 404, 503 |
 | `GET /api/v1/climate/historical?lat=&lon=&from=&to=` | Monthly low, typical, high of past years | Front end, MS4 | 200 | 400, 401, 503 |
 | `GET /internal/weather/daily?lat=&lon=&from=&to=` | Daily ET0, rain, temperature for a list of days | MS4, MS6 | 200 | 400, 401, 503 |
 
 Notes:
 
 - `GET /internal/weather/daily` is a small addition to v1 (file 00, section 7). v1 says MS4 gets ET0 from MS2 but names no endpoint for it.
-- The two plot paths ask MS1 first. The two place paths (`lat`, `lon`) hold public grid data; any logged-in user may read them.
+- Plot-scoped environment and alert requests ask MS1 for ownership and coordinates first. The two place paths (`lat`, `lon`) hold public grid data; any logged-in user may read them.
 
 **Exchange 1: daily weather for MS4** (ILLUSTRATIVE / NOT EXECUTED)
 
@@ -215,25 +219,13 @@ Authorization: Bearer <Ahmed's token, forwarded by MS4>
 
 (The real answer has one line per day asked.) If one day has no ET0, that day has `"et0Mm": null`. MS2 does not fill the hole.
 
-**Exchange 2: save soil** (ILLUSTRATIVE / NOT EXECUTED)
+**Exchange 2: read dataset soil context** (PROPOSED / NOT EXECUTED)
 
-```
-PUT /api/v1/environment/plots/c41d0000-0000-4000-8000-000000000007/soil
-Authorization: Bearer <Ahmed's token>
+The farmer reads GET /api/v1/environment/plots/{plotId}. MS2 first verifies ownership and obtains the coordinates from MS1, then looks up the selected dataset. No farmer-entered pH, texture or soil-upload body is accepted by this design.
 
-{ "ph": 8.1, "texture": "MEDIUM", "observedOn": "2026-10-12", "sourceNote": "paper from a lab" }
-```
+If the dataset is unconfigured or does not cover the location, the proposed environment response keeps ph and texture null, labels the missing information UNKNOWN and explains the missing source/coverage. Available records retain datasetName, version, sourceRecordId and resolution metadata. A dataset value is never invented to complete a response.
 
-```
-200 OK
-
-{ "plotId": "c41d0000-0000-4000-8000-000000000007",
-  "ph": 8.1, "phKind": "DECLARED",
-  "texture": "MEDIUM", "textureKind": "DECLARED",
-  "observedOn": "2026-10-12", "sourceNote": "paper from a lab" }
-```
-
-With a second user's token, MS1 says 403, and MS2 answers 403 without any soil value. If the body has only `{"texture": "LIGHT"}`, then `ph` stays `null` with `"phKind": "UNKNOWN"`.
+> Superseded: PUT /api/v1/environment/plots/{plotId}/soil belonged to the earlier manual-entry proposal. It is not part of the current proposed API and is not implemented.
 
 **The call MS2 makes to the provider** (ILLUSTRATIVE; the parameter names are VERIFIED on the Open-Meteo pages):
 
@@ -266,7 +258,7 @@ sequenceDiagram
         O-->>M2: daily values
         M2->>D: save with provider and fetchedAt
     end
-    M2->>D: read soil of this plot
+    M2->>D: look up dataset soil for the verified coordinates
     M2-->>B: weather + soil + missing fields
 ```
 
@@ -275,7 +267,7 @@ Every arrow:
 | Sender → receiver | What is sent | Why | If it fails |
 |---|---|---|---|
 | Browser → Gateway → MS2 | Request and token | The Gateway is the only door | 503 if MS2 is down |
-| MS2 → MS1 | Plot ID and the user's token | Soil is private; MS2 also needs the place | MS2 answers 503. It shows no soil and changes none |
+| MS2 → MS1 | Plot ID and the user's token | Soil is private; MS2 also needs the place | MS2 answers 503. It returns no private plot context |
 | MS2 → Open-Meteo | Latitude, longitude, dates. No name, no token | To get ET0 and rain | Saved copy younger than 24 hours with `stale: true`; else 503 |
 | MS3, MS4, MS6 → MS2 | Plot ID or place, and the user's token | They need facts with one timestamp | See file 00, section 3 |
 
@@ -306,7 +298,7 @@ This answers the prediction question of chapter 3: after two days of outage, MS2
 
 **Rule 3: no invented values.** A missing day stays `null`. A missing pH stays `null`.
 
-**Rule 4: private soil.** Read or write soil only after MS1 said "allowed" for this user and this plot.
+**Rule 4: private soil.** Read dataset-derived context for a plot only after MS1 confirms ownership. No farmer-facing soil write endpoint is planned.
 
 **Rule 5: low, typical, high (ASSUMED simple rule).** Take the last 10 full years. For one calendar month, add the daily ET0 of each year: you get 10 monthly totals. Sort them. **Low** = the second smallest. **Typical** = the middle (the mean of the 5th and 6th). **High** = the second largest.
 
@@ -412,13 +404,13 @@ public PlotResponse create(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody
 |---|---|---|---|
 | 1 | Integration | Owner reads the environment of his plot | 200 with weather, provider, `fetchedAt` |
 | 2 | Integration | Second user reads the same plot | 403; no soil in the answer |
-| 3 | Unit | Soil saved without pH | `ph = null`, `phKind = UNKNOWN` |
-| 4 | Unit | pH 15 or −1 | 400 |
+| 3 | Unit | Dataset record has no pH or the location is uncovered | ph remains null with UNKNOWN and a missing-data explanation |
+| 4 | Unit | Dataset contains invalid pH or unsupported units | Reject the invalid source value; return unknown soil information, not an invented correction |
 | 5 | Integration | Provider times out; snapshot 3 hours old | 200, `stale: true` |
 | 6 | Integration | Provider times out; snapshot 30 hours old | 503 `WEATHER_UNAVAILABLE` |
 | 7 | Unit | One forecast day has no ET0 | That day has `et0Mm: null`; no average is inserted |
 | 8 | Unit | The ten July totals of chapter 10 | Low 175, typical 186, high 201 |
-| 9 | Integration | MS1 does not answer | 503; soil is neither shown nor changed |
+| 9 | Integration | MS1 does not answer | 503; no private plot soil context is returned |
 | 10 | Unit | `from` after `to`, or latitude 120 | 400 |
 | 11 | Demo | Demo mode on | Answer has `demoData: true` and the screen says "demo data" |
 
@@ -427,9 +419,9 @@ public PlotResponse create(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody
 | What breaks | What the user sees | What MS2 does | No data leak because |
 |---|---|---|---|
 | Open-Meteo is down | "Weather from 18:02 yesterday (not fresh)" or "Weather unavailable" | Stale copy under 24 hours, else 503 | Only public grid data is involved |
-| MS1 is down | "Cannot check the owner now" (503) | Shows and changes no soil | No check, no soil |
+| MS1 is down | "Cannot check the owner now" (503) | Returns no private plot soil context | No check, no soil |
 | Wrong owner | 403 | Refuses | The answer has no soil fields |
-| Soil map service is down | "Map estimate unavailable" | Manual soil still works | — |
+| Soil dataset is unavailable or the location is uncovered | "Soil information unavailable" | Returns null/UNKNOWN with the missing-source or coverage reason; never falls back to farmer entry | Plot context still requires ownership |
 | Bad input | 400 with the bad field named | Saves nothing | — |
 | Too many provider calls | Slower page | Uses saved snapshots first | — |
 
@@ -455,7 +447,7 @@ The provider's free use has a daily limit for non-commercial use (seen on 14 Nov
 
 | Idea | Cost | Value | Risk | Touches | How not to break |
 |---|---|---|---|---|---|
-| Keep a history of soil observations instead of one | Low | Shows changes | None | MS2 | Answer still gives the newest one |
+| Retain soil dataset versions | Low | Traceable provenance | Versions may disagree | MS2 | Identify the source/version used for each result |
 | A "refresh now" button | Low | Fresh data in a demo | More provider calls | MS2 | Limit to one refresh per hour |
 | Show the age of each value ("fetched 3 hours ago") | Low | Honest display | None | MS2 | New field only |
 
@@ -471,7 +463,7 @@ The provider's free use has a daily limit for non-commercial use (seen on 14 Nov
 
 | Idea | Cost | Value | Risk | Touches | How not to break |
 |---|---|---|---|---|---|
-| Automatic soil map estimate | High | Less typing | Paused API; coarse values; false trust | MS3 | Keep manual soil as the main path |
+| Select or change a soil dataset | To assess | Sourced soil context | Coverage, licensing, resolution and category mapping | MS3 | Agree the mapping and retain provenance; unavailable values remain UNKNOWN |
 | A second weather provider as backup | Medium | Fewer outages | Two sources may disagree | MS4 | Save the provider name with each value |
 | The provider's seasonal forecast | High | Looks like "prediction" | Coarse and easy to over-trust | MS4, MS5 | Label it clearly; keep past-year scenarios |
 
@@ -479,11 +471,13 @@ The provider's free use has a daily limit for non-commercial use (seen on 14 Nov
 
 **Script (about five minutes, simple English)**
 
-"My service is MS2, Agro-Environment. The problem: crops lose water with the weather, and the soil matters for the crop. My service keeps weather, past climate and declared soil, each with source and date.
+The script below describes the planned service. Only Hello/health and Eureka are implemented for the current evaluation.
 
-It has its own database, `environment_db`. Weather and climate tables are public grid data. The soil table is private.
+"My service is MS2, Agro-Environment. The problem: crops lose water with the weather, and the soil matters for the crop. My service keeps weather, past climate and dataset-sourced soil information, each with source and date.
 
-A request comes like this. The browser sends it with a token to the Gateway, then to me. For soil, I first ask MS1 if this user owns the plot. MS1 also tells me the place. Then I use a saved snapshot, or I call Open-Meteo and save the answer with the time.
+The planned service would use its own database, `environment_db`. Proposed weather and climate tables would hold public grid data; plot-associated soil context would be private. No business database or tables are currently implemented.
+
+A request comes like this. The browser sends it with a token to the Gateway, then to me. For plot context, the planned service first asks MS1 about ownership and location. Weather would come from a sourced snapshot or Open-Meteo. Soil would be retrieved from the selected dataset for those coordinates, with its own provenance.
 
 One REST call: I call `GET /internal/plots/{id}/access` on MS1 with the user's token.
 
@@ -511,17 +505,17 @@ Why not another design? If MS3 and MS4 called the provider alone, they would hav
 1. Reference evapotranspiration: the water a well-watered grass field loses in a day, in mm. The provider computes it.
 2. No. It is a model value for a grid cell of several kilometres. We never write "measured".
 3. A forecast is for the next days. Historical climate is past years. We use past years as scenarios.
-4. Soil was typed by one farmer about his plot. Weather is the same for everyone at that place.
+4. Dataset source values may be shared, but the API associates them with a private plot, so MS1 must verify access. Coordinate-only weather data is public grid context.
 5. `null` with the label UNKNOWN. Never a default value.
 6. It is a team assumption and a setting. The professor may ask another value.
 7. Ten monthly totals, sorted: second smallest, middle, second largest.
 8. No. I can say what past Julys were. That is a scenario.
-9. Its simple API is paused, and a map value is not the farmer's soil. Manual entry is the main path.
+9. No soil dataset has been selected yet. Coverage, licensing, version and spatial resolution must be checked. Dataset context is the intended source; manual entry is superseded.
 10. To know the owner and the place of the plot. MS1 is the only register.
 
 ## 19. Definition of Done
 
-You are done when you can show each line, with real evidence from your own laptop.
+This is a future business-implementation checklist, not the scope of the current Hello evaluation. Each future item will require its own evidence.
 
 - [ ] The service starts with one command and answers `GET /hello`.
 - [ ] It uses only its own database `environment_db`.
@@ -537,7 +531,7 @@ You are done when you can show each line, with real evidence from your own lapto
 - [ ] With the network off, you can show the stale answer and the 503 answer.
 - [ ] Students 3, 4 and 6 have your example JSON files.
 
-**Say it without notes:** "My service solves the question 'what are the weather, the past climate and the soil of this plot?'. It receives a place from MS1 and soil values from the farmer. It stores weather snapshots, monthly climate summaries and soil observations, each with source and date. It sends soil and climate to MS3 and ET0 to MS4 and MS6. It uses Spring Boot and calls Open-Meteo over HTTPS because that provider gives ET0 without a key for non-commercial use. If Open-Meteo fails, it gives a recent saved copy marked stale, or a clear 503, never an invented number."
+**Say it without notes:** "My service solves the question 'what are the weather, the past climate and the soil of this plot?'. It is planned to receive verified plot coordinates from MS1 and soil information from a selected dataset, never from farmer submission. It stores weather snapshots, monthly climate summaries and soil observations, each with source and date. It sends soil and climate to MS3 and ET0 to MS4 and MS6. It uses Spring Boot and calls Open-Meteo over HTTPS because that provider gives ET0 without a key for non-commercial use. If Open-Meteo fails, it gives a recent saved copy marked stale, or a clear 503, never an invented number."
 
 ## 20. Sources, assumptions, open decisions, handoff
 
@@ -557,7 +551,7 @@ You are done when you can show each line, with real evidence from your own lapto
 |---|---|
 | Open-Meteo forecast documentation, https://open-meteo.com/en/docs | VERIFIED on 14 November 2026: daily ET0 and rain, up to 16 days |
 | Open-Meteo historical documentation, https://open-meteo.com/en/docs/historical-weather-api | VERIFIED: endpoint `/v1/archive`, data from 1940, grid about 25 km (ERA5) or 11 km (ERA5-Land), 5-day delay, `timezone` parameter |
-| SoilGrids, https://isric.org/explore/soilgrids | VERIFIED: 250 m maps, pH and texture exist, simple API "temporarily paused", no date for its return |
+| SoilGrids, https://isric.org/explore/soilgrids | Historical source reference only, not a selected project dataset. Availability, license, coverage and resolution must be verified before adoption. |
 
 **Assumptions (ASSUMED)**
 
@@ -579,7 +573,7 @@ You are done when you can show each line, with real evidence from your own lapto
 Try to answer before you look at the answer key below.
 
 1. Which label does a value for next Tuesday get?
-2. Ahmed gave no pH. What is in the answer?
+2. The dataset has no valid pH for the location. What is in the answer?
 3. The provider is down and your copy is 30 hours old. What do you answer?
 4. Who tells MS2 where the plot is?
 5. What is "typical" for a month?
@@ -632,7 +626,7 @@ One AlertRule has zero or more EnvironmentalAlert records. Every EnvironmentalAl
 
 1. The farmer opens the future Angular environment page and selects a plot, rule type and threshold.
 2. Angular sends the POST through the planned Gateway. MS2 validates the JWT and calls MS1 GET /internal/plots/{plotId}/access through OpenFeign for ownership and coordinates. Failed ownership or an unavailable MS1 blocks the operation.
-3. MS2 saves the rule in its own environment_db. A planned scheduled evaluator obtains an appropriately authorized service identity and rechecks ownership. Service-account permissions must be agreed with MS1/Keycloak; stored farmer access tokens must not be used as a shortcut.
+3. In the planned workflow, MS2 would save the rule in its proposed environment_db. A planned scheduled evaluator obtains an appropriately authorized service identity and rechecks ownership. Service-account permissions must be agreed with MS1/Keycloak; stored farmer access tokens must not be used as a shortcut.
 4. MS2 requests a dated Open-Meteo forecast with explicit units and Africa/Tunis calendar dates. It evaluates only active rules, preserving source and fetch timestamps. Forecast values remain FORECAST, never actual measurements. Missing rainfall, dates or coordinates produce no invented values or safe-condition claim.
 5. A satisfied rule creates one warning per rule/forecast period, initially UNREAD, with source, dates and severity. Future severity policy must remain a documented warning classification, not a crop-damage or soil-moisture estimate.
 6. The planned Angular notification bell reads private alerts, shows unread count, severity and affected plot, and PATCH marks an alert READ with readAt. This interface is not implemented in the Hello submission.
