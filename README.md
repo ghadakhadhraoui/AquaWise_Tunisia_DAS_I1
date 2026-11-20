@@ -1,54 +1,57 @@
 # AquaWise Tunisia
 
-This professor-evaluation submission contains six Spring Boot microservices with public GET /hello endpoints and a Eureka registry. Every Java project targets **Java 17**. No database, Keycloak, Config Server, soil dataset or other business service is required for this demonstration.
+AquaWise Tunisia is an academic microservices project for irrigation management in Tunisia. The current evaluation includes six independent Spring Boot Hello services, Eureka discovery and the existing Angular status page. Business features are documented as planned.
 
-MS2 environmental alerts and notifications are **planned design only** in the [updated handbook](Documentation/References/02_MS2_Agro_Environment_Student_Handbook.md) and [class diagram](Documentation/Diagrams/03-agro-environment-service.svg). No alert implementation, database migration or Angular notification interface is included in main. All other business APIs also remain planned.
+## Team
 
-## Download and start on Windows
+| Module | Responsibility | Student |
+| --- | --- | --- |
+| MS1 | Farm & Plot Management | Yesmine Fattoum |
+| MS2 | Agro-Environment | Ghada Khadhraoui |
+| MS3 | Crop Suitability & Seasons | Noor Al Yaqeen Babay |
+| MS4 | Water Demand Estimates | Omar Hlal |
+| MS5 | Seasonal Water Budget & Supply | Emna Dridi |
+| MS6 | Irrigation Journal & Analytics | Firas Hassine |
 
-Download the main branch ZIP from GitHub and extract it. Open CMD in the extracted folder containing mvnw.cmd and pom.xml. Install a full JDK 17 first. Adjust JAVA_HOME below if your JDK is installed elsewhere. Run each command on its own line.
+Instructor: Badia Bouhdid.
+
+## Implemented and planned
+
+Implemented: six public Hello endpoints, Actuator health, Eureka registration and Angular ONLINE/OFFLINE status.
+Business APIs, databases, ownership checks, weather and soil integration, alerts and notifications are NOT IMPLEMENTED.
+Gateway, Config Server, Keycloak, RabbitMQ and Python screening are proposed architecture, not demo dependencies.
+
+## Structure
+
+```text
+Backend/                         Six independent Spring Boot projects and tests
+Frontend/                        Angular status page
+Infrastructure/eureka-server/    Eureka Discovery Server
+Documentation/Diagrams/          UML and architecture sources and exports
+Documentation/API-Contracts/     Proposed business interfaces
+Documentation/References/        Handbooks and source provenance
+Documentation/Technical-Document/ Editable report and PDF
+```
+
+## Requirements
+
+- JDK 17. Spring Boot 4.0.9 and Spring Cloud 2025.1.4 are retained.
+- Internet access for the first build. The included Maven Wrapper downloads Maven 3.9.11.
+- Node.js 24 and npm only if running the optional Angular status page.
+
+## Run on Windows
+
+Download and extract the main branch. Open CMD in the project root containing mvnw.cmd. Set Java if necessary, adapting the path to your installation:
 
 ```cmd
 set "JAVA_HOME=C:\Program Files\Java\jdk-17"
 set "PATH=%JAVA_HOME%\bin;%PATH%"
-mvnw.cmd --version
-powershell -NoProfile -ExecutionPolicy Bypass -File .\Start-HelloDemo.ps1 -WithEureka
 ```
 
-The included Maven Wrapper downloads Maven 3.9.11 on first use; a separate Maven installation is not needed. Internet access is required for the first dependency download. The helper builds all seven projects, then starts the registry and six services. Logs are in ignored .demo/. Allow startup and Eureka registration to finish.
-
-Open http://localhost:8761 for Eureka. Then open these URLs:
-
-| Module | Owner | Project under Backend | URL | Expected response |
-| --- | --- | --- | --- | --- |
-| MS1 Farm & Plot Management | Yesmine Fattoum | farm-plot-service | http://localhost:8081/hello | Hello from MS1 |
-| MS2 Agro-Environment | Ghada Khadhraoui | agro-environment-service | http://localhost:8082/hello | Hello from MS2 |
-| MS3 Crop Suitability & Seasons | Noor Al Yaqeen Babay | crop-suitability-service | http://localhost:8083/hello | Hello from MS3 |
-| MS4 Water Demand Estimates | Omar Hlal | water-demand-service | http://localhost:8084/hello | Hello from MS4 |
-| MS5 Seasonal Water Budget & Supply | Emna Dridi | water-budget-service | http://localhost:8085/hello | Hello from MS5 |
-| MS6 Irrigation Journal & Analytics | Firas Hassine | irrigation-journal-service | http://localhost:8086/hello | Hello from MS6 |
-
-Professor: Badi3a (Badia Bouhdid).
-
-localhost refers to the professor's own computer. Downloading the repository alone does not run the services. The terminal/helper must start them first.
-
-Stop only the helper's recorded processes with:
-
-```cmd
-powershell -NoProfile -ExecutionPolicy Bypass -File .\Stop-HelloDemo.ps1
-```
-
-## Start each application separately
-
-Instead of the helper, start Eureka in one CMD terminal from the repository root:
+Start Eureka in one terminal, then each service in its own terminal from the same project root:
 
 ```cmd
 mvnw.cmd -f Infrastructure/eureka-server/pom.xml spring-boot:run
-```
-
-Then run one service command in each separate terminal. Set JAVA_HOME/PATH in each new terminal if needed, and stay in the repository root.
-
-```cmd
 mvnw.cmd -f Backend/farm-plot-service/pom.xml spring-boot:run
 mvnw.cmd -f Backend/agro-environment-service/pom.xml spring-boot:run
 mvnw.cmd -f Backend/crop-suitability-service/pom.xml spring-boot:run
@@ -57,24 +60,43 @@ mvnw.cmd -f Backend/water-budget-service/pom.xml spring-boot:run
 mvnw.cmd -f Backend/irrigation-journal-service/pom.xml spring-boot:run
 ```
 
-Wait for Started ...Application, open the matching URL, and keep that terminal open. Ctrl+C stops its service. To run a service without discovery, append "-Dspring-boot.run.profiles=hello-demo". The helper enables discovery again when -WithEureka is selected.
+Open [Eureka](http://localhost:8761/) after startup and allow registration time.
+The services register using their existing application names. EUREKA_SERVER_URL optionally overrides the registry address.
+This registry is for an unauthenticated local demo. To run one Hello service without discovery, append
+`"-Dspring-boot.run.arguments=--eureka.client.enabled=false"` to its Maven command.
+Each service also exposes `/actuator/health`. localhost refers to the computer running the applications.
 
-## Build and common errors
+| Service | URL | Expected response |
+| --- | --- | --- |
+| MS1 | http://localhost:8081/hello | Hello from MS1 |
+| MS2 | http://localhost:8082/hello | Hello from MS2 |
+| MS3 | http://localhost:8083/hello | Hello from MS3 |
+| MS4 | http://localhost:8084/hello | Hello from MS4 |
+| MS5 | http://localhost:8085/hello | Hello from MS5 |
+| MS6 | http://localhost:8086/hello | Hello from MS6 |
 
-```cmd
-mvnw.cmd clean verify
-```
+No database, Keycloak or Config Server is needed. Keep manually started terminals open; Ctrl+C stops a service.
 
-This builds six services and Eureka and runs the existing application health tests. Stop running jars before clean on Windows to avoid locked target files. [Verification](Documentation/VERIFICATION.md) records the fresh-download test results.
+Build and test with `mvnw.cmd clean verify`. Stop running jars before a clean build to avoid Windows file locks. If a port is occupied, stop its earlier instance. Use mvnw.cmd rather than mvn when Maven is not installed.
 
-| Problem | Solution |
-| --- | --- |
-| mvn is not recognized | Use included mvnw.cmd from the extracted project root |
-| POM does not exist / not a Git repository | Change to the project folder; the ZIP does not need Git to run |
-| Invalid target release 17 | Select a full JDK 17 or newer and check JAVA_HOME |
-| Port already in use | Stop the earlier instance with Ctrl+C or the stop helper; never kill all Java processes |
-| Cannot delete target jar | Stop the instance using that jar before rebuilding |
-| Eureka shows fewer services initially | Allow registration/cache time and refresh after services finish starting |
-| VS Code Oracle extension requires Java 21 | Its language-server runtime is separate from the application's Java 17 target |
+## Angular
 
-The existing Angular status client is retained unchanged but is unnecessary for the six direct Hello demonstrations. No new notification UI is included. Existing [architecture and UML](Documentation/Diagrams/README.md), [API designs](Documentation/API-Contracts/README.md), [technical report](Documentation/Technical-Document/Validation-1.pdf) and [team plan](Documentation/TEAM-PLAN.md) are retained. These describe planned business functionality, not implemented endpoints. The presentation is managed externally and is unchanged.
+For the existing status page, run `npm ci` then `npm start` in Frontend and open http://localhost:4200. It shows the six real Hello responses or OFFLINE through the development proxy; it has no notification interface. Use `npm run build` for a production build.
+
+## Academic design documents
+
+The [MS2 handbook](Documentation/References/02_MS2_Agro_Environment_Student_Handbook.md), [shared REST contracts](Documentation/API-Contracts/farm-plot-service.md#shared-proposed-rest-integration) and [architecture](Documentation/Diagrams/01-architecture.svg) describe planned functionality. Soil information is intended to come from a dataset, not farmer submission. Dataset selection, alerts and notifications remain unimplemented.
+
+The [technical report](Documentation/Technical-Document/Validation-1.pdf), [team plan](Documentation/TEAM-PLAN.md) and [verification record](Documentation/VERIFICATION.md) provide academic context and test evidence.
+
+- Class diagrams: existing 02 through 07 sources and SVGs in Documentation/Diagrams. Open SVGs in a browser; edit their matching Mermaid sources.
+- [REST sequence](Documentation/Diagrams/08-synchronous.svg), [events](Documentation/Diagrams/09-asynchronous.svg), [farmer workflow](Documentation/Diagrams/10-farmer-workflow.svg), [global use cases](Documentation/Diagrams/15-global-use-cases.svg). The use-case source is PlantUML.
+- [MS1](Documentation/API-Contracts/farm-plot-service.md), [MS2](Documentation/API-Contracts/agro-environment-service.md), [MS3](Documentation/API-Contracts/crop-suitability-service.md), [MS4](Documentation/API-Contracts/water-demand-service.md), [MS5](Documentation/API-Contracts/water-budget-service.md), [MS6](Documentation/API-Contracts/irrigation-journal-service.md) business contracts.
+- [Events and shared data rules](Documentation/API-Contracts/events.md#shared-proposed-data-and-error-conventions), [optional Python contract](Documentation/API-Contracts/shared-leaf-screening.md), [unresolved design decisions](Documentation/REFERENCE-DECISIONS.md).
+
+These diagrams are planned models, not implemented Java entities. Solid associations show multiplicities; filled diamonds indicate composition; dashed arrows show dependencies. Optional attributes are nullable. Projections are local copies; cross-service IDs are not database foreign keys.
+The supplied 01-global-architecture.png differs from the adopted design; do not present it as an equivalent final diagram. The restored report contains historical assumptions. The final presentation is managed externally and absent locally.
+Handbooks retain their source claims. Documentation/References/MANIFEST.json records provenance and original/amended MS2 hashes; the updated MS2 handbook supersedes manual-soil proposals. Future shared platform responsibilities remain to be agreed.
+For report maintenance only, run `tectonic Validation-1.tex` from Documentation/Technical-Document, keeping architecture.png beside it. No report regeneration is needed to run the applications.
+Existing application tests disable discovery so they do not require Eureka. For one service, run `mvnw.cmd -f Backend/<service-folder>/pom.xml clean verify`.
+Keep manual terminals open; never stop unrelated Java processes.

@@ -134,3 +134,53 @@ These business acceptance checks are NOT EXECUTED. See [actual verification](../
 ## Audit clarification
 
 The draft create-plot errors include 409 PLOT_AREA_EXCEEDS_FARM, matching the handbook business-rule example. This corrects the source table omission without changing the source handbook or implementing an endpoint. See D06 in REFERENCE-DECISIONS.md.
+
+## Shared proposed REST integration
+
+These shared rules describe planned business interfaces, NOT IMPLEMENTED in the Hello evaluation.
+
+## 3. REST calls between services (synchronous)
+
+"Synchronous" means: the caller waits for the answer before it continues.
+
+| Caller | Receiver | What the caller needs | Why it must wait | If the receiver is down |
+|---|---|---|---|---|
+| MS2 | MS1 | Is this user the owner of the plot? Where is the plot? | Plot-specific soil context requires verified access. | MS2 refuses with 503. No soil is shown or changed. |
+| MS3 | MS1 | Plot, owner, location | A crop assessment is about one real plot. | 503. No assessment. |
+| MS3 | MS2 | Soil and climate for the plot | Checks need this data. | The check result is UNKNOWN. The assessment is still returned. |
+| MS4 | MS1 | Area, efficiency | The formula needs the area. | 503. No estimate is saved. |
+| MS4 | MS2 | Daily ET0, rain; monthly climate | The formula needs ET0. | 503. No estimate is saved. |
+| MS4 | MS3 | Planting and daily Kc | The formula needs Kc. | 503. No estimate is saved. |
+| MS5 | MS1 | Is this user the owner of the farm? | Water sources are private. | 503. Nothing is created. |
+| MS5 | MS4 | Seasonal estimate for low, typical, high | Only MS4 may compute water demand. | The budget shows "scenario unavailable". MS5 never computes it alone. |
+| MS6 | MS1 | Is this user the owner of the plot? | Records are private. | 503. The record is not created. |
+| MS6 | MS2 | Weather of past days | Context for an unusual day. | The comparison is shown without weather context. |
+| MS6 | Python | Class of a leaf image | The farmer waits for the result. | Only the leaf feature says "unavailable". |
+
+Rules for all REST calls:
+
+1. The caller forwards the user's token (JWT). It never sends a user ID as a parameter.
+2. Use the workshop tool for calls (OpenFeign, Workshop 4 in the module sheet, VERIFIED).
+3. Set a timeout. ASSUMED: 3 seconds connect, 5 seconds read.
+4. Paths that start with `/internal/` are for services only. The Gateway has no route to them.
+
+---
+
+## 6. Gateway routes (PROPOSED)
+
+| Path | Goes to |
+|---|---|
+| `/api/v1/farms/**`, `/api/v1/plots/**` | MS1 |
+| `/api/v1/environment/**`, `/api/v1/climate/**` | MS2 |
+| `/api/v1/crops/**`, `/api/v1/crop-assessments/**`, `/api/v1/plantings/**` | MS3 |
+| `/api/v1/water-estimates/**` | MS4 |
+| `/api/v1/water-sources/**`, `/api/v1/water-deliveries/**`, `/api/v1/storage-readings/**`, `/api/v1/water-supply-status/**`, `/api/v1/seasonal-water-budget/**` | MS5 |
+| `/api/v1/irrigation-records/**`, `/api/v1/irrigation-analytics/**`, `/api/v1/leaf-checks/**` | MS6 |
+
+> **Architecture decision needed (Gateway).** Spring Cloud Gateway can create routes automatically from Eureka. The default pattern is `/serviceId/**` (VERIFIED, Gateway documentation). With that setting, a path like `/ms1-farm-plot/internal/...` would be reachable from outside. **Minimum correction:** write the routes by hand as in the table. Do not turn on the automatic routes.
+
+Proposed service names in Eureka: `ms1-farm-plot`, `ms2-agro-environment`, `ms3-crop-suitability`, `ms4-water-demand`, `ms5-water-budget`, `ms6-irrigation-journal`, `shared-leaf-screening`.
+
+---
+
+See [contract reconciliation](../REFERENCE-DECISIONS.md). The proposed Java REST dependency graph is acyclic. MS1 calls no business service, MS2 calls MS1, MS3 calls MS1/MS2, MS4 calls MS1/MS2/MS3, MS5 calls MS1/MS4, and MS6 calls MS1/MS2/Python. Event feedback is asynchronous and does not create a synchronous call cycle. The all-callers JWT rule has an explicit exception for private-network Python inference, which receives image and cropCode only.
