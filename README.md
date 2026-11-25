@@ -23,7 +23,7 @@ The responsibilities above describe the intended business modules. The implement
 
 | Layer | Technology | Current use |
 | --- | --- | --- |
-| Language | Java 17 | Six microservices and the discovery server |
+| Language | Java 25 | Six microservices and the discovery server |
 | Backend framework | Spring Boot 4.0.9 | Independent HTTP applications |
 | Service discovery | Spring Cloud 2025.1.4 / Netflix Eureka | Registry and service registration |
 | Frontend | Angular 21 and TypeScript | Hello responses and service status |
@@ -100,7 +100,7 @@ Gateway routing, authentication, business databases, messaging and Python screen
 
 ### 1. Install Prerequisites
 
-- A full **JDK 17** installation.
+- A full **JDK 25** installation.
 - **Node.js 24 and npm** to run Angular.
 - Internet access for the first Maven and npm dependency downloads.
 - Git if cloning; downloading and extracting the ZIP is also sufficient.
@@ -127,10 +127,10 @@ java -version
 mvnw.cmd --version
 ```
 
-If Java is missing or the wrong installation is selected, adapt this path to your JDK 17 installation:
+If Java is missing or the wrong installation is selected, adapt this path to your JDK 25 installation:
 
 ```cmd
-set "JAVA_HOME=C:\Program Files\Java\jdk-17"
+set "JAVA_HOME=C:\Users\onyx\.jdk\jdk25"
 set "PATH=%JAVA_HOME%\bin;%PATH%"
 mvnw.cmd --version
 ```
@@ -319,14 +319,14 @@ To demonstrate the prototype, start the applications, open the six Hello URLs, c
 | Issue | What to check |
 | --- | --- |
 | `mvn` is not recognized | Use `mvnw.cmd` from the project root; no separate Maven installation is necessary |
-| Java cannot compile the project | Check JDK 17 and `JAVA_HOME` with `mvnw.cmd --version` |
+| Java cannot compile the project | Check JDK 25 and `JAVA_HOME` with `mvnw.cmd --version` |
 | POM file does not exist | Change to the project root before running commands with `-f Backend/...` |
 | Port already in use | Stop the previous instance with Ctrl+C before restarting |
 | Angular displays OFFLINE | Open that service's direct Hello URL and check its terminal |
 | Angular reports `ECONNREFUSED` | The corresponding backend is not accepting connections on its configured port |
 | Eureka does not list a service immediately | Wait for startup and registration, then refresh; check that discovery was not disabled |
 | Windows cannot delete a JAR during `clean` | Stop the application using that JAR before rebuilding |
-| VS Code's Oracle Java extension requests Java 21 | That extension's language-server requirement is separate from the application's Java 17 target |
+| VS Code's Oracle Java extension requests Java 21 | That extension's language-server requirement is separate from the application's Java 25 target |
 
 ## Contributor Notes
 
