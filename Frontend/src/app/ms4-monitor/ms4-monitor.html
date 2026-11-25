@@ -1,0 +1,145 @@
+<div class="section-head">
+  <div>
+    <p class="eyebrow">MS4 · Water Demand Estimates</p>
+    <h2>MS4 Service Inspector</h2>
+    <p>
+      Live data from MS4's Spring Boot Actuator: <span class="mono">/actuator/health</span>,
+      <span class="mono">/actuator/info</span> and <span class="mono">/actuator/metrics</span>.
+    </p>
+  </div>
+  <div class="head-actions">
+    <div class="segmented" role="group" aria-label="Display mode">
+      <button type="button" [attr.aria-pressed]="view() === 'visual'" (click)="view.set('visual')">
+        Visual view
+      </button>
+      <button type="button" [attr.aria-pressed]="view() === 'raw'" (click)="view.set('raw')">
+        Raw JSON view
+      </button>
+    </div>
+    <button type="button" class="btn" (click)="loadHealth()" [disabled]="store.polling()">
+      @if (store.polling()) {
+        <span class="spinner" aria-hidden="true"></span>
+      }
+      Refresh MS4
+    </button>
+  </div>
+</div>
+
+@if (view() === 'visual') {
+  <div class="top">
+    <article class="card panel health" aria-live="polite">
+      <header>
+        <h3>Health</h3>
+        @if (healthFreshness() === 'stale') {
+          <span class="stale-tag">STALE</span>
+        }
+      </header>
+
+      @if (loading()) {
+        <p class="muted"><span class="spinner"></span> Checking MS4…</p>
+      } @else if (health(); as data) {
+        <div class="status" [class.status--stale]="healthFreshness() === 'stale'">
+          <span [class]="badgeClass(healthTone(data.status)) + ' badge--big'">{{
+            data.status
+          }}</span>
+        </div>
+        <dl class="kv">
+          <dt>Health groups</dt>
+          <dd>
+            @for (group of data.groups ?? []; track group) {
+              <span class="chip">{{ group }}</span>
+            } @empty {
+              <span class="muted">none exposed</span>
+            }
+          </dd>
+          <dt>Response time</dt>
+          <dd class="num">{{ store.health().lastSuccess!.durationMs }} ms</dd>
+          <dt>Retrieved</dt>
+          <dd class="num">{{ formatClock(store.health().lastSuccess!.fetchedAt) }}</dd>
+        </dl>
+      }
+
+      @if (store.health().latest; as latest) {
+        @if (!latest.ok) {
+          <p class="notice" [class.notice--error]="healthFreshness() === 'failed'">
+            Latest check at {{ formatClock(latest.fetchedAt) }} failed:
+            {{ describeFailure(latest) }}.
+            @if (healthFreshness() === 'stale') {
+              The status above is the last known value, not the current one.
+            } @else {
+              MS4 is not reachable through the proxy (port 8084).
+            }
+          </p>
+        }
+      }
+    </article>
+
+    <article class="card panel info">
+      <header>
+        <h3>Application</h3>
+        @if (infoFreshness() === 'stale') {
+          <span class="stale-tag">STALE</span>
+        }
+      </header>
+      @if (appInfo().length) {
+        <div class="app-title">
+          <strong>{{ appTitle() ?? 'Unnamed application' }}</strong>
+          <span class="muted">
+            {{ infoValue('service') ?? '' }}
+            @if (infoValue('version'); as version) {
+              · v{{ version }}
+            }
+          </span>
+        </div>
+        <dl class="kv">
+          @for (entry of appInfo(); track entry.key) {
+            <dt>{{ entry.label }}</dt>
+            <dd>{{ entry.value }}</dd>
+          }
+          @for (entry of otherInfo(); track entry.key) {
+            <dt>{{ entry.label }}</dt>
+            <dd>{{ entry.value }}</dd>
+          }
+        </dl>
+        <p class="source muted">
+          Read dynamically from <span class="mono">info.app.*</span> in /actuator/info.
+        </p>
+      } @else if (store.info().latest && !store.info().latest!.ok) {
+        <p class="notice notice--error">
+          /actuator/info unavailable: {{ describeFailure(store.info().latest) }}
+        </p>
+      } @else if (store.info().latest) {
+        <p class="muted">/actuator/info returned no <span class="mono">app</span> section.</p>
+      } @else {
+        <p class="muted"><span class="spinner"></span> Loading…</p>
+      }
+    </article>
+  </div>
+
+  <app-ms4-metrics-panel />
+  <app-ms4-metric-catalog />
+} @else {
+  <div class="raw">
+    <nav class="card endpoint-list" aria-label="Endpoints">
+      <p class="eyebrow">Endpoints</p>
+      @for (endpoint of store.inspectorEndpoints(); track endpoint.id) {
+        <button
+          type="button"
+          [attr.aria-pressed]="selectedInspectorEndpoint().id === endpoint.id"
+          (click)="selectedEndpoint.set(endpoint.id)"
+        >
+          <span class="endpoint-label">{{ endpoint.label }}</span>
+          @if (endpoint.state.latest; as latest) {
+            <span class="dot" [class.dot--ok]="latest.ok" [class.dot--bad]="!latest.ok"></span>
+          }
+        </button>
+      }
+    </nav>
+    @let selected = selectedInspectorEndpoint();
+    <app-json-viewer
+      [title]="'MS4 · ' + selected.label"
+      [backendPath]="selected.backendPath"
+      [state]="selected.state"
+    />
+  </div>
+}

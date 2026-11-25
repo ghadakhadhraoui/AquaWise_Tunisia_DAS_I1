@@ -1,0 +1,312 @@
+<div class="layout">
+  <div class="canvas card">
+    <svg
+      viewBox="0 0 1000 472"
+      role="group"
+      aria-label="Architecture diagram. Select a node to see its live details."
+    >
+      <defs>
+        <marker
+          id="arrow"
+          viewBox="0 0 10 10"
+          refX="9"
+          refY="5"
+          markerWidth="7"
+          markerHeight="7"
+          orient="auto"
+        >
+          <path d="M0,0 L10,5 L0,10 z" class="arrow-head" />
+        </marker>
+      </defs>
+
+      <!-- Monitoring-only read of the registry by the dashboard -->
+      <path class="link link--registry-read" d="M311,186 V22 H907 V176" marker-end="url(#arrow)" />
+      <text class="link-label" x="609" y="15" text-anchor="middle">
+        dashboard reads registry · GET /eureka/apps (monitoring only)
+      </text>
+
+      <!-- Angular to dev proxy -->
+      <path class="link link--http" d="M176,226 H222" marker-end="url(#arrow)" />
+      <!-- Future gateway route (not running) -->
+      <path class="link link--planned" d="M96,266 V367 H222" />
+
+      @for (node of nodes(); track node.id) {
+        <path
+          class="link"
+          [class.link--http]="node.reachable"
+          [class.link--down]="!node.reachable"
+          [class.link--focus]="selected() === node.id"
+          [attr.d]="node.httpPath"
+        />
+        <path
+          class="link link--reg"
+          [attr.data-state]="node.view.registration.state"
+          [class.link--focus]="selected() === node.id"
+          [attr.d]="node.registrationPath"
+        />
+      }
+
+      <g
+        class="node"
+        [class.node--selected]="selected() === 'angular'"
+        tabindex="0"
+        role="button"
+        aria-label="Angular dashboard"
+        (click)="select('angular')"
+        (keydown)="onKey($event, 'angular')"
+      >
+        <rect x="16" y="186" width="160" height="80" rx="12" />
+        <text x="32" y="216" class="node-title">Angular UI</text>
+        <text x="32" y="238" class="node-sub">localhost:4200</text>
+        <text x="32" y="254" class="node-sub">this dashboard</text>
+      </g>
+
+      <g
+        class="node node--infra"
+        [class.node--selected]="selected() === 'proxy'"
+        tabindex="0"
+        role="button"
+        aria-label="Development proxy"
+        (click)="select('proxy')"
+        (keydown)="onKey($event, 'proxy')"
+      >
+        <rect x="226" y="186" width="170" height="80" rx="12" />
+        <text x="242" y="216" class="node-title">Dev proxy</text>
+        <text x="242" y="238" class="node-sub">ng serve · proxy.conf.json</text>
+        <text x="242" y="254" class="node-sub">development only</text>
+      </g>
+
+      <g
+        class="node"
+        [class.node--planned]="!gateway()"
+        [class.node--selected]="selected() === 'gateway'"
+        tabindex="0"
+        role="button"
+        aria-label="API Gateway"
+        (click)="select('gateway')"
+        (keydown)="onKey($event, 'gateway')"
+      >
+        <rect x="226" y="330" width="170" height="74" rx="12" />
+        <text x="242" y="360" class="node-title">API Gateway</text>
+        <text x="242" y="382" class="node-sub">
+          {{ gateway() ? 'registered in Eureka' : 'planned · not running' }}
+        </text>
+      </g>
+
+      @for (node of nodes(); track node.id) {
+        <g
+          class="node"
+          [class.node--selected]="selected() === node.id"
+          [attr.data-status]="nodeStatus(node.reachable, node.view.helloFreshness)"
+          tabindex="0"
+          role="button"
+          [attr.aria-label]="
+            node.view.service.code +
+            ' ' +
+            node.view.service.name +
+            ', ' +
+            nodeStatus(node.reachable, node.view.helloFreshness) +
+            ', ' +
+            registrationLabels[node.view.registration.state]
+          "
+          (click)="select(node.id)"
+          (keydown)="onKey($event, node.id)"
+        >
+          <rect
+            [attr.x]="serviceX"
+            [attr.y]="node.y"
+            [attr.width]="serviceW"
+            [attr.height]="serviceH"
+            rx="11"
+          />
+          <text [attr.x]="serviceX + 14" [attr.y]="node.y + 23" class="node-title">
+            {{ node.view.service.code }} · {{ node.view.service.shortName }}
+          </text>
+          <text [attr.x]="serviceX + 14" [attr.y]="node.y + 42" class="node-sub">
+            :{{ node.view.service.port }} ·
+            {{ nodeStatus(node.reachable, node.view.helloFreshness) }}
+          </text>
+          <circle class="dot" [attr.cx]="serviceX + serviceW - 18" [attr.cy]="node.y + 27" r="6" />
+        </g>
+      }
+
+      <g
+        class="node node--eureka"
+        [class.node--selected]="selected() === 'eureka'"
+        [attr.data-status]="registryFreshness()"
+        tabindex="0"
+        role="button"
+        aria-label="Eureka service registry"
+        (click)="select('eureka')"
+        (keydown)="onKey($event, 'eureka')"
+      >
+        <rect x="830" y="176" width="154" height="100" rx="12" />
+        <text x="846" y="206" class="node-title">Eureka</text>
+        <text x="846" y="228" class="node-sub">:8761 · registry</text>
+        <text x="846" y="252" class="node-sub">
+          {{
+            registryFreshness() === 'current'
+              ? registeredCount() + ' of 6 registered'
+              : registryFreshness() === 'pending'
+                ? 'checking…'
+                : 'unavailable'
+          }}
+        </text>
+      </g>
+
+      <text class="link-label" x="478" y="464" text-anchor="middle">
+        HTTP requests · proxy → service port
+      </text>
+      <text class="link-label" x="800" y="464" text-anchor="middle">registration + heartbeat</text>
+    </svg>
+
+    <ul class="legend" aria-label="Legend">
+      <li><span class="key key--http"></span>HTTP request (service reachable)</li>
+      <li><span class="key key--down"></span>HTTP request failing</li>
+      <li><span class="key key--reg"></span>Registered in Eureka (heartbeat)</li>
+      <li><span class="key key--none"></span>Not registered / registry unknown</li>
+      <li><span class="key key--planned"></span>Planned, not running</li>
+    </ul>
+  </div>
+
+  <aside class="details card" aria-live="polite">
+    @switch (selected()) {
+      @case ('angular') {
+        <p class="eyebrow">Client</p>
+        <h3>Angular dashboard</h3>
+        <p>
+          Runs in the browser. It never calls a service port directly: every request goes to its own
+          origin (<span class="mono">localhost:4200/api/…</span>) and the dev proxy forwards it.
+        </p>
+      }
+      @case ('proxy') {
+        <p class="eyebrow">Development infrastructure</p>
+        <h3>ng serve proxy</h3>
+        <p>
+          Rewrites <span class="mono">/api/msN/…</span> to
+          <span class="mono">127.0.0.1:808N/…</span>. It exists only while
+          <span class="mono">ng serve</span> runs, which avoids CORS without opening the services.
+          It is a temporary stand-in for the team API Gateway.
+        </p>
+      }
+      @case ('gateway') {
+        <p class="eyebrow">Future infrastructure</p>
+        <h3>API Gateway</h3>
+        @if (gateway(); as g) {
+          <p>
+            <span class="badge badge--ok">Registered</span> {{ g.appName }} · {{ g.instanceId }}
+          </p>
+        } @else {
+          <p><span class="badge">Not running</span></p>
+          <p>
+            No gateway application is registered in Eureka. In the final architecture the gateway
+            replaces the dev proxy as the single public entry point; it is shown here only as a
+            plan.
+          </p>
+        }
+      }
+      @case ('eureka') {
+        <p class="eyebrow">Service discovery</p>
+        <h3>Eureka registry</h3>
+        <p>
+          <span [class]="badgeClass(freshnessTone(registryFreshness()))">
+            {{
+              registryFreshness() === 'current'
+                ? 'Available'
+                : registryFreshness() === 'pending'
+                  ? 'Checking'
+                  : 'Unavailable'
+            }}
+          </span>
+          @if (registryFreshness() === 'stale') {
+            <span class="stale-tag">STALE</span>
+          }
+        </p>
+        <p>
+          Services register here and renew a lease about every 30 s. Eureka answers “where is
+          service X?”; it does not carry business requests.
+        </p>
+        @if (registry().lastSuccess; as last) {
+          <dl class="kv">
+            <dt>Registered</dt>
+            <dd>{{ registeredCount() }} of 6 configured</dd>
+            <dt>Other apps</dt>
+            <dd>{{ otherApps().length }}</dd>
+            <dt>Read at</dt>
+            <dd class="num">{{ formatClock(last.fetchedAt) }}</dd>
+          </dl>
+        }
+        @if (registry().latest && !registry().latest!.ok) {
+          <p class="notice notice--error">{{ registry().latest!.error }}</p>
+        }
+        <div class="row">
+          <button
+            type="button"
+            class="btn btn--small"
+            (click)="showRegistryJson.set(!showRegistryJson())"
+            [attr.aria-expanded]="showRegistryJson()"
+          >
+            {{ showRegistryJson() ? 'Hide' : 'Show' }} registry JSON
+          </button>
+          <a class="btn btn--small" [href]="eurekaConsoleUrl()" target="_blank" rel="noopener"
+            >Eureka console ↗</a
+          >
+        </div>
+      }
+      @default {
+        @if (selectedNode(); as node) {
+          @let v = node.view;
+          <p class="eyebrow">{{ v.service.code }} · port {{ v.service.port }}</p>
+          <h3>{{ v.service.name }}</h3>
+          <dl class="kv">
+            <dt>HTTP /hello</dt>
+            <dd>
+              {{
+                v.helloFreshness === 'current'
+                  ? 'Reachable · ' + v.hello.latest!.durationMs + ' ms'
+                  : (v.hello.latest?.error ?? 'Checking')
+              }}
+            </dd>
+            <dt>Health</dt>
+            <dd>{{ v.health.latest?.data?.status ?? v.health.latest?.error ?? 'Checking' }}</dd>
+            <dt>Eureka</dt>
+            <dd>
+              <span [class]="badgeClass(registrationTone(v.registration.state))">
+                {{ registrationLabels[v.registration.state] }}
+              </span>
+            </dd>
+          </dl>
+          @for (instance of v.registration.instances; track instance.instanceId) {
+            <dl class="kv instance">
+              <dt>Instance</dt>
+              <dd class="mono">{{ instance.instanceId }}</dd>
+              <dt>Status</dt>
+              <dd>{{ instance.status }}</dd>
+              <dt>Address</dt>
+              <dd class="mono">{{ instance.ipAddress }}:{{ instance.port ?? '—' }}</dd>
+              <dt>Registered</dt>
+              <dd class="num">{{ formatDateTime(instance.registeredAt) }}</dd>
+              <dt>Last renewal</dt>
+              <dd class="num">{{ formatDateTime(instance.lastRenewalAt) }}</dd>
+              <dt>Lease</dt>
+              <dd>
+                renew every {{ instance.renewalIntervalSecs ?? '—' }} s · expires after
+                {{ instance.leaseDurationSecs ?? '—' }} s
+              </dd>
+            </dl>
+          }
+          <p class="muted small">
+            Eureka caches responses (≈30 s) and keeps a stopped instance until its lease expires, so
+            registration can lag behind reachability.
+          </p>
+        }
+      }
+    }
+  </aside>
+</div>
+
+@if (showRegistryJson()) {
+  <div class="registry-json">
+    <app-json-viewer title="Eureka registry" backendPath="/eureka/apps" [state]="registry()" />
+  </div>
+}

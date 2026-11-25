@@ -1,0 +1,94 @@
+@let v = view();
+<article
+  class="service card"
+  [class.service--mine]="v.service.hasInspector"
+  [attr.aria-label]="v.service.code + ' ' + v.service.name"
+>
+  <header>
+    <div class="ident">
+      <span class="code">{{ v.service.code }}</span>
+      <div>
+        <h3>{{ v.service.name }}</h3>
+        <p class="muted num">
+          Port {{ v.service.port }} · {{ v.service.eurekaAppName | lowercase }}
+        </p>
+      </div>
+    </div>
+    <span [class]="badgeClass(overall().tone)">{{ overall().label }}</span>
+  </header>
+
+  <dl class="signals">
+    <div class="signal">
+      <dt>HTTP <span class="mono">/hello</span></dt>
+      <dd>
+        @switch (v.helloFreshness) {
+          @case ('current') {
+            <span class="badge badge--ok">Reachable</span>
+            <span class="num muted">{{ v.hello.latest!.durationMs }} ms</span>
+          }
+          @case ('pending') {
+            <span class="badge">Checking</span>
+          }
+          @default {
+            <span class="badge badge--bad">Unreachable</span>
+          }
+        }
+      </dd>
+      @if (v.hello.latest?.ok) {
+        <p class="detail">“{{ v.hello.latest!.data }}”</p>
+      } @else if (v.hello.latest) {
+        <p class="detail detail--error">{{ describeFailure(v.hello.latest) }}</p>
+      }
+    </div>
+
+    <div class="signal">
+      <dt>Actuator <span class="mono">/actuator/health</span></dt>
+      <dd>
+        @if (v.healthFreshness === 'current') {
+          <span [class]="badgeClass(healthTone(v.health.latest!.data!.status))">
+            {{ v.health.latest!.data!.status }}
+          </span>
+          <span class="num muted">{{ v.health.latest!.durationMs }} ms</span>
+        } @else if (v.healthFreshness === 'pending') {
+          <span class="badge">Checking</span>
+        } @else {
+          <span class="badge badge--bad">No health data</span>
+        }
+      </dd>
+      @if (v.health.latest && !v.health.latest.ok) {
+        <p class="detail detail--error">{{ describeFailure(v.health.latest) }}</p>
+      }
+    </div>
+
+    <div class="signal">
+      <dt>Eureka registry</dt>
+      <dd>
+        <span [class]="badgeClass(registrationTone(v.registration.state))">
+          {{ registrationLabels[v.registration.state] }}
+        </span>
+        @if (v.registration.stale) {
+          <span class="stale-tag" title="Based on an older registry response">STALE</span>
+        }
+      </dd>
+      @if (v.registration.instances[0]; as instance) {
+        <p class="detail mono">{{ instance.instanceId }}</p>
+      }
+    </div>
+  </dl>
+
+  <footer class="num">
+    <span class="muted">
+      @if (loading()) {
+        <span class="spinner" aria-hidden="true"></span> Checking…
+      } @else {
+        Last check {{ formatClock(lastChecked()) }}
+      }
+    </span>
+    @if (anyStale()) {
+      <span class="stale-tag">STALE DATA</span>
+    }
+    @if (v.service.hasInspector) {
+      <a href="#ms4-inspector">Open inspector ↓</a>
+    }
+  </footer>
+</article>

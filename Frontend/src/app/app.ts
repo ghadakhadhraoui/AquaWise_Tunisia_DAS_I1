@@ -1,59 +1,14 @@
-import { Component, OnInit, signal } from '@angular/core';
+import { Component } from '@angular/core';
+import { Dashboard } from './monitoring/dashboard/dashboard';
 
-const serviceNames = [
-  'Farm & Plot Management',
-  'Agro-Environment',
-  'Crop Suitability & Seasons',
-  'Water Demand Estimates',
-  'Seasonal Water Budget & Supply',
-  'Irrigation Journal & Analytics',
-];
-
-interface ServiceStatus {
-  id: number;
-  name: string;
-  status: 'CHECKING' | 'ONLINE' | 'OFFLINE';
-  response: string;
-}
-
+/**
+ * Application shell. The six /hello checks that used to live here now run in
+ * monitoring/system-monitor.store.ts with the same URLs, content-type rule and 3 s timeout.
+ */
 @Component({
   selector: 'app-root',
+  imports: [Dashboard],
   templateUrl: './app.html',
-  styleUrl: './app.css'
+  styleUrl: './app.css',
 })
-export class App implements OnInit {
-  readonly services = signal<ServiceStatus[]>(
-    serviceNames.map((name, index) => ({ id: index + 1, name, status: 'CHECKING', response: '' })),
-  );
-  readonly checking = signal(false);
-
-  ngOnInit(): void {
-    void this.refresh();
-  }
-
-  async refresh(): Promise<void> {
-    this.checking.set(true);
-    this.services.update((services) =>
-      services.map((service) => ({ ...service, status: 'CHECKING', response: '' })),
-    );
-
-    const results = await Promise.all(this.services().map(async (service): Promise<ServiceStatus> => {
-      const response = await this.readResponse(`/api/ms${service.id}/hello`, 'text/plain');
-      return { ...service, status: response ? 'ONLINE' : 'OFFLINE', response };
-    }));
-    this.services.set(results);
-    this.checking.set(false);
-  }
-
-  private async readResponse(url: string, mediaType: string): Promise<string> {
-    try {
-      const response = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(3000) });
-      if (response.ok && response.headers.get('content-type')?.startsWith(mediaType)) {
-        return await response.text();
-      }
-    } catch {
-      // A network error or timeout leaves the service offline.
-    }
-    return '';
-  }
-}
+export class App {}

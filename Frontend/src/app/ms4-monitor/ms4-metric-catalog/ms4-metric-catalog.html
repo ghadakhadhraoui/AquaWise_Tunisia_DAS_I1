@@ -1,0 +1,86 @@
+<article class="card catalog">
+  <header>
+    <div>
+      <h3>Available metrics</h3>
+      <p class="muted">
+        @if (store.names(); as names) {
+          {{ names.length }} metric names from <span class="mono">/actuator/metrics</span> ·
+          retrieved {{ formatClock(store.metricNames().lastSuccess?.fetchedAt) }}
+        } @else {
+          Waiting for <span class="mono">/actuator/metrics</span>…
+        }
+        @if (freshness() === 'stale') {
+          <span class="stale-tag">STALE</span>
+        }
+      </p>
+    </div>
+    <label class="search">
+      <span class="visually-hidden">Filter metric names</span>
+      <input
+        type="search"
+        placeholder="Filter, e.g. jvm.gc"
+        [value]="filter()"
+        (input)="filter.set($any($event.target).value)"
+      />
+    </label>
+  </header>
+
+  @if (store.metricNames().latest && !store.names()) {
+    <p class="notice notice--error">
+      Metric catalogue unavailable: {{ store.metricNames().latest!.error }}
+    </p>
+  }
+
+  <ul class="names" aria-label="Metric names">
+    @for (name of filtered(); track name) {
+      <li>
+        <button
+          type="button"
+          class="name"
+          [class.name--charted]="isCharted(name)"
+          [attr.aria-pressed]="store.explorerName() === name"
+          (click)="inspect(name)"
+        >
+          {{ name }}
+        </button>
+      </li>
+    } @empty {
+      @if (store.names()) {
+        <li class="muted">No metric matches “{{ filter() }}”.</li>
+      }
+    }
+  </ul>
+  <p class="legend muted">
+    <span class="swatch"></span> charted above · select any name to read it live
+  </p>
+
+  @if (store.explorerName(); as name) {
+    <div class="explorer">
+      @if (explored(); as metric) {
+        <div class="summary">
+          <h4 class="mono">{{ metric.name }}</h4>
+          <p class="muted once">
+            One-time read at {{ formatClock(store.explorer().lastSuccess?.fetchedAt) }}, not polled.
+            Select the name again to re-read it.
+          </p>
+          <p>{{ metric.description ?? 'No description provided.' }}</p>
+          <dl class="kv">
+            <dt>Base unit</dt>
+            <dd>{{ metric.baseUnit ?? 'none (dimensionless)' }}</dd>
+            @for (m of metric.measurements; track m.statistic) {
+              <dt>{{ m.statistic }}</dt>
+              <dd class="num">{{ m.value }}</dd>
+            }
+            @for (tag of metric.availableTags; track tag.tag) {
+              <dt>tag · {{ tag.tag }}</dt>
+              <dd>{{ tag.values.join(', ') }}</dd>
+            }
+          </dl>
+        </div>
+      } @else if (store.explorer().loading) {
+        <p class="muted"><span class="spinner"></span> Reading {{ name }}…</p>
+      }
+      <app-json-viewer [title]="name" [backendPath]="explorerPath()" [state]="store.explorer()" />
+    </div>
+  }
+</article>

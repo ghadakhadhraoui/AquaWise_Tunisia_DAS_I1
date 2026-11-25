@@ -1,0 +1,207 @@
+@let summary = store.summary();
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">
+        <svg viewBox="0 0 24 24">
+          <path d="M12 2.5c3.6 4.6 6.5 8.4 6.5 11.7a6.5 6.5 0 0 1-13 0C5.5 10.9 8.4 7.1 12 2.5z" />
+        </svg>
+      </span>
+      <div>
+        <h1>AquaWise Tunisia</h1>
+        <p>Microservices observability · local development</p>
+      </div>
+    </div>
+
+    <div class="controls" role="group" aria-label="Refresh controls">
+      <button
+        type="button"
+        class="toggle"
+        [attr.aria-pressed]="settings.autoRefresh()"
+        (click)="toggleAutoRefresh()"
+      >
+        <span class="switch" aria-hidden="true"></span>
+        Auto-refresh
+      </button>
+      <label class="interval">
+        <span class="visually-hidden">Polling interval</span>
+        <select [value]="settings.intervalMs()" (change)="setInterval($any($event.target).value)">
+          @for (option of settings.intervalOptions; track option) {
+            <option [value]="option" [selected]="option === settings.intervalMs()">
+              every {{ option / 1000 }} s
+            </option>
+          }
+        </select>
+      </label>
+      <button type="button" class="btn btn--primary" (click)="refreshNow()">
+        @if (store.refreshing()) {
+          <span class="spinner" aria-hidden="true"></span>
+        }
+        Refresh now
+      </button>
+    </div>
+  </div>
+
+  <nav aria-label="Dashboard sections">
+    @for (section of sections; track section.id) {
+      <a [href]="'#' + section.id">{{ section.label }}</a>
+    }
+  </nav>
+</header>
+
+<main class="page">
+  @if (!settings.autoRefresh()) {
+    <p class="notice" role="status">
+      Auto-refresh is paused. Every value below comes from the last refresh at
+      {{ formatClock(store.lastCycleAt()) }} and may no longer be current.
+    </p>
+  }
+
+  <section id="overview" class="section first" aria-labelledby="overview-title">
+    <div class="section-head">
+      <div>
+        <p class="eyebrow">System overview</p>
+        <h2 id="overview-title">Live status of the AquaWise platform</h2>
+        <p>
+          Measured from this browser through the development proxy. Nothing on this page is
+          simulated: a value that cannot be read is shown as missing, never as zero.
+        </p>
+      </div>
+    </div>
+
+    <div class="kpis" aria-live="polite">
+      <div class="tile card">
+        <div class="tile-label">Configured services</div>
+        <div class="tile-value">{{ summary.configured }}</div>
+        <div class="tile-foot">MS1 – MS6</div>
+      </div>
+      <div class="tile card accent-ok">
+        <div class="tile-label">HTTP reachable</div>
+        <div class="tile-value">
+          {{ summary.reachable }}<small>/{{ summary.configured }}</small>
+        </div>
+        <div class="tile-foot">GET /hello → 200 text/plain</div>
+      </div>
+      <div class="tile card" [class.accent-bad]="summary.unreachable > 0">
+        <div class="tile-label">Unreachable</div>
+        <div class="tile-value">{{ summary.unreachable }}</div>
+        <div class="tile-foot">
+          {{ summary.pending ? summary.pending + ' still checking' : 'no valid /hello answer' }}
+        </div>
+      </div>
+      <div class="tile card">
+        <div class="tile-label">Actuator health UP</div>
+        <div class="tile-value">
+          {{ summary.healthUp }}<small>/{{ summary.configured }}</small>
+        </div>
+        <div class="tile-foot">GET /actuator/health</div>
+      </div>
+      <div class="tile card">
+        <div class="tile-label">Registered in Eureka</div>
+        <div class="tile-value">
+          @if (summary.registered !== null) {
+            {{ summary.registered }}<small>/{{ summary.configured }}</small>
+          } @else {
+            <span class="unknown">unknown</span>
+          }
+        </div>
+        <div class="tile-foot">status UP in /eureka/apps</div>
+      </div>
+      <div class="tile card">
+        <div class="tile-label">Eureka registry</div>
+        <div class="tile-value tile-value--text">
+          <span [class]="badgeClass(freshnessTone(summary.eureka))">{{ eurekaLabel() }}</span>
+        </div>
+        <div class="tile-foot">port 8761</div>
+      </div>
+      <div class="tile card">
+        <div class="tile-label">Last successful refresh</div>
+        <div class="tile-value num">{{ formatClock(store.lastSuccessfulRefreshAt()) }}</div>
+        <div class="tile-foot">
+          {{
+            settings.autoRefresh()
+              ? 'auto every ' + settings.intervalMs() / 1000 + ' s'
+              : 'auto-refresh paused'
+          }}
+        </div>
+      </div>
+    </div>
+
+    <div class="signals-explained card">
+      <div>
+        <h3>Reachable?</h3>
+        <p>
+          <strong>HTTP /hello.</strong> The process accepts requests on its port and returns its
+          greeting.
+        </p>
+      </div>
+      <div>
+        <h3>Healthy?</h3>
+        <p>
+          <strong>Actuator /actuator/health.</strong> Spring Boot's own self-assessment: UP, DOWN or
+          OUT_OF_SERVICE.
+        </p>
+      </div>
+      <div>
+        <h3>Discoverable?</h3>
+        <p>
+          <strong>Eureka registry.</strong> The service announced itself and keeps renewing its
+          lease. It can lag reality by up to ~90 s.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <section id="services" class="section" aria-labelledby="services-title">
+    <div class="section-head">
+      <div>
+        <p class="eyebrow">Services</p>
+        <h2 id="services-title">Microservices</h2>
+        <p>
+          Each card checks three independent signals. A service can be reachable yet absent from the
+          registry, or registered while no longer answering.
+        </p>
+      </div>
+    </div>
+    <div class="services">
+      @for (view of store.serviceViews(); track view.service.id) {
+        <app-service-card [view]="view" />
+      }
+    </div>
+  </section>
+
+  <section id="architecture" class="section" aria-labelledby="architecture-title">
+    <div class="section-head">
+      <div>
+        <p class="eyebrow">Architecture</p>
+        <h2 id="architecture-title">Runtime topology</h2>
+        <p>
+          Drawn from the live Eureka registry. Select any node for details. Requests go from the
+          proxy straight to each service; Eureka only keeps the address book.
+        </p>
+      </div>
+    </div>
+    <app-architecture-diagram
+      [views]="store.serviceViews()"
+      [registry]="store.registry()"
+      [registryFreshness]="store.registryFreshness()"
+      [gateway]="store.gateway()"
+      [otherApps]="store.otherRegisteredApps()"
+      [eurekaConsoleUrl]="store.eurekaServer.consoleUrl"
+    />
+  </section>
+
+  <section id="ms4-inspector" class="section" aria-label="MS4 Service Inspector">
+    <app-ms4-monitor />
+  </section>
+
+  <footer class="foot">
+    <p>
+      <strong>Development monitoring only.</strong> Requests go through the
+      <span class="mono">ng serve</span>
+      proxy directly to each service port; this proxy does not exist in a production build. The
+      final application must route through the team API Gateway, and Actuator endpoints must not be
+      exposed publicly.
+    </p>
+  </footer>
+</main>

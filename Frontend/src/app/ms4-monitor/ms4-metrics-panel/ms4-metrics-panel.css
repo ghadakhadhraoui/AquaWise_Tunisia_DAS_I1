@@ -1,0 +1,71 @@
+:host {
+  display: block;
+  margin-top: 1.5rem;
+}
+
+.metrics-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.metrics-head h3 {
+  font-size: 1.05rem;
+}
+
+.metrics-head p {
+  margin: 0;
+  font-size: 0.8rem;
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: 0.85rem;
+}
+
+.tile-label .mono {
+  display: block;
+  color: var(--teal-700);
+  font-weight: 400;
+}
+
+.dim {
+  color: var(--ink-500);
+}
+
+.na {
+  color: var(--warn);
+  font-weight: 600;
+}
+
+.bar {
+  height: 6px;
+  margin-top: 0.5rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--water-100);
+}
+
+.bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--water-600);
+  transition: width 0.4s ease;
+}
+
+.charts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(22rem, 1fr));
+  gap: 0.85rem;
+  margin-top: 0.85rem;
+}
+
+.chart-note {
+  margin: 0.6rem 0 0;
+  font-size: 0.76rem;
+}

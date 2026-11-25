@@ -5,10 +5,22 @@
       "^/api/ms1/hello$": "/hello"
     }
   },
+  "^/api/ms1/actuator/health$": {
+    "target": "http://127.0.0.1:8081",
+    "pathRewrite": {
+      "^/api/ms1/actuator/health$": "/actuator/health"
+    }
+  },
   "^/api/ms2/hello$": {
     "target": "http://127.0.0.1:8082",
     "pathRewrite": {
       "^/api/ms2/hello$": "/hello"
+    }
+  },
+  "^/api/ms2/actuator/health$": {
+    "target": "http://127.0.0.1:8082",
+    "pathRewrite": {
+      "^/api/ms2/actuator/health$": "/actuator/health"
     }
   },
   "^/api/ms3/hello$": {
@@ -17,10 +29,40 @@
       "^/api/ms3/hello$": "/hello"
     }
   },
+  "^/api/ms3/actuator/health$": {
+    "target": "http://127.0.0.1:8083",
+    "pathRewrite": {
+      "^/api/ms3/actuator/health$": "/actuator/health"
+    }
+  },
   "^/api/ms4/hello$": {
     "target": "http://127.0.0.1:8084",
     "pathRewrite": {
       "^/api/ms4/hello$": "/hello"
+    }
+  },
+  "^/api/ms4/actuator/health$": {
+    "target": "http://127.0.0.1:8084",
+    "pathRewrite": {
+      "^/api/ms4/actuator/health$": "/actuator/health"
+    }
+  },
+  "^/api/ms4/actuator/info$": {
+    "target": "http://127.0.0.1:8084",
+    "pathRewrite": {
+      "^/api/ms4/actuator/info$": "/actuator/info"
+    }
+  },
+  "^/api/ms4/actuator/metrics$": {
+    "target": "http://127.0.0.1:8084",
+    "pathRewrite": {
+      "^/api/ms4/actuator/metrics$": "/actuator/metrics"
+    }
+  },
+  "^/api/ms4/actuator/metrics/[A-Za-z][A-Za-z0-9._-]*(\\?tag=[A-Za-z0-9._%-]+)?$": {
+    "target": "http://127.0.0.1:8084",
+    "pathRewrite": {
+      "^/api/ms4/actuator/metrics/": "/actuator/metrics/"
     }
   },
   "^/api/ms5/hello$": {
@@ -29,10 +71,28 @@
       "^/api/ms5/hello$": "/hello"
     }
   },
+  "^/api/ms5/actuator/health$": {
+    "target": "http://127.0.0.1:8085",
+    "pathRewrite": {
+      "^/api/ms5/actuator/health$": "/actuator/health"
+    }
+  },
   "^/api/ms6/hello$": {
     "target": "http://127.0.0.1:8086",
     "pathRewrite": {
       "^/api/ms6/hello$": "/hello"
+    }
+  },
+  "^/api/ms6/actuator/health$": {
+    "target": "http://127.0.0.1:8086",
+    "pathRewrite": {
+      "^/api/ms6/actuator/health$": "/actuator/health"
+    }
+  },
+  "^/api/eureka/apps$": {
+    "target": "http://127.0.0.1:8761",
+    "pathRewrite": {
+      "^/api/eureka/apps$": "/eureka/apps"
     }
   }
 }

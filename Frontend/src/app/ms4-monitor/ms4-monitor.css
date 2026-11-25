@@ -1,0 +1,129 @@
+:host {
+  display: block;
+}
+
+.head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.top {
+  display: grid;
+  grid-template-columns: minmax(16rem, 1fr) minmax(0, 2fr);
+  gap: 1rem;
+}
+
+.panel {
+  display: grid;
+  align-content: start;
+  gap: 0.9rem;
+  padding: 1.15rem 1.2rem;
+}
+
+.panel header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.panel h3 {
+  font-size: 0.98rem;
+}
+
+.panel p {
+  margin: 0;
+}
+
+.status--stale {
+  opacity: 0.6;
+}
+
+.badge--big {
+  padding: 0.4rem 1rem;
+  font-size: 1.1rem;
+}
+
+.kv dd {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.app-title {
+  display: grid;
+}
+
+.app-title strong {
+  font-size: 1.2rem;
+}
+
+.source {
+  font-size: 0.75rem;
+}
+
+.raw {
+  display: grid;
+  grid-template-columns: 17rem minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
+}
+
+.endpoint-list {
+  display: grid;
+  gap: 0.15rem;
+  padding: 0.9rem;
+}
+
+.endpoint-list button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.45rem 0.6rem;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink-700);
+  font: inherit;
+  font-size: 0.8rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.endpoint-list button:hover {
+  background: var(--surface);
+}
+
+.endpoint-list button[aria-pressed='true'] {
+  background: var(--teal-100);
+  color: var(--teal-700);
+  font-weight: 600;
+}
+
+.endpoint-label {
+  overflow-wrap: anywhere;
+}
+
+.dot {
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+}
+
+.dot--ok {
+  background: var(--ok);
+}
+
+.dot--bad {
+  background: var(--bad);
+}
+
+@media (max-width: 900px) {
+  .top,
+  .raw {
+    grid-template-columns: 1fr;
+  }
+}
