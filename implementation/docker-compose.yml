@@ -1,0 +1,344 @@
+name: aquawise
+services:
+  mysql:
+    image: mysql:8.4.4
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in .env}
+      FARM_DB_USER: ${FARM_DB_USER:?Set FARM_DB_USER in .env}
+      FARM_DB_PASSWORD: ${FARM_DB_PASSWORD:?Set FARM_DB_PASSWORD in .env}
+      ENVIRONMENT_DB_USER: ${ENVIRONMENT_DB_USER:?Set ENVIRONMENT_DB_USER in .env}
+      ENVIRONMENT_DB_PASSWORD: ${ENVIRONMENT_DB_PASSWORD:?Set ENVIRONMENT_DB_PASSWORD in .env}
+      CROP_DB_USER: ${CROP_DB_USER:?Set CROP_DB_USER in .env}
+      CROP_DB_PASSWORD: ${CROP_DB_PASSWORD:?Set CROP_DB_PASSWORD in .env}
+      WATER_ESTIMATE_DB_USER: ${WATER_ESTIMATE_DB_USER:?Set WATER_ESTIMATE_DB_USER in .env}
+      WATER_ESTIMATE_DB_PASSWORD: ${WATER_ESTIMATE_DB_PASSWORD:?Set WATER_ESTIMATE_DB_PASSWORD in .env}
+      SUPPLY_DB_USER: ${SUPPLY_DB_USER:?Set SUPPLY_DB_USER in .env}
+      SUPPLY_DB_PASSWORD: ${SUPPLY_DB_PASSWORD:?Set SUPPLY_DB_PASSWORD in .env}
+      JOURNAL_DB_USER: ${JOURNAL_DB_USER:?Set JOURNAL_DB_USER in .env}
+      JOURNAL_DB_PASSWORD: ${JOURNAL_DB_PASSWORD:?Set JOURNAL_DB_PASSWORD in .env}
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_0900_ai_ci"]
+    volumes:
+      - mysql-data-fresh:/var/lib/mysql
+      - ./infrastructure/mysql/init-databases.sh:/docker-entrypoint-initdb.d/01-init-databases.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 30s
+    restart: unless-stopped
+
+  rabbitmq:
+    image: rabbitmq:4.1.3-management
+    hostname: rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:?Set RABBITMQ_USER in .env}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD in .env}
+    ports: ["${RABBITMQ_HOST_PORT:-5673}:5672", "${RABBITMQ_MGMT_PORT:-15673}:15672"]
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 15s
+      retries: 12
+    restart: unless-stopped
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.3.3
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN:?Set KEYCLOAK_ADMIN in .env}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?Set KEYCLOAK_ADMIN_PASSWORD in .env}
+      KC_HEALTH_ENABLED: "true"
+      KC_METRICS_ENABLED: "true"
+      KC_HOSTNAME: http://localhost:${KEYCLOAK_HOST_PORT:-18180}
+      KC_HTTP_PORT: 8080
+    ports: ["${KEYCLOAK_HOST_PORT:-18180}:8080"]
+    volumes:
+      - ./infrastructure/keycloak/realm-aquawise.json:/opt/keycloak/data/import/aquawise-realm.json:ro
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c '</dev/tcp/localhost/9000'"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 90s
+    restart: unless-stopped
+
+  eureka-server:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      args: { MODULE: platform/eureka-server }
+    ports: ["${EUREKA_HOST_PORT:-18761}:8761"]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://localhost:8761/actuator/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+    restart: unless-stopped
+
+  config-server:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      args: { MODULE: platform/config-server }
+    environment:
+      CONFIG_REPO: file:/config
+    volumes:
+      - ./config-repo:/config:ro
+    ports: ["${CONFIG_HOST_PORT:-18888}:8888"]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://localhost:8888/actuator/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+    restart: unless-stopped
+
+  api-gateway:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      args: { MODULE: platform/api-gateway }
+    environment:
+      SERVER_PORT: 8080
+      EUREKA_URL: http://eureka-server:8761/eureka/
+      KEYCLOAK_ISSUER_URI: http://localhost:${KEYCLOAK_HOST_PORT:-18180}/realms/aquawise
+      KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/aquawise/protocol/openid-connect/certs
+      CONFIG_SERVER_URL: http://config-server:8888
+      CORS_ORIGINS: http://localhost:${FRONTEND_HOST_PORT:-14200}
+    depends_on:
+      eureka-server: { condition: service_healthy }
+      config-server: { condition: service_healthy }
+      keycloak: { condition: service_healthy }
+    ports: ["${GATEWAY_HOST_PORT:-18080}:8080"]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://localhost:8080/actuator/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 35s
+    restart: unless-stopped
+
+  farm-plot-service:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      args: { MODULE: services/farm-plot-service }
+    environment:
+      SERVER_PORT: 8081
+      SPRING_JPA_HIBERNATE_NAMING_PHYSICALSTRATEGY: org.hibernate.boot.model.naming.CamelCaseToUnderscoresNamingStrategy
+      DB_URL: jdbc:mysql://mysql:3306/farm_db?useSSL=false&allowPublicKeyRetrieval=true
+      DB_USER: ${FARM_DB_USER:?Set FARM_DB_USER in .env}
+      DB_PASSWORD: ${FARM_DB_PASSWORD:?Set FARM_DB_PASSWORD in .env}
+      EUREKA_URL: http://eureka-server:8761/eureka/
+      CONFIG_SERVER_URL: http://config-server:8888
+      KEYCLOAK_ISSUER_URI: http://localhost:${KEYCLOAK_HOST_PORT:-18180}/realms/aquawise
+      KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/aquawise/protocol/openid-connect/certs
+    depends_on:
+      mysql: { condition: service_healthy }
+      eureka-server: { condition: service_healthy }
+      config-server: { condition: service_healthy }
+      keycloak: { condition: service_healthy }
+    ports: ["18081:8081"]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://localhost:8081/actuator/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 90s
+    restart: unless-stopped
+
+  agro-environment-service:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      args: { MODULE: services/agro-environment-service }
+    environment:
+      SERVER_PORT: 8082
+      SPRING_JPA_HIBERNATE_NAMING_PHYSICALSTRATEGY: org.hibernate.boot.model.naming.CamelCaseToUnderscoresNamingStrategy
+      DB_URL: jdbc:mysql://mysql:3306/environment_db?useSSL=false&allowPublicKeyRetrieval=true
+      DB_USER: ${ENVIRONMENT_DB_USER:?Set ENVIRONMENT_DB_USER in .env}
+      DB_PASSWORD: ${ENVIRONMENT_DB_PASSWORD:?Set ENVIRONMENT_DB_PASSWORD in .env}
+      EUREKA_URL: http://eureka-server:8761/eureka/
+      CONFIG_SERVER_URL: http://config-server:8888
+      KEYCLOAK_ISSUER_URI: http://localhost:${KEYCLOAK_HOST_PORT:-18180}/realms/aquawise
+      KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/aquawise/protocol/openid-connect/certs
+    depends_on:
+      mysql: { condition: service_healthy }
+      eureka-server: { condition: service_healthy }
+      config-server: { condition: service_healthy }
+      keycloak: { condition: service_healthy }
+    ports: ["18082:8082"]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://localhost:8082/actuator/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 90s
+    restart: unless-stopped
+
+  crop-suitability-service:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      args: { MODULE: services/crop-suitability-service }
+    environment:
+      SERVER_PORT: 8083
+      SPRING_JPA_HIBERNATE_NAMING_PHYSICALSTRATEGY: org.hibernate.boot.model.naming.CamelCaseToUnderscoresNamingStrategy
+      DB_URL: jdbc:mysql://mysql:3306/crop_db?useSSL=false&allowPublicKeyRetrieval=true
+      DB_USER: ${CROP_DB_USER:?Set CROP_DB_USER in .env}
+      DB_PASSWORD: ${CROP_DB_PASSWORD:?Set CROP_DB_PASSWORD in .env}
+      EUREKA_URL: http://eureka-server:8761/eureka/
+      CONFIG_SERVER_URL: http://config-server:8888
+      KEYCLOAK_ISSUER_URI: http://localhost:${KEYCLOAK_HOST_PORT:-18180}/realms/aquawise
+      KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/aquawise/protocol/openid-connect/certs
+    depends_on:
+      mysql: { condition: service_healthy }
+      eureka-server: { condition: service_healthy }
+      config-server: { condition: service_healthy }
+      keycloak: { condition: service_healthy }
+    ports: ["18083:8083"]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://localhost:8083/actuator/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 90s
+    restart: unless-stopped
+
+  water-demand-service:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      args: { MODULE: services/water-demand-service }
+    environment:
+      SERVER_PORT: 8084
+      SPRING_JPA_HIBERNATE_NAMING_PHYSICALSTRATEGY: org.hibernate.boot.model.naming.CamelCaseToUnderscoresNamingStrategy
+      DB_URL: jdbc:mysql://mysql:3306/water_estimate_db?useSSL=false&allowPublicKeyRetrieval=true
+      DB_USER: ${WATER_ESTIMATE_DB_USER:?Set WATER_ESTIMATE_DB_USER in .env}
+      DB_PASSWORD: ${WATER_ESTIMATE_DB_PASSWORD:?Set WATER_ESTIMATE_DB_PASSWORD in .env}
+      EUREKA_URL: http://eureka-server:8761/eureka/
+      CONFIG_SERVER_URL: http://config-server:8888
+      KEYCLOAK_ISSUER_URI: http://localhost:${KEYCLOAK_HOST_PORT:-18180}/realms/aquawise
+      KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/aquawise/protocol/openid-connect/certs
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_USER: ${RABBITMQ_USER:?Set RABBITMQ_USER in .env}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD in .env}
+    depends_on:
+      mysql: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+      eureka-server: { condition: service_healthy }
+      config-server: { condition: service_healthy }
+      keycloak: { condition: service_healthy }
+      farm-plot-service: { condition: service_started }
+      agro-environment-service: { condition: service_started }
+      crop-suitability-service: { condition: service_started }
+      water-budget-service: { condition: service_healthy }
+      irrigation-journal-service: { condition: service_healthy }
+    ports: ["18084:8084"]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://localhost:8084/actuator/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 50s
+    restart: unless-stopped
+
+  water-budget-service:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      args: { MODULE: services/water-budget-service }
+    environment:
+      SERVER_PORT: 8085
+      SPRING_JPA_HIBERNATE_NAMING_PHYSICALSTRATEGY: org.hibernate.boot.model.naming.CamelCaseToUnderscoresNamingStrategy
+      DB_URL: jdbc:mysql://mysql:3306/supply_db?useSSL=false&allowPublicKeyRetrieval=true
+      DB_USER: ${SUPPLY_DB_USER:?Set SUPPLY_DB_USER in .env}
+      DB_PASSWORD: ${SUPPLY_DB_PASSWORD:?Set SUPPLY_DB_PASSWORD in .env}
+      EUREKA_URL: http://eureka-server:8761/eureka/
+      CONFIG_SERVER_URL: http://config-server:8888
+      KEYCLOAK_ISSUER_URI: http://localhost:${KEYCLOAK_HOST_PORT:-18180}/realms/aquawise
+      KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/aquawise/protocol/openid-connect/certs
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_USER: ${RABBITMQ_USER:?Set RABBITMQ_USER in .env}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD in .env}
+    depends_on:
+      mysql: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+      eureka-server: { condition: service_healthy }
+      config-server: { condition: service_healthy }
+      keycloak: { condition: service_healthy }
+    ports: ["18085:8085"]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://localhost:8085/actuator/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 50s
+    restart: unless-stopped
+
+  irrigation-journal-service:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      args: { MODULE: services/irrigation-journal-service }
+    environment:
+      SERVER_PORT: 8086
+      SPRING_JPA_HIBERNATE_NAMING_PHYSICALSTRATEGY: org.hibernate.boot.model.naming.CamelCaseToUnderscoresNamingStrategy
+      DB_URL: jdbc:mysql://mysql:3306/journal_db?useSSL=false&allowPublicKeyRetrieval=true
+      DB_USER: ${JOURNAL_DB_USER:?Set JOURNAL_DB_USER in .env}
+      DB_PASSWORD: ${JOURNAL_DB_PASSWORD:?Set JOURNAL_DB_PASSWORD in .env}
+      EUREKA_URL: http://eureka-server:8761/eureka/
+      CONFIG_SERVER_URL: http://config-server:8888
+      KEYCLOAK_ISSUER_URI: http://localhost:${KEYCLOAK_HOST_PORT:-18180}/realms/aquawise
+      KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/aquawise/protocol/openid-connect/certs
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_USER: ${RABBITMQ_USER:?Set RABBITMQ_USER in .env}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD in .env}
+      LEAF_SCREENING_URL: http://leaf-screening:8000
+      IRRIGATION_DEVIATION_THRESHOLD: ${IRRIGATION_DEVIATION_THRESHOLD:-0.10}
+    depends_on:
+      mysql: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+      eureka-server: { condition: service_healthy }
+      config-server: { condition: service_healthy }
+      keycloak: { condition: service_healthy }
+      leaf-screening: { condition: service_started }
+    ports: ["18086:8086"]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://localhost:8086/actuator/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 50s
+    restart: unless-stopped
+
+  leaf-screening:
+    build: ./ai/leaf-screening
+    environment:
+      MODEL_PATH: ${LEAF_MODEL_PATH:-/models/model.onnx}
+      MAX_IMAGE_BYTES: 5242880
+    volumes:
+      - ${LEAF_MODEL_DIR:-./ai/leaf-screening/models}:/models:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 20s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  farmer-frontend:
+    build: ./frontend/farmer-app
+    depends_on:
+      api-gateway: { condition: service_healthy }
+    ports: ["${FRONTEND_HOST_PORT:-14200}:80"]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/health"]
+      interval: 20s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+volumes:
+  mysql-data-fresh:

@@ -1,0 +1,13 @@
+spring:
+  cloud:
+    openfeign:
+      client:
+        config:
+          default:
+            connectTimeout: 3000
+            readTimeout: 7000
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

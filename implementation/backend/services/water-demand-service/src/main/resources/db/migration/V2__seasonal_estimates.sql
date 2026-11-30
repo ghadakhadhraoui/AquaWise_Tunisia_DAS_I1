@@ -1,0 +1,1 @@
+CREATE TABLE seasonal_estimates (id CHAR(36) NOT NULL PRIMARY KEY, plot_id BIGINT NOT NULL, owner_sub VARCHAR(255) NOT NULL, scenario VARCHAR(255) NOT NULL, months VARCHAR(500) NOT NULL, total_m3 DECIMAL(16,4) NOT NULL, source_estimate_ids VARCHAR(4000) NOT NULL, created_at TIMESTAMP(6) NOT NULL, INDEX ix_seasonal_owner_plot (owner_sub,plot_id,created_at));
