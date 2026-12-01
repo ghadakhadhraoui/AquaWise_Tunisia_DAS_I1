@@ -2,7 +2,7 @@
 
 AquaWise Tunisia is an academic microservices project focused on irrigation management for Tunisian farms. The proposed platform helps farmers describe their plots, understand environmental conditions, select suitable crops, estimate water demand and compare irrigation plans with recorded use.
 
-The current prototype demonstrates the technical foundation: **six independent Spring Boot applications, Eureka service discovery and an Angular dashboard**. Each service returns its own Hello message. The agricultural workflows remain design work for later implementation.
+The current prototype demonstrates the technical foundation: **six independent Spring Boot applications, Eureka service discovery and an Angular dashboard**, with MS2 Hello routing and centralized Swagger documentation through Gateway. Each service returns its own Hello message. MS2 additionally provides a persistent local demonstration of alert rules, environmental alerts and in-app notifications. Real agricultural integrations remain planned.
 
 ## Team
 
@@ -17,7 +17,7 @@ The current prototype demonstrates the technical foundation: **six independent S
 
 **Professor:** Badia Bouhdid (Badi3a).
 
-The responsibilities above describe the intended business modules. The implemented endpoint in each module is currently `GET /hello`.
+The responsibilities above describe the intended business modules. Each module implements `GET /hello`; MS2 additionally implements fixture-based environmental retrieval and local alert-rule/notification APIs.
 
 ## Technology Stack
 
@@ -26,28 +26,38 @@ The responsibilities above describe the intended business modules. The implement
 | Language | Java 17 | Six microservices and the discovery server |
 | Backend framework | Spring Boot 4.0.9 | Independent HTTP applications |
 | Service discovery | Spring Cloud 2025.1.4 / Netflix Eureka | Registry and service registration |
-| Frontend | Angular 21 and TypeScript | Hello responses and service status |
+| API Gateway | Spring Cloud Gateway WebFlux | MS2 Hello, environmental fixtures and OpenAPI routing on port 8080 |
+| API documentation | Springdoc OpenAPI 3.0.3 | MS2 specification and centralized Swagger UI |
+| Frontend | Angular 21 and TypeScript | Homepage, service status and MS2 environmental workspace |
+| MS2 storage | Spring Data JPA / file-backed H2 | Local rules, alert history and notifications; MySQL is planned |
 | Frontend tooling | Node.js 24 and npm | Dependency installation, development server and build |
 | Java build | Maven Wrapper 3.9.11 | Build and test without a separate Maven installation |
 | Health checks | Spring Boot Actuator | `/actuator/health` |
 | Tests | JUnit, Spring Boot Test and AssertJ | Existing application health tests |
 
-The current demonstration does not require MySQL, Keycloak, RabbitMQ, an API Gateway, a Config Server or Python.
+The MS2 technical demonstration uses Gateway. It does not require MySQL, Keycloak, RabbitMQ, a Config Server or Python.
 
 ## Current Features
 
 - Six separately runnable Spring Boot microservices on ports **8081-8086**.
 - A public `GET /hello` endpoint in every service, returning `Hello from MS1` through `Hello from MS6`.
 - Eureka Discovery Server on port **8761**, showing registered services.
+- Gateway on port **8080**, routing MS2 Hello, environmental fixtures and its OpenAPI specification through Eureka discovery.
+- Centralized Swagger UI on Gateway, documenting MS2 Hello and demonstration environmental retrieval.
+- A read-only in-memory dataset for two synthetic plot UUIDs; unknown plots return HTTP 404 without environmental values.
 - Angular status page on port **4200**, displaying the real response from each backend.
 - ONLINE/OFFLINE status and a refresh action in the existing Angular page.
 - Health endpoints and existing automated application health tests.
+
+The MS2 workspace at http://localhost:4200/ms2-environment supports farm-based weather-condition CRUD, explicit weather evaluation, alert acknowledgement and notifications through Gateway, independently of MS1. The default `dev` profile stores data in `${user.home}/.aquawise/ms2/environment_db.mv.db` (outside Git); `AQUAWISE_DATA_DIR` can override the directory. Rules, alerts and notifications survive restarts. Tests use a separate in-memory H2 database.
+
+This is a public, local demonstration for two temporary farm references (Olive Grove in Kairouan and Green Valley in Béja), mapped to the preserved plot fixtures. Farm names and coordinates are illustrative, not registered real farms. Authentication, MS1 ownership checks, real weather/soil providers and MySQL deployment are **not integrated**. Do not use private plot data. Snapshot temperature, daily maximum temperature, daily rainfall, wind, humidity and ET0 have separate labelled demonstration values. Monthly rainfall is display-only, not daily rainfall.
 
 A successful Hello response proves that the application is running and serving HTTP requests. It does not demonstrate a business API, database operation or inter-service business workflow.
 
 ## Planned Business Features
 
-**Everything in this section is proposed and NOT IMPLEMENTED.** The classes shown in UML diagrams are design models, not existing Java entities or database tables.
+**The full business workflows below remain proposed.** MS2 supports synthetic environmental retrieval and persistent farm weather conditions, alerts and notifications. Existing plot-based ET0/soil-pH APIs are retained for compatibility. Weather, climate and soil response records remain in-memory; only alert rules, alerts and notifications are JPA entities. The earlier temperature/rainfall calculator remains preserved and unit-tested, without real-provider integration.
 
 ### MS1 - Farm & Plot Management
 
@@ -64,7 +74,7 @@ A successful Hello response proves that the application is running and serving H
 - Let farmers define high-temperature, heavy-rainfall and prolonged forecast dry-weather alert rules.
 - Evaluate forecasts against these rules and expose private environmental notifications.
 
-Soil values are intended to come from a dataset, **not manual farmer submission**. No dataset has been selected or integrated. The planned alert rules, evaluation process, persistence and Angular notification controls are not implemented.
+Soil values are intended to come from a dataset, **not manual farmer submission**. No dataset has been selected or integrated. Farm weather-condition CRUD, temperature/daily-rain/wind/humidity/ET0 evaluation, H2 persistence and Angular notifications are implemented with synthetic fixtures. Real-provider forecasts, prolonged dry-weather integration and MS1 ownership remain planned.
 
 ### MS3 - Crop Suitability & Seasons
 
@@ -94,7 +104,7 @@ Soil values are intended to come from a dataset, **not manual farmer submission*
 - Highlight differences with available context.
 - Optionally request leaf-image screening from a future Python component, subject to scope confirmation.
 
-Gateway routing, authentication, business databases, messaging and Python screening appear in the proposed architecture only. They are not needed for the current Hello evaluation.
+Gateway implements MS2 Hello, environmental retrieval, alert/notification operations and OpenAPI routing. Other modules' Gateway routes and business APIs remain planned. Authentication, real providers, MySQL deployment, messaging and Python screening are not integrated. The earlier forecast calculator is preserved; runtime farm conditions reuse its comparisons and temperature validation with labelled demonstration observations.
 
 ## Setup
 
@@ -110,11 +120,11 @@ The Maven Wrapper is included. You do not need to install Maven separately.
 ### 2. Download the Repository
 
 ```cmd
-git clone https://github.com/ghadakhadhraoui/AquaWise_Tunisia_DAS_I1.git
+git clone --branch ms2-envi-and-alerts https://github.com/ghadakhadhraoui/AquaWise_Tunisia_DAS_I1.git
 cd AquaWise_Tunisia_DAS_I1
 ```
 
-Alternatively, download the main branch ZIP and extract it. Open the extracted project folder in VS Code.
+Alternatively, download the intended branch ZIP and extract it. The complete MS2 demonstration is on `ms2-envi-and-alerts`. Select this branch when downloading the ZIP; `main` contains the frontend template but not the complete MS2 backend. Open the extracted project folder in VS Code.
 
 Run the Java commands below from the **project root**, where `mvnw.cmd` and `pom.xml` are located. The folder name may differ if you renamed the download.
 
@@ -143,13 +153,13 @@ These `set` commands apply to the current CMD window. Repeat them in new termina
 mvnw.cmd clean verify
 ```
 
-The root build includes the six services and Eureka. Existing service tests check health on random ports with discovery disabled, so Eureka does not have to be running for those tests.
+The root build includes the six services and Eureka. Gateway is built separately with `mvnw.cmd -f Infrastructure/gateway/pom.xml clean verify`. Existing service tests check health on random ports with discovery disabled, so Eureka does not have to be running for those tests.
 
 Stop running application JARs before a clean build to avoid Windows file locks.
 
 ## Running the Applications
 
-Use a separate terminal for each application. Keep every terminal open while demonstrating the project.
+Use a separate terminal for each application. Keep every terminal open while demonstrating the project. For the independent MS2 demonstration, only Eureka, agro-environment-service, Gateway and Angular are required; the other five microservices can remain stopped.
 
 ### 1. Start Eureka
 
@@ -184,7 +194,20 @@ Each service uses its own port and can serve `/hello` directly without Angular. 
 
 The optional `EUREKA_SERVER_URL` environment variable overrides the registry address. The default registry is `http://localhost:8761/eureka/` and is intended for a local, unauthenticated demonstration.
 
-### 3. Start Angular
+### 3. Start Gateway for MS2
+
+From the project root, in another terminal:
+
+```cmd
+mvnw.cmd -f Infrastructure/gateway/pom.xml spring-boot:run
+```
+
+For the individual MS2 evaluation, only Eureka, MS2, Gateway and Angular need to run. Gateway resolves MS2 by its Eureka name, rewrites `/api/ms2/hello` to `/hello`, and forwards the response. Other modules have no Gateway routes yet.
+Open [centralized Swagger UI](http://localhost:8080/swagger-ui.html), select **MS2 - Agro-Environment**, expand **GET /hello**, click **Try it out**, then **Execute**. The Request URL must be `http://localhost:8080/api/ms2/hello` and the response must be `Hello from MS2`.
+MS2's direct specification is [localhost:8082/v3/api-docs](http://localhost:8082/v3/api-docs); its Gateway-served specification is [localhost:8080/api/ms2/v3/api-docs](http://localhost:8080/api/ms2/v3/api-docs).
+Gateway must own port 8080. Report a port conflict rather than stopping an unrelated process.
+
+### 4. Start Angular
 
 In another terminal, from the project root:
 
@@ -194,11 +217,24 @@ npm ci
 npm start
 ```
 
-Open **http://localhost:4200/**. The development proxy forwards requests to the six backend services. The page displays their real Hello responses or OFFLINE when a service is unavailable. It does not display business notifications or screening results.
+Open **http://localhost:4200/**. The development proxy sends MS2 requests through Gateway; the other five entries retain their direct backend targets. The homepage opens the farm environment workspace, with demonstration weather, persistent condition CRUD, alerts and notifications. Technical connectivity checks remain available in the workspace. Python screening is not implemented.
 
-### 4. Stop the Applications
+### 5. Stop the Applications
 
-Press **Ctrl+C** in each application terminal, including Angular and Eureka. Stop only the processes associated with this project.
+Press **Ctrl+C** in each application terminal, including Angular, Gateway and Eureka. Stop only the processes associated with this project.
+
+## MS2 Demonstration Environment Endpoint
+
+`GET /api/v1/environment/plots/{id}` returns `plotId`, `demoData: true`, a synthetic-data notice, and `weatherSnapshot`, `climateSummary` and `soilObservation` together. Every component retains the plot UUID and source. Weather has `fetchedAt`; climate and soil have `sourceTimestamp`.
+
+| Fixture UUID | Direct MS2 | Through Gateway |
+| --- | --- | --- |
+| `11111111-1111-4111-8111-111111111111` | [Plot 1](http://localhost:8082/api/v1/environment/plots/11111111-1111-4111-8111-111111111111) | [Plot 1 through Gateway](http://localhost:8080/api/v1/environment/plots/11111111-1111-4111-8111-111111111111) |
+| `22222222-2222-4222-8222-222222222222` | [Plot 2](http://localhost:8082/api/v1/environment/plots/22222222-2222-4222-8222-222222222222) | [Plot 2 through Gateway](http://localhost:8080/api/v1/environment/plots/22222222-2222-4222-8222-222222222222) |
+
+These identifiers, values, sources and fixed timestamps are artificial fixtures, not verified MS1 plots, actual measurements, live forecasts or an integrated soil dataset. ET0 and rainfall are in millimeters; pH is unitless. Unknown valid UUIDs return HTTP 404 with no environmental components; malformed UUIDs return HTTP 400.
+This public fixture endpoint must not serve private real-plot data until authentication and MS1 ownership verification are implemented. No Angular environment interface has been added.
+In [centralized Swagger](http://localhost:8080/swagger-ui.html), expand the environment GET, click Try it out, enter either UUID and Execute. Its Request URL must start with `http://localhost:8080/api/v1/environment/plots/`.
 
 ## Main URLs
 
@@ -210,6 +246,9 @@ Press **Ctrl+C** in each application terminal, including Angular and Eureka. Sto
 | MS4 - Water Demand | 8084 | http://localhost:8084/hello | Hello from MS4 |
 | MS5 - Water Budget | 8085 | http://localhost:8085/hello | Hello from MS5 |
 | MS6 - Irrigation Journal | 8086 | http://localhost:8086/hello | Hello from MS6 |
+| MS2 via Gateway | 8080 | http://localhost:8080/api/ms2/hello | Hello from MS2 |
+| Centralized Swagger UI | 8080 | http://localhost:8080/swagger-ui.html | Select MS2 and execute its Hello API |
+| MS2 OpenAPI via Gateway | 8080 | http://localhost:8080/api/ms2/v3/api-docs | Generated OpenAPI JSON |
 | Eureka | 8761 | http://localhost:8761/ | Registered applications |
 | Angular | 4200 | http://localhost:4200/ | Service status page |
 
@@ -219,15 +258,18 @@ Every backend also exposes `/actuator/health` on its own port, for example http:
 
 ## Architecture
 
-The current demonstration has three parts:
+The current demonstration has four parts:
 
 - **Spring Boot services:** independent projects, each with an application class, controller, configuration and test.
 - **Eureka:** maintains the registry of running services. It does not implement the agricultural workflows or proxy the Angular requests.
-- **Angular:** requests the six Hello endpoints through its development proxy and displays their responses.
+- **Gateway:** discovers MS2 through Eureka, routes its Hello, environmental fixture and specification requests and hosts centralized Swagger UI.
+- **Angular:** displays Hello responses through its development proxy; the MS2 path goes through Gateway.
 
-There are no implemented business entities, repositories, database migrations or authenticated business workflows in the current submission.
+MS2 uses plain Java records and an immutable map for the two demonstration plots. There are no repositories, database migrations, live environmental integrations or authenticated business workflows.
 
-The design documents describe future service boundaries, REST calls and asynchronous events. These proposed interactions should be explained separately from the running prototype.
+Springdoc generates the MS2 specification from its implemented controller. Gateway serves that specification under `/api/ms2/v3/api-docs`; forwarded headers keep Swagger Hello execution on port 8080 with the `/api/ms2` prefix. The environment operation overrides its Swagger server to `/`, preserving the canonical `/api/v1/environment/plots/{id}` path through Gateway. Teammates can later add a documentation route and another named Swagger URL without changing the UI code.
+
+The design documents describe future business boundaries, REST calls and asynchronous events. These proposed interactions should be explained separately from the running prototype.
 
 ## Project Structure
 
@@ -243,6 +285,7 @@ AquaWise_Tunisia/
 
   Infrastructure/
     eureka-server/
+    gateway/
 
   Frontend/
     src/
@@ -266,7 +309,7 @@ AquaWise_Tunisia/
   README.md
 ```
 
-Each Spring Boot service retains its own `pom.xml`, `src/main/java`, `src/main/resources` and `src/test/java`. The root `pom.xml` groups the seven Java projects for building and testing.
+Each Spring Boot service retains its own `pom.xml`, `src/main/java`, `src/main/resources` and `src/test/java`. The root `pom.xml` groups the six services and Eureka for building and testing. Gateway is an additional independent Maven project and uses the same root Maven Wrapper.
 
 ## Academic Documentation
 
@@ -312,7 +355,28 @@ Check the Angular production build from `Frontend`:
 npm run build
 ```
 
-To demonstrate the prototype, start the applications, open the six Hello URLs, check the six Eureka registrations and refresh the Angular status page. These checks do not verify the planned business APIs.
+For the MS2 demonstration, open http://localhost:4200/ms2-environment:
+
+1. Select **Olive Grove — Demo** in Kairouan.
+2. Open **Weather conditions**, choose **Add condition**, and save a snapshot-temperature condition **greater than 35 °C**.
+3. Saving automatically checks the weather. Its simulated snapshot temperature is 36.5 °C, so MS2 creates an alert and notification. **Evaluate Weather** can recheck it manually.
+4. Evaluate again: the same active condition creates no duplicate notification. Open Notifications and mark it read.
+5. Edit, disable or delete the condition; alert history and notifications remain. Switch farms to verify independent conditions.
+
+Weather retrieval is read-only. Angular automatically calls the separate evaluation POST after saving or enabling a condition; Evaluate Weather also allows a manual recheck. There is no background forecast service. Conditions are managed within MS2 until MS1 provides its farm creation UI and compatible API. No running MS1 is required.
+
+Temporary farm references (their names, locations and coordinates come from MS2, not Angular):
+
+| Farm | Stable demonstration UUID | Coordinates |
+| --- | --- | --- |
+| Olive Grove — Demo, Kairouan | `aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1` | 35.6781 N, 10.0963 E |
+| Green Valley — Demo, Béja | `aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2` | 36.7333 N, 9.1833 E |
+
+DemoFarmService is a temporary lookup, not an MS1 Farm entity or database. Weather conditions, generated alerts and notifications are real JPA records in persistent H2. The separate lookup can later be replaced with an MS1 call. Farm IDs and the existing plot IDs are distinct.
+
+Verified locally: **22 MS2 tests passed**, Angular production build passed (one existing CSS-size warning), Angular and Swagger CRUD passed through Gateway, and persistent conditions/notifications survived an MS2 restart.
+
+The centralized [Swagger UI](http://localhost:8080/swagger-ui.html) exposes the implemented APIs. Business operations use the root server `/`, so Try it out executes on Gateway 8080, while Hello retains `/api/ms2/hello`. Real providers, private ownership and future module workflows are not verified by this demonstration.
 
 ## Common Issues
 
