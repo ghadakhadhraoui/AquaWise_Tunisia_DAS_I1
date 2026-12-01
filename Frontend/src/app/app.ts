@@ -95,6 +95,29 @@ export class App implements OnInit {
   selectedFarm(): FarmReference | undefined { return this.farms().find(farm => farm.id === this.selectedFarmId()); }
   metricInfo() { return this.metricOptions.find(metric => metric.key === this.ruleForm.metric) ?? this.metricOptions[0]; }
   metricLabel(key: string): string { const metric = this.metricOptions.find(item => item.key === key); return metric ? `${metric.label} (${metric.unit})` : key; }
+  metricUnit(key: string): string { return this.metricOptions.find(item => item.key === key)?.unit ?? ''; }
+  observedMetricValue(key: string): number | null {
+    const weather = this.environment()?.weatherSnapshot;
+    if (!weather) return null;
+    return ({ TEMPERATURE_C: weather.temperatureC, DAILY_MAX_TEMPERATURE_C: weather.dailyMaximumTemperatureC,
+      DAILY_RAIN_MM: weather.dailyRainMm, WIND_SPEED_KMH: weather.windSpeedKmh,
+      HUMIDITY_PERCENT: weather.humidityPercent, ET0_MM: weather.et0Mm } as Record<string, number | null>)[key] ?? null;
+  }
+  ruleAlertState(rule: AlertRule): string {
+    if (!rule.enabled) return 'Disabled';
+    const alert = this.alerts().find(item => item.ruleId === rule.id && item.status !== 'RESOLVED');
+    return alert ? alert.status === 'ACKNOWLEDGED' ? 'Alert acknowledged' : 'Alert active' : 'No active alert';
+  }
+  private conditionResult(rule: AlertRule, previousAlertIds: Set<string>): string {
+    if (!rule.enabled) return 'Condition saved and disabled. It will not generate notifications.';
+    const alert = this.alerts().find(item => item.ruleId === rule.id && item.status !== 'RESOLVED');
+    if (alert) return previousAlertIds.has(alert.id)
+      ? 'Condition matches. Its alert is already active; no duplicate notification was created.'
+      : 'Condition matched! A new alert and notification were created. Open the bell to view them.';
+    const value = this.observedMetricValue(rule.metric);
+    return value === null ? 'Condition saved. This weather value is unavailable, so it could not be evaluated.'
+      : `Saved and checked. No active alert: observed ${this.metricLabel(rule.metric)} is ${value}; your condition is ${this.operatorLabel(rule.operator)} ${rule.threshold} ${this.metricUnit(rule.metric)}.`;
+  }
   operatorLabel(key: string): string { return ({ GT: '>', GTE: '≥', LT: '<', LTE: '≤', EQ: '=' } as Record<string, string>)[key] ?? key; }
   readonly environment = signal<PlotEnvironment | null>(null);
   readonly environmentLoading = signal(false);
@@ -221,14 +244,16 @@ export class App implements OnInit {
       if (request === this.managementRequest) this.managementError.set(error instanceof Error ? error.message : 'Could not load workspace data.');
     } finally { if (request === this.managementRequest) this.managementLoading.set(false); }
   }
-  private async action(work: () => Promise<unknown>, message: string): Promise<void> {
+  private async action(work: () => Promise<unknown>, message: string | (() => string)): Promise<void> {
     if (this.busy() || !this.selectedFarmId()) return;
     const farmId = this.selectedFarmId();
     this.busy.set(true); this.managementError.set(''); this.actionMessage.set('');
     try {
       await work();
       if (farmId === this.selectedFarmId()) {
-        await this.loadManagement(farmId); this.actionMessage.set(message);
+        await this.loadManagement(farmId);
+        if (this.managementError()) return;
+        this.actionMessage.set(typeof message === 'function' ? message() : message);
         clearTimeout(this.toastTimer); this.toastTimer = setTimeout(() => this.actionMessage.set(''), 6500);
       }
     } catch (error) { this.managementError.set(error instanceof Error ? error.message : 'Request unavailable. Please retry.'); }
@@ -244,17 +269,34 @@ export class App implements OnInit {
     }
     const editing = this.editingRule;
     const body = { ...this.ruleForm, name: this.ruleForm.name.trim(), version: editing?.version };
+    const previousAlertIds = new Set(this.alerts().map(alert => alert.id));
+    let saved: AlertRule | null = null;
     await this.action(async () => {
-      await this.api(`/farms/${this.selectedFarmId()}/conditions${editing ? '/' + editing.id : ''}`, editing ? 'PUT' : 'POST', body);
+      saved = await this.api<AlertRule>(`/farms/${this.selectedFarmId()}/conditions${editing ? '/' + editing.id : ''}`, editing ? 'PUT' : 'POST', body);
+      this.editingRule = saved;
       this.showRuleForm.set(false);
-    }, 'Condition saved. Choose Evaluate weather to check your farm’s demonstration weather.');
+      try { await this.api(`/farms/${this.selectedFarmId()}/evaluate`, 'POST'); }
+      catch { await this.loadManagement(); throw new Error('Your condition was saved, but weather could not be checked. Use Evaluate Weather to retry.'); }
+    }, () => this.conditionResult(saved!, previousAlertIds));
     if (!this.showRuleForm()) this.restoreFocus();
   }
   async toggleRule(rule: AlertRule): Promise<void> {
-    await this.action(() => this.api(`/farms/${this.selectedFarmId()}/conditions/${rule.id}`, 'PUT', { ...rule, enabled: !rule.enabled }), 'Condition status updated. Enabled conditions are checked when you evaluate weather.');
+    const previousAlertIds = new Set(this.alerts().map(alert => alert.id));
+    let saved: AlertRule | null = null;
+    await this.action(async () => {
+      saved = await this.api<AlertRule>(`/farms/${this.selectedFarmId()}/conditions/${rule.id}`, 'PUT', { ...rule, enabled: !rule.enabled });
+      if (saved.enabled) {
+        try { await this.api(`/farms/${this.selectedFarmId()}/evaluate`, 'POST'); }
+        catch { await this.loadManagement(); throw new Error('Condition enabled, but weather could not be checked. Use Evaluate Weather to retry.'); }
+      }
+    }, () => this.conditionResult(saved!, previousAlertIds));
   }
   async evaluate(): Promise<void> {
-    await this.action(() => this.api(`/farms/${this.selectedFarmId()}/evaluate`, 'POST'), 'Evaluation complete. Existing active alerts are not duplicated.');
+    let summary = '';
+    await this.action(async () => {
+      const result = await this.api<{ generated: number; resolved: number; skippedMissing: number }>(`/farms/${this.selectedFarmId()}/evaluate`, 'POST');
+      summary = `Weather checked: ${result.generated} new alert(s) and notification(s), ${result.resolved} resolved. Existing active alerts are not duplicated.${result.skippedMissing ? ' Some conditions could not be checked because observations are missing.' : ''}`;
+    }, () => summary);
   }
   async acknowledge(id: string): Promise<void> { await this.action(() => this.api(`/alerts/${id}/acknowledge`, 'PATCH'), 'Alert acknowledged.'); }
   async markRead(id: string): Promise<void> { await this.action(() => this.api(`/notifications/${id}/read`, 'PATCH'), 'Notification marked as read.'); if (this.notificationOpen()) this.focusDialog('notification-heading'); }
