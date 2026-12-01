@@ -13,7 +13,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-        properties = {"eureka.client.enabled=false", "spring.datasource.url=jdbc:h2:mem:environment-health;DB_CLOSE_DELAY=-1", "spring.jpa.hibernate.ddl-auto=create-drop"})
+        properties = {"eureka.client.enabled=false", "spring.datasource.url=jdbc:h2:mem:environment-health;DB_CLOSE_DELAY=-1", "spring.jpa.database-platform=org.hibernate.dialect.H2Dialect", "spring.jpa.hibernate.ddl-auto=create-drop"})
 class AgroEnvironmentApplicationTest {
 
     @LocalServerPort

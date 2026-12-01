@@ -29,13 +29,13 @@ The responsibilities above describe the intended business modules. Each module i
 | API Gateway | Spring Cloud Gateway WebFlux | MS2 Hello, environmental fixtures and OpenAPI routing on port 8080 |
 | API documentation | Springdoc OpenAPI 3.0.3 | MS2 specification and centralized Swagger UI |
 | Frontend | Angular 21 and TypeScript | Homepage, service status and MS2 environmental workspace |
-| MS2 storage | Spring Data JPA / file-backed H2 | Local rules, alert history and notifications; MySQL is planned |
+| MS2 storage | Spring Data JPA / XAMPP MariaDB | Persistent rules, alert history and notifications; isolated H2 tests |
 | Frontend tooling | Node.js 24 and npm | Dependency installation, development server and build |
 | Java build | Maven Wrapper 3.9.11 | Build and test without a separate Maven installation |
 | Health checks | Spring Boot Actuator | `/actuator/health` |
 | Tests | JUnit, Spring Boot Test and AssertJ | Existing application health tests |
 
-The MS2 technical demonstration uses Gateway. It does not require MySQL, Keycloak, RabbitMQ, a Config Server or Python.
+The MS2 technical demonstration uses Gateway. Start MySQL in XAMPP before MS2. Keycloak, RabbitMQ, a Config Server and Python are not required.
 
 ## Current Features
 
@@ -49,9 +49,9 @@ The MS2 technical demonstration uses Gateway. It does not require MySQL, Keycloa
 - ONLINE/OFFLINE status and a refresh action in the existing Angular page.
 - Health endpoints and existing automated application health tests.
 
-The MS2 workspace at http://localhost:4200/ms2-environment supports farm-based weather-condition CRUD, explicit weather evaluation, alert acknowledgement and notifications through Gateway, independently of MS1. The default `dev` profile stores data in `${user.home}/.aquawise/ms2/environment_db.mv.db` (outside Git); `AQUAWISE_DATA_DIR` can override the directory. Rules, alerts and notifications survive restarts. Tests use a separate in-memory H2 database.
+The MS2 workspace at http://localhost:4200/ms2-environment supports farm-based weather-condition CRUD, explicit weather evaluation, alert acknowledgement and notifications through Gateway, independently of MS1. The default `dev` profile connects to XAMPP MariaDB at `localhost:3306/environment_db`. Create the database once with `CREATE DATABASE IF NOT EXISTS environment_db;` in phpMyAdmin. Local defaults are username `root` and an empty password; override them with `MS2_DB_USERNAME`, `MS2_DB_PASSWORD` and optionally `MS2_DB_URL`. The original H2 file at `${user.home}/.aquawise/ms2/environment_db.mv.db` is preserved; its records are not automatically migrated. Rules, alerts and notifications survive restarts. Tests use a separate in-memory H2 database.
 
-This is a public, local demonstration for two temporary farm references (Olive Grove in Kairouan and Green Valley in Béja), mapped to the preserved plot fixtures. Farm names and coordinates are illustrative, not registered real farms. Authentication, MS1 ownership checks, real weather/soil providers and MySQL deployment are **not integrated**. Do not use private plot data. Snapshot temperature, daily maximum temperature, daily rainfall, wind, humidity and ET0 have separate labelled demonstration values. Monthly rainfall is display-only, not daily rainfall.
+This is a public, local demonstration for two temporary farm references (Olive Grove in Kairouan and Green Valley in Béja), mapped to the preserved plot fixtures. Farm names and coordinates are illustrative, not registered real farms. Authentication, MS1 ownership checks, real weather/soil providers and production database deployment are **not integrated**. Do not use private plot data. Snapshot temperature, daily maximum temperature, daily rainfall, wind, humidity and ET0 have separate labelled demonstration values. Monthly rainfall is display-only, not daily rainfall.
 
 A successful Hello response proves that the application is running and serving HTTP requests. It does not demonstrate a business API, database operation or inter-service business workflow.
 
@@ -74,7 +74,7 @@ A successful Hello response proves that the application is running and serving H
 - Let farmers define high-temperature, heavy-rainfall and prolonged forecast dry-weather alert rules.
 - Evaluate forecasts against these rules and expose private environmental notifications.
 
-Soil values are intended to come from a dataset, **not manual farmer submission**. No dataset has been selected or integrated. Farm weather-condition CRUD, temperature/daily-rain/wind/humidity/ET0 evaluation, H2 persistence and Angular notifications are implemented with synthetic fixtures. Real-provider forecasts, prolonged dry-weather integration and MS1 ownership remain planned.
+Soil values are intended to come from a dataset, **not manual farmer submission**. No dataset has been selected or integrated. Farm weather-condition CRUD, temperature/daily-rain/wind/humidity/ET0 evaluation, XAMPP database persistence and Angular notifications are implemented with synthetic fixtures. Real-provider forecasts, prolonged dry-weather integration and MS1 ownership remain planned.
 
 ### MS3 - Crop Suitability & Seasons
 
@@ -104,7 +104,7 @@ Soil values are intended to come from a dataset, **not manual farmer submission*
 - Highlight differences with available context.
 - Optionally request leaf-image screening from a future Python component, subject to scope confirmation.
 
-Gateway implements MS2 Hello, environmental retrieval, alert/notification operations and OpenAPI routing. Other modules' Gateway routes and business APIs remain planned. Authentication, real providers, MySQL deployment, messaging and Python screening are not integrated. The earlier forecast calculator is preserved; runtime farm conditions reuse its comparisons and temperature validation with labelled demonstration observations.
+Gateway implements MS2 Hello, environmental retrieval, alert/notification operations and OpenAPI routing. Other modules' Gateway routes and business APIs remain planned. Authentication, real providers, production database deployment, messaging and Python screening are not integrated. The earlier forecast calculator is preserved; runtime farm conditions reuse its comparisons and temperature validation with labelled demonstration observations.
 
 ## Setup
 
@@ -265,7 +265,7 @@ The current demonstration has four parts:
 - **Gateway:** discovers MS2 through Eureka, routes its Hello, environmental fixture and specification requests and hosts centralized Swagger UI.
 - **Angular:** displays Hello responses through its development proxy; the MS2 path goes through Gateway.
 
-MS2 uses plain Java records and an immutable map for the two demonstration plots. There are no repositories, database migrations, live environmental integrations or authenticated business workflows.
+MS2 uses plain Java records and an immutable map for the two demonstration plots. Rules, alerts and notifications use JPA repositories; live environmental integrations and authenticated business workflows remain planned.
 
 Springdoc generates the MS2 specification from its implemented controller. Gateway serves that specification under `/api/ms2/v3/api-docs`; forwarded headers keep Swagger Hello execution on port 8080 with the `/api/ms2` prefix. The environment operation overrides its Swagger server to `/`, preserving the canonical `/api/v1/environment/plots/{id}` path through Gateway. Teammates can later add a documentation route and another named Swagger URL without changing the UI code.
 
@@ -372,7 +372,7 @@ Temporary farm references (their names, locations and coordinates come from MS2,
 | Olive Grove — Demo, Kairouan | `aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1` | 35.6781 N, 10.0963 E |
 | Green Valley — Demo, Béja | `aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2` | 36.7333 N, 9.1833 E |
 
-DemoFarmService is a temporary lookup, not an MS1 Farm entity or database. Weather conditions, generated alerts and notifications are real JPA records in persistent H2. The separate lookup can later be replaced with an MS1 call. Farm IDs and the existing plot IDs are distinct.
+DemoFarmService is a temporary lookup, not an MS1 Farm entity or database. Weather conditions, generated alerts and notifications are real JPA records in the persistent XAMPP MariaDB database. The separate lookup can later be replaced with an MS1 call. Farm IDs and the existing plot IDs are distinct.
 
 Verified locally: **22 MS2 tests passed**, Angular production build passed (one existing CSS-size warning), Angular and Swagger CRUD passed through Gateway, and persistent conditions/notifications survived an MS2 restart.
 
