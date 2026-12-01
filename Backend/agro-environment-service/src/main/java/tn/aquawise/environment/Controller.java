@@ -34,6 +34,7 @@ public class Controller {
     }
 
     @GetMapping("/hello")
+    @Operation(tags = {"Service check"}, summary = "Check that MS2 is running")
     public String hello() {
         return "Hello from MS2";
     }
@@ -68,7 +69,7 @@ public class Controller {
         }
     }
 
-    @Operation(summary = "Get demonstration environmental information for a plot",
+    @Operation(tags = {"Environment"}, summary = "Get demonstration environmental information for a plot",
             description = "Returns labelled synthetic fixtures, not live or measured environmental data.",
             servers = @Server(url = "/"))
     @GetMapping("/api/v1/environment/plots/{id}")
@@ -78,11 +79,11 @@ public class Controller {
         return environmentService.findByPlotId(id);
     }
 
-    @Operation(summary = "List temporary demonstration farm references", servers = @Server(url = "/"))
+    @Operation(tags = {"Farms"}, summary = "List temporary demonstration farm references", servers = @Server(url = "/"))
     @GetMapping("/api/v1/environment/farms")
     public java.util.List<DemoFarmService.FarmReference> farms() { return farms.findAll(); }
 
-    @Operation(summary = "Get synthetic weather, climate and soil for a demonstration farm", servers = @Server(url = "/"))
+    @Operation(tags = {"Environment"}, summary = "Get synthetic weather, climate and soil for a demonstration farm", servers = @Server(url = "/"))
     @GetMapping("/api/v1/environment/farms/{farmId}/weather")
     public EnvironmentService.EnvironmentResponse farmWeather(@PathVariable UUID farmId) {
         return environmentService.findByPlotId(farms.findById(farmId).plotId());

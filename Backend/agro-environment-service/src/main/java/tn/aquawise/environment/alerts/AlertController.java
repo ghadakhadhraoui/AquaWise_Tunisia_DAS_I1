@@ -2,7 +2,6 @@ package tn.aquawise.environment.alerts;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.servers.Server;
-import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.*;
@@ -14,65 +13,64 @@ import java.util.*;
 @RestController
 @Profile("dev")
 @RequestMapping("/api/v1/environment")
-@Tag(name = "MS2 demonstration alerts", description = "Public local demo for the two fixture plots; not private production APIs")
 public class AlertController {
     private final AlertService service;
     public AlertController(AlertService service) { this.service = service; }
 
-    @PostMapping("/farms/{farmId}/conditions") @ResponseStatus(HttpStatus.CREATED) @Operation(servers = @Server(url = "/"))
+    @PostMapping("/farms/{farmId}/conditions") @ResponseStatus(HttpStatus.CREATED) @Operation(tags = {"Weather conditions"}, servers = @Server(url = "/"))
     public ResponseEntity<AlertRule> createCondition(@PathVariable UUID farmId, @Valid @RequestBody AlertService.ConditionRequest request) {
         AlertRule rule = service.createCondition(farmId, request);
         return ResponseEntity.created(URI.create("/api/v1/environment/farms/" + farmId + "/conditions/" + rule.id)).body(rule);
     }
-    @GetMapping("/farms/{farmId}/conditions") @Operation(servers = @Server(url = "/"))
+    @GetMapping("/farms/{farmId}/conditions") @Operation(tags = {"Weather conditions"}, servers = @Server(url = "/"))
     public List<AlertRule> conditions(@PathVariable UUID farmId) { return service.conditions(farmId); }
-    @GetMapping("/farms/{farmId}/conditions/{id}") @Operation(servers = @Server(url = "/"))
+    @GetMapping("/farms/{farmId}/conditions/{id}") @Operation(tags = {"Weather conditions"}, servers = @Server(url = "/"))
     public AlertRule condition(@PathVariable UUID farmId, @PathVariable UUID id) { return service.condition(farmId, id); }
-    @PutMapping("/farms/{farmId}/conditions/{id}") @Operation(servers = @Server(url = "/"))
+    @PutMapping("/farms/{farmId}/conditions/{id}") @Operation(tags = {"Weather conditions"}, servers = @Server(url = "/"))
     public AlertRule updateCondition(@PathVariable UUID farmId, @PathVariable UUID id, @Valid @RequestBody AlertService.ConditionRequest request) {
         return service.updateCondition(farmId, id, request);
     }
-    @DeleteMapping("/farms/{farmId}/conditions/{id}") @ResponseStatus(HttpStatus.NO_CONTENT) @Operation(servers = @Server(url = "/"))
+    @DeleteMapping("/farms/{farmId}/conditions/{id}") @ResponseStatus(HttpStatus.NO_CONTENT) @Operation(tags = {"Weather conditions"}, servers = @Server(url = "/"))
     public void deleteCondition(@PathVariable UUID farmId, @PathVariable UUID id) { service.deleteCondition(farmId, id); }
-    @PostMapping("/farms/{farmId}/evaluate") @Operation(servers = @Server(url = "/"))
+    @PostMapping("/farms/{farmId}/evaluate") @Operation(tags = {"Environmental alerts"}, servers = @Server(url = "/"))
     public AlertService.FarmEvaluation evaluateFarm(@PathVariable UUID farmId) { return service.evaluateFarm(farmId); }
-    @GetMapping("/farms/{farmId}/alerts") @Operation(servers = @Server(url = "/"))
+    @GetMapping("/farms/{farmId}/alerts") @Operation(tags = {"Environmental alerts"}, servers = @Server(url = "/"))
     public List<EnvironmentalAlert> farmAlerts(@PathVariable UUID farmId) { return service.farmAlerts(farmId); }
 
-    @PostMapping("/alert-rules") @ResponseStatus(HttpStatus.CREATED) @Operation(servers = @Server(url = "/"))
+    @PostMapping("/alert-rules") @ResponseStatus(HttpStatus.CREATED) @Operation(tags = {"Plot alert rules (legacy)"}, servers = @Server(url = "/"))
     public ResponseEntity<AlertRule> create(@Valid @RequestBody AlertService.RuleRequest request) {
         AlertRule rule = service.create(request);
         return ResponseEntity.created(URI.create("/api/v1/environment/alert-rules/" + rule.id)).body(rule);
     }
-    @GetMapping("/alert-rules") @Operation(servers = @Server(url = "/"))
+    @GetMapping("/alert-rules") @Operation(tags = {"Plot alert rules (legacy)"}, servers = @Server(url = "/"))
     public List<AlertRule> rules(@RequestParam(required = false) UUID plotId) { return service.rules(plotId); }
-    @GetMapping("/alert-rules/{id}") @Operation(servers = @Server(url = "/"))
+    @GetMapping("/alert-rules/{id}") @Operation(tags = {"Plot alert rules (legacy)"}, servers = @Server(url = "/"))
     public AlertRule rule(@PathVariable UUID id) { return service.rule(id); }
-    @PutMapping("/alert-rules/{id}") @Operation(servers = @Server(url = "/"))
+    @PutMapping("/alert-rules/{id}") @Operation(tags = {"Plot alert rules (legacy)"}, servers = @Server(url = "/"))
     public AlertRule update(@PathVariable UUID id, @Valid @RequestBody AlertService.RuleRequest request) { return service.update(id, request); }
-    @DeleteMapping("/alert-rules/{id}") @ResponseStatus(HttpStatus.NO_CONTENT) @Operation(servers = @Server(url = "/"))
+    @DeleteMapping("/alert-rules/{id}") @ResponseStatus(HttpStatus.NO_CONTENT) @Operation(tags = {"Plot alert rules (legacy)"}, servers = @Server(url = "/"))
     public void delete(@PathVariable UUID id) { service.delete(id); }
-    @PostMapping("/plots/{plotId}/evaluate") @Operation(servers = @Server(url = "/"))
+    @PostMapping("/plots/{plotId}/evaluate") @Operation(tags = {"Environmental alerts"}, servers = @Server(url = "/"))
     public AlertService.Evaluation evaluate(@PathVariable UUID plotId) { return service.evaluatePlot(plotId); }
-    @GetMapping("/plots/{plotId}/alerts") @Operation(servers = @Server(url = "/"))
+    @GetMapping("/plots/{plotId}/alerts") @Operation(tags = {"Environmental alerts"}, servers = @Server(url = "/"))
     public List<EnvironmentalAlert> alerts(@PathVariable UUID plotId, @RequestParam(required = false) EnvironmentalAlert.Status status) { return service.alerts(plotId, status); }
-    @PatchMapping("/alerts/{id}/acknowledge") @Operation(servers = @Server(url = "/"))
+    @PatchMapping("/alerts/{id}/acknowledge") @Operation(tags = {"Environmental alerts"}, servers = @Server(url = "/"))
     public EnvironmentalAlert acknowledge(@PathVariable UUID id) { return service.acknowledge(id); }
-    @GetMapping("/notifications") @Operation(servers = @Server(url = "/"))
+    @GetMapping("/notifications") @Operation(tags = {"Notifications"}, servers = @Server(url = "/"))
     public List<Notification> notifications(@RequestParam(required = false) UUID plotId, @RequestParam(required = false) UUID farmId, @RequestParam(defaultValue = "false") boolean unread) {
         return farmId == null ? service.notifications(plotId, unread) : service.farmNotifications(farmId, unread);
     }
-    @GetMapping("/notifications/unread-count") @Operation(servers = @Server(url = "/"))
+    @GetMapping("/notifications/unread-count") @Operation(tags = {"Notifications"}, servers = @Server(url = "/"))
     public Map<String, Long> unreadCount(@RequestParam(required = false) UUID plotId, @RequestParam(required = false) UUID farmId) {
         return Map.of("count", farmId == null ? service.unreadCount(plotId) : service.farmUnreadCount(farmId));
     }
-    @PatchMapping("/notifications/{id}/read") @Operation(servers = @Server(url = "/"))
+    @PatchMapping("/notifications/{id}/read") @Operation(tags = {"Notifications"}, servers = @Server(url = "/"))
     public Notification read(@PathVariable UUID id) { return service.markRead(id); }
-    @PatchMapping("/notifications/read-all") @ResponseStatus(HttpStatus.NO_CONTENT) @Operation(servers = @Server(url = "/"))
+    @PatchMapping("/notifications/read-all") @ResponseStatus(HttpStatus.NO_CONTENT) @Operation(tags = {"Notifications"}, servers = @Server(url = "/"))
     public void readAll(@RequestParam(required = false) UUID plotId, @RequestParam(required = false) UUID farmId) {
         if (farmId == null) service.markAllRead(plotId); else service.markFarmRead(farmId);
     }
-    @DeleteMapping("/notifications/{id}") @ResponseStatus(HttpStatus.NO_CONTENT) @Operation(servers = @Server(url = "/"))
+    @DeleteMapping("/notifications/{id}") @ResponseStatus(HttpStatus.NO_CONTENT) @Operation(tags = {"Notifications"}, servers = @Server(url = "/"))
     public void deleteNotification(@PathVariable UUID id) { service.deleteNotification(id); }
 
     @ExceptionHandler(org.springframework.web.server.ResponseStatusException.class)
