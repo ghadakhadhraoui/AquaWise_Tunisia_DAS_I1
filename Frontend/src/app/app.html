@@ -1,17 +1,200 @@
-<main>
-  <h1>AquaWise Tunisia</h1>
-  <button type="button" (click)="refresh()" [disabled]="checking()">Refresh status</button>
-  <ul aria-live="polite">
-    @for (service of services(); track service.id) {
-      <li>
-        <strong>MS{{ service.id }} · {{ service.name }}</strong>
-        <span [class.online]="service.status === 'ONLINE'" [class.offline]="service.status === 'OFFLINE'">
-          {{ service.status }}
-        </span>
-        @if (service.response) {
-          <p>{{ service.response }}</p>
+<svg class="icon-definitions" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <defs>
+    <symbol id="aw-drop" viewBox="0 0 24 24"><path d="M12 3C9 7 5 11 5 15a7 7 0 0 0 14 0c0-4-4-8-7-12Z"/><path d="M8 15a4 4 0 0 0 4 4"/></symbol>
+    <symbol id="aw-arrow" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol>
+    <symbol id="aw-leaf" viewBox="0 0 24 24"><path d="M20 4C9 2 3 7 5 14s15 7 15-10Z"/><path d="m4 21 12-12M9 16v-5m0 5h5"/></symbol>
+    <symbol id="aw-field" viewBox="0 0 24 24"><path d="m3 8 9-5 9 5v10l-9 4-9-4V8Zm0 0 9 5 9-5M12 13v9M7 6l10 5M3 13l9 5 9-5"/></symbol>
+    <symbol id="aw-sprout" viewBox="0 0 24 24"><path d="M12 21V11M12 14C5 14 3 10 3 5c6 0 9 3 9 9Zm0-3c0-6 4-8 9-8 0 6-3 9-9 9M6 21h12"/></symbol>
+    <symbol id="aw-layers" viewBox="0 0 24 24"><path d="m3 7 9-4 9 4-9 4-9-4Zm0 5 9 4 9-4M3 17l9 4 9-4"/></symbol>
+    <symbol id="aw-journal" viewBox="0 0 24 24"><rect x="5" y="3" width="15" height="18" rx="2"/><path d="M3 7h4M3 12h4M3 17h4M10 8h6m-6 4h6m-6 4h4"/></symbol>
+    <symbol id="aw-bell" viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4"/></symbol>
+    <symbol id="aw-window" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M7 6.5h.01m3 0h.01M8 13h8m-8 3h5"/></symbol>
+    <symbol id="aw-gateway" viewBox="0 0 24 24"><path d="m12 3 8 4v10l-8 4-8-4V7l8-4ZM8 12h8m-3-3 3 3-3 3"/></symbol>
+    <symbol id="aw-discovery" viewBox="0 0 24 24"><circle cx="12" cy="6" r="3"/><circle cx="5" cy="18" r="3"/><circle cx="19" cy="18" r="3"/><path d="m10 9-3 6m7-6 3 6M8 18h8"/></symbol>
+    <symbol id="aw-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></symbol>
+    <symbol id="aw-thermometer" viewBox="0 0 24 24"><path d="M9 14V5a3 3 0 0 1 6 0v9a5 5 0 1 1-6 0ZM12 8v9"/><circle cx="12" cy="18" r="1"/></symbol>
+    <symbol id="aw-wind" viewBox="0 0 24 24"><path d="M3 8h12a3 3 0 1 0-3-3M2 12h17a3 3 0 1 1-3 3M4 16h5a3 3 0 1 1-3 3"/></symbol>
+    <symbol id="aw-rain" viewBox="0 0 24 24"><path d="M6 14a4 4 0 0 1-1-8 6 6 0 0 1 11-1 4.5 4.5 0 1 1 2 9M8 17l-1 3m6-3-1 3m6-3-1 3"/></symbol>
+    <symbol id="aw-pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></symbol>
+    <symbol id="aw-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></symbol>
+    <symbol id="aw-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="aw-close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+    <symbol id="aw-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+    <symbol id="aw-home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7M5 9v12h14V9M9 21v-8h6v8"/></symbol>
+    <symbol id="aw-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+    <symbol id="aw-edit" viewBox="0 0 24 24"><path d="m15 4 5 5M4 20l5-1L21 7a3.5 3.5 0 0 0-5-5L4 14l-1 7ZM14 21h7"/></symbol>
+    <symbol id="aw-trash" viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></symbol>
+    <symbol id="aw-alert" viewBox="0 0 24 24"><path d="m12 3 10 18H2L12 3ZM12 9v5m0 3h.01"/></symbol>
+    <symbol id="aw-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="aw-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10h.01"/></symbol>
+  </defs>
+</svg>
+
+@if (!isWorkspace()) {
+<header class="site-header"><div class="site-nav content-width">
+<a class="brand" href="/" aria-label="AquaWise Tunisia home"><span class="brand-mark"><svg class="icon" aria-hidden="true"><use href="#aw-drop"/></svg></span><span>Aqua<span class="brand-accent">Wise</span><small>TUNISIA</small></span></a>
+<nav class="nav-links" aria-label="Main navigation"><a class="active" href="/">Overview</a><a href="/ms2-environment#farms">My Farms</a><a href="/ms2-environment">Environment</a><a href="/#modules">Explore the platform</a></nav>
+<a class="button button-small" href="/ms2-environment">Open workspace <svg class="icon" aria-hidden="true"><use href="#aw-arrow"/></svg></a>
+</div></header>
+  <main class="landing-page">
+    <section class="hero content-width" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <p class="section-kicker"><span class="kicker-line"></span> WATER INTELLIGENCE, ROOTED IN TUNISIA</p>
+        <h1 class="hero-title" id="hero-title">AquaWise <span>Tunisia</span></h1>
+        <p class="hero-subtitle">Smart Agriculture Water Management Platform</p>
+        <p class="hero-description">Monitor farms, understand environmental conditions, and support better irrigation decisions.</p>
+        <div class="hero-actions"><a class="button" href="#modules">Explore Modules <svg class="icon" aria-hidden="true"><use href="#aw-arrow"/></svg></a><a class="button button-light" href="/ms2-environment">Open Environment <span aria-hidden="true">↗</span></a></div>
+        <p class="hero-slogan">Every drop matters.<br/><span>Every decision counts.</span></p>
+        <div class="hero-note"><span class="note-dot"></span> A thoughtful foundation for a more sustainable farm.</div>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <div class="art-orbit orbit-one"></div><div class="art-orbit orbit-two"></div>
+        <div class="landscape-plate">
+          <svg class="landscape-map" viewBox="0 0 600 520" fill="none">
+            <defs>
+              <linearGradient id="aw-map-bg" x1="40" y1="20" x2="540" y2="510" gradientUnits="userSpaceOnUse"><stop stop-color="#effaf0"/><stop offset="1" stop-color="#bde9d6"/></linearGradient>
+              <linearGradient id="aw-river" x1="490" y1="0" x2="200" y2="520" gradientUnits="userSpaceOnUse"><stop stop-color="#77d8de"/><stop offset="1" stop-color="#149d9e"/></linearGradient>
+              <pattern id="aw-crop-rows" width="18" height="18" patternUnits="userSpaceOnUse" patternTransform="rotate(-28)"><path d="M0 0V18" stroke="#e9f7de" stroke-width="5"/></pattern>
+              <pattern id="aw-dark-rows" width="19" height="19" patternUnits="userSpaceOnUse" patternTransform="rotate(22)"><path d="M0 0V19" stroke="#c6e2ac" stroke-width="4"/></pattern>
+            </defs>
+            <rect width="600" height="520" rx="40" fill="url(#aw-map-bg)"/>
+            <path d="M-30 130 235 7 340 133 146 261-30 226Z" fill="#b5d79c"/>
+            <path d="M-30 130 235 7 340 133 146 261-30 226Z" fill="url(#aw-crop-rows)" opacity=".8"/>
+            <path d="m-10 260 158 27 126 142-43 112H-10V260Z" fill="#4c9275"/>
+            <path d="m-10 260 158 27 126 142-43 112H-10V260Z" fill="url(#aw-dark-rows)" opacity=".65"/>
+            <path d="m376-18 247 39v190l-182 57-73-96 8-190Z" fill="#71b895"/>
+            <path d="m376-18 247 39v190l-182 57-73-96 8-190Z" fill="url(#aw-crop-rows)" opacity=".6"/>
+            <path d="m453 290 170-50v301H341l-30-118 142-133Z" fill="#91c59e"/>
+            <path d="m453 290 170-50v301H341l-30-118 142-133Z" fill="url(#aw-dark-rows)" opacity=".8"/>
+            <path d="M326-25c-70 103 105 180 54 268-45 79-137 61-138 135-1 58 76 83 52 168" stroke="#e4fbf1" stroke-width="55"/>
+            <path d="M326-25c-70 103 105 180 54 268-45 79-137 61-138 135-1 58 76 83 52 168" stroke="url(#aw-river)" stroke-width="35"/>
+            <path d="M326-25c-70 103 105 180 54 268-45 79-137 61-138 135-1 58 76 83 52 168" stroke="#c5f5ed" stroke-opacity=".7" stroke-width="3"/>
+            <path d="M-15 241 153 274M436 278l187-55M248 0l94 125" stroke="#f8fbeb" stroke-width="14"/>
+            <path d="m160 254 67-47 30 35-71 46Z" fill="#fff9e8"/><path d="m168 253 52-36 19 23-52 33Z" fill="#c3bca3"/>
+            <g fill="#2e715c" stroke="#d3edc3" stroke-width="5"><circle cx="75" cy="340" r="14"/><circle cx="105" cy="363" r="14"/><circle cx="136" cy="385" r="14"/><circle cx="76" cy="387" r="14"/><circle cx="108" cy="410" r="14"/><circle cx="139" cy="433" r="14"/></g>
+            <circle cx="447" cy="355" r="51" stroke="#fff" stroke-opacity=".5" stroke-width="2" stroke-dasharray="5 7"/>
+            <circle cx="447" cy="355" r="30" fill="#fff" fill-opacity=".25"/>
+            <circle cx="447" cy="355" r="17" fill="#fff"/>
+            <path d="M447 344c-4 6-7 8-7 12a7 7 0 0 0 14 0c0-4-3-6-7-12Z" fill="#078d85"/>
+          </svg>
+          <span class="map-coordinate">FIELD PERSPECTIVE &nbsp; / &nbsp; TUNISIA</span>
+        </div>
+        <div class="art-label"><span class="art-icon"><svg class="icon"><use href="#aw-leaf"/></svg></span><div><small>ROOTED IN THE FIELD</small><strong>Connected by intelligence.</strong></div></div>
+        <div class="art-summary"><span class="summary-eyebrow">FARM ENVIRONMENT</span><strong>A clearer picture<br/>of your plot.</strong><div class="context-tags"><span>Weather</span><span>Climate</span><span>Soil</span></div><p><span class="note-dot"></span> Demonstration mode</p></div>
+        <span class="floating-leaf"><svg class="icon"><use href="#aw-sprout"/></svg></span>
+      </div>
+    </section>
+    <div class="principle-strip"><div class="content-width"><span>BUILT AROUND THE FIELD.</span><p>One platform. <strong>Six connected perspectives.</strong></p><span>DESIGNED AROUND WATER.</span></div></div>
+    <section class="modules-section content-width" id="modules" aria-labelledby="modules-title">
+      <div class="section-heading"><div><p class="section-kicker">A CONNECTED APPROACH</p><h2 id="modules-title">From the first plot<br/>to the last drop.</h2></div><p>Six focused modules. One shared purpose: bringing more clarity to agriculture and water.</p></div>
+      <div class="module-grid">
+        @for (module of modules; track module.id) {
+          <article class="module-card" [class.module-featured]="module.id === 2">
+            <div class="module-card-top"><span class="module-icon"><svg class="icon" aria-hidden="true"><use [attr.href]="'#aw-' + module.icon"/></svg></span><span class="module-badge" [class.badge-available]="module.id === 2">{{ module.id === 2 ? 'Available · Demo' : 'Planned' }}</span></div>
+            <span class="module-number">MS{{ module.id }}</span><h3>{{ module.title }}</h3><p>{{ module.description }}</p>
+            @if (module.id === 2) { <a class="module-link" href="/ms2-environment">Open environment workspace <svg class="icon" aria-hidden="true"><use href="#aw-arrow"/></svg></a> }
+            @else { <span class="module-planned">Part of our roadmap <span aria-hidden="true">↗</span></span> }
+          </article>
         }
-      </li>
-    }
-  </ul>
-</main>
+      </div>
+    </section>
+
+    <section class="why-section" aria-labelledby="why-title"><div class="content-width">
+      <div class="section-heading"><div><p class="section-kicker">WHY AQUAWISE</p><h2 id="why-title">Better context.<br/>More considered decisions.</h2></div><p>Water is precious. Understanding the field is where better decisions begin.</p></div>
+      <div class="why-grid">
+        <article><span class="why-icon"><svg class="icon" aria-hidden="true"><use href="#aw-leaf"/></svg></span><h3>Understand the field</h3><p>Bring weather, climate and soil into focus. See the context behind each plot.</p></article>
+        <article><span class="why-icon"><svg class="icon" aria-hidden="true"><use href="#aw-drop"/></svg></span><h3>Plan water smarter</h3><p>Connect crop needs with water availability. Build toward more thoughtful irrigation.</p></article>
+        <article><span class="why-icon"><svg class="icon" aria-hidden="true"><use href="#aw-journal"/></svg></span><h3>Track real conditions</h3><p>Keep source and time alongside the data. Start with transparent demos, grow toward real integrations.</p></article>
+      </div>
+    </div></section>
+
+    <section class="architecture-section content-width" id="architecture" aria-labelledby="architecture-title">
+      <div class="section-heading"><div><p class="section-kicker">SIMPLE BY DESIGN</p><h2 id="architecture-title">Connected beneath<br/>the surface.</h2></div><p>One clear entry point. Independent modules. An architecture designed to grow together.</p></div>
+      <div class="architecture-preview">
+        <div class="architecture-flow">
+          <div class="architecture-node"><span class="node-icon"><svg class="icon" aria-hidden="true"><use href="#aw-window"/></svg></span><strong>Angular</strong><span>Your frontend</span></div>
+          <span class="flow-arrow" aria-hidden="true">→</span>
+          <div class="architecture-node gateway-node"><span class="node-icon"><svg class="icon" aria-hidden="true"><use href="#aw-gateway"/></svg></span><strong>Gateway</strong><span>A single entry point</span></div>
+          <span class="flow-arrow" aria-hidden="true">→</span>
+          <div class="architecture-services"><span class="services-label">6 INDEPENDENT MICROSERVICES</span><div>@for (module of modules; track module.id) { <span [class.current-service]="module.id === 2">MS{{ module.id }}</span> }</div></div>
+        </div>
+        <div class="registry-note"><svg class="icon" aria-hidden="true"><use href="#aw-discovery"/></svg><strong>Eureka</strong><span>Service discovery · the directory, not the request path</span></div>
+        <p class="architecture-caption"><span class="note-dot"></span> The environment workspace is available with demonstration data. Other workspaces are planned.</p>
+      </div>
+      <div class="workspace-invitation"><div><p class="section-kicker">SEE IT FOR YOURSELF</p><h3>Start with a little environmental clarity.</h3><p>Explore two demonstration plots in the working environment workspace.</p></div><a class="button" href="/ms2-environment">Open Environment <svg class="icon" aria-hidden="true"><use href="#aw-arrow"/></svg></a></div>
+    </section>
+  </main>
+<footer class="site-footer">
+  <div class="content-width footer-top">
+    <div><a class="brand" href="/">Aqua<span class="brand-accent">Wise</span><span class="footer-country">Tunisia</span></a><p>Smarter water. Stronger roots.</p></div>
+    <div class="footer-links"><a href="/#modules">Our modules</a><a href="/#architecture">Architecture</a><a href="/ms2-environment">Environment ↗</a></div>
+  </div>
+  <div class="content-width footer-bottom"><span>ESPRIT · A six-student academic project</span><span>Technical validation · 2026 · Demonstration data</span></div>
+</footer>
+
+}
+@if (isWorkspace()) {
+<div class="aw-app" [attr.inert]="modalOpen() ? '' : null">
+  @if (mobileNav()) { <button class="aw-nav-scrim" aria-label="Close navigation" (click)="mobileNav.set(false)"></button> }
+  <aside class="aw-sidebar" [class.is-open]="mobileNav()">
+    <a class="aw-brand" href="/" aria-label="AquaWise home"><span class="aw-brand-symbol"><svg class="icon" aria-hidden="true"><use href="#aw-drop"/></svg></span><span>Aqua<span>Wise</span><small>AGRICULTURAL INTELLIGENCE</small></span></a>
+    <p class="aw-nav-caption">YOUR WORKSPACE</p><nav aria-label="Farmer navigation">
+      <a class="aw-nav-item" href="/"><svg class="icon" aria-hidden="true"><use href="#aw-home"/></svg>Overview</a>
+      @for (item of navigation; track item.id) { <button class="aw-nav-item" [class.is-active]="tab() === item.id || (item.id === 'overview' && (tab() === 'rules' || tab() === 'alerts'))" [attr.aria-current]="tab() === item.id ? 'page' : null" (click)="setSection(item.id)"><svg class="icon" aria-hidden="true"><use [attr.href]="'#aw-' + item.icon"/></svg><span>{{ item.label }}</span>@if (item.id === 'notifications' && unreadCount()) { <b>{{ unreadCount() }}</b> }</button> }
+    </nav><div class="aw-sidebar-note"><svg class="icon" aria-hidden="true"><use href="#aw-leaf"/></svg><strong>Every drop matters.</strong><p>Better context.<br>More considered decisions.</p><span>TUNISIA · DEMONSTRATION</span></div>
+    <div class="aw-sidebar-footer"><span class="aw-avatar">AW</span><div><strong>AquaWise Tunisia</strong><small>Farm workspace</small></div><svg class="icon" aria-hidden="true"><use href="#aw-sprout"/></svg></div>
+  </aside>
+  <div class="aw-body">
+    <header class="aw-topbar"><div class="aw-breadcrumb"><button class="aw-icon-button aw-mobile-menu" [attr.aria-expanded]="mobileNav()" aria-label="Open navigation" (click)="mobileNav.set(!mobileNav())"><svg class="icon" aria-hidden="true"><use href="#aw-menu"/></svg></button><span>Workspace</span><span>/</span><strong>{{ tab() === 'rules' || tab() === 'alerts' || tab() === 'overview' ? 'Environment' : sectionTitle() }}</strong></div><div class="aw-topbar-actions"><span class="aw-demo-chip"><i></i> Demonstration</span><button class="aw-icon-button aw-notification-trigger" (click)="openNotifications()" [attr.aria-label]="'Open notifications, ' + unreadCount() + ' unread for selected farm'"><svg class="icon" aria-hidden="true"><use href="#aw-bell"/></svg>@if (unreadCount()) { <b>{{ unreadCount() }}</b> }</button><span class="aw-avatar aw-top-avatar">AW</span></div></header>
+    <main class="aw-main" id="workspace-content">
+      <div class="aw-page-heading"><div><p class="aw-eyebrow">ROOTED IN YOUR FIELD</p><h1 id="workspace-heading" tabindex="-1">{{ sectionTitle() }}</h1><p>{{ tab() === 'rules' ? 'Set your thresholds. Let the right conditions get your attention.' : tab() === 'notifications' ? 'The updates that matter, connected to your farm.' : 'Weather, soil and context for more informed decisions.' }}</p></div>@if (tab() === 'overview' || tab() === 'rules' || tab() === 'alerts') { <button class="aw-button aw-button-primary" (click)="tab() === 'rules' ? newRule() : evaluate()" [disabled]="busy() || environmentLoading() || !selectedFarmId()"><svg class="icon" aria-hidden="true"><use [attr.href]="tab() === 'rules' ? '#aw-plus' : '#aw-leaf'"/></svg>{{ busy() ? 'Working…' : tab() === 'rules' ? 'Add Condition' : 'Evaluate Weather' }}</button> }</div>
+      <div class="aw-farm-bar"><div><span class="aw-square-icon"><svg class="icon" aria-hidden="true"><use href="#aw-field"/></svg></span><label for="farm-selector">Selected farm<select id="farm-selector" [value]="selectedFarmId()" #farmSelect (change)="selectFarm(farmSelect.value)" [disabled]="busy() || environmentLoading()">@for (farm of farms(); track farm.id) { <option [value]="farm.id">{{ farm.name }} · {{ farm.location }}</option> }</select></label></div>@if (selectedFarm(); as farm) { <span class="aw-farm-location"><svg class="icon" aria-hidden="true"><use href="#aw-pin"/></svg>{{ farm.latitude }}° N, {{ farm.longitude }}° E</span> }<button class="aw-button aw-button-quiet" (click)="loadEnvironment()" [disabled]="environmentLoading() || busy()"><svg class="icon" aria-hidden="true"><use href="#aw-clock"/></svg>{{ environmentLoading() ? 'Refreshing…' : 'Refresh data' }}</button></div>
+      <div class="aw-demo-notice"><svg class="icon" aria-hidden="true"><use href="#aw-info"/></svg><p><strong>A space to explore.</strong> Farm references and weather are simulated, not live measurements.</p></div>
+      @if (environmentError()) { <div class="aw-error-panel" role="alert"><svg class="icon" aria-hidden="true"><use href="#aw-alert"/></svg><div><strong>We couldn’t load your farm environment.</strong><p>{{ environmentError() }}</p></div><button class="aw-button aw-button-secondary" (click)="loadEnvironment()">Try again</button></div> }
+      @if (environmentLoading() || managementLoading()) { <div class="aw-skeleton-grid" role="status" aria-label="Loading farm information"><span class="aw-skeleton"></span><span class="aw-skeleton"></span><span class="aw-skeleton"></span></div> }
+      @if (tab() === 'overview' || tab() === 'rules' || tab() === 'alerts') { <nav class="aw-subnav" aria-label="Environment sections">@for (section of sections; track section.id) { @if (section.id !== 'notifications') { <button [class.is-active]="tab() === section.id" [attr.aria-current]="tab() === section.id ? 'page' : null" (click)="setSection(section.id)">{{ section.id === 'overview' ? 'Overview' : section.label }}@if (section.id === 'rules') { <span>{{ rules().length }}</span> }</button> } }</nav> }
+      @if (tab() === 'overview') {
+        @if (environment(); as data) {
+          <div class="aw-dashboard-grid"><section class="aw-weather-hero" aria-label="Weather summary"><div class="aw-weather-top"><span><svg class="icon" aria-hidden="true"><use href="#aw-pin"/></svg>{{ selectedFarm()?.location }}</span><span class="aw-hero-tag">SIMULATED SNAPSHOT</span></div><div class="aw-weather-main"><div><p>Snapshot temperature</p><div class="aw-temperature">{{ data.weatherSnapshot.temperatureC ?? '—' }}<span>°C</span></div><p class="aw-weather-day">{{ weatherDay(data.weatherSnapshot.weatherDate) }}</p></div><svg class="aw-weather-art" aria-hidden="true"><use href="#aw-sun"/></svg></div><div class="aw-weather-bottom"><div><span>Daily maximum</span><strong>{{ data.weatherSnapshot.dailyMaximumTemperatureC ?? 'Unknown' }} °C</strong></div><div><span>Daily rainfall</span><strong>{{ data.weatherSnapshot.dailyRainMm ?? 'Unknown' }} mm/day</strong></div></div><small>Source: {{ data.weatherSnapshot.provider }}<br>Snapshot {{ data.weatherSnapshot.fetchedAt | date:'medium':'UTC' }} UTC</small></section>
+          <section class="aw-observations" aria-label="Weather observations"><article class="aw-card aw-observation"><span class="aw-square-icon aw-blue"><svg class="icon" aria-hidden="true"><use href="#aw-wind"/></svg></span><div><span>Wind speed</span><strong>{{ data.weatherSnapshot.windSpeedKmh ?? '—' }} <small>km/h</small></strong></div><span class="aw-observation-note">At snapshot time</span></article><article class="aw-card aw-observation"><span class="aw-square-icon"><svg class="icon" aria-hidden="true"><use href="#aw-drop"/></svg></span><div><span>Relative humidity</span><strong>{{ data.weatherSnapshot.humidityPercent ?? '—' }} <small>%</small></strong></div>@if (data.weatherSnapshot.humidityPercent !== null) { <meter min="0" max="100" [value]="data.weatherSnapshot.humidityPercent" aria-label="Relative humidity percentage"></meter> }</article><article class="aw-card aw-observation"><span class="aw-square-icon aw-emerald"><svg class="icon" aria-hidden="true"><use href="#aw-leaf"/></svg></span><div><span>Reference evapotranspiration</span><strong>{{ data.weatherSnapshot.et0Mm ?? '—' }} <small>mm ET0</small></strong></div><span class="aw-observation-note">Demonstration observation</span></article></section></div>
+          <section class="aw-counts" aria-label="Farm activity"><button (click)="setSection('rules')"><span class="aw-count-icon"><svg class="icon" aria-hidden="true"><use href="#aw-layers"/></svg></span><div><span>Weather conditions</span><strong>{{ rules().length }}</strong><small>Configured for this farm</small></div><svg class="icon" aria-hidden="true"><use href="#aw-arrow"/></svg></button><button (click)="setSection('alerts')"><span class="aw-count-icon aw-amber"><svg class="icon" aria-hidden="true"><use href="#aw-alert"/></svg></span><div><span>Open alerts</span><strong>{{ activeAlerts().length }}</strong><small>Active + acknowledged</small></div><svg class="icon" aria-hidden="true"><use href="#aw-arrow"/></svg></button><button (click)="openNotifications()"><span class="aw-count-icon aw-ocean"><svg class="icon" aria-hidden="true"><use href="#aw-bell"/></svg></span><div><span>Unread notifications</span><strong>{{ unreadCount() }}</strong><small>Your farm’s latest updates</small></div><svg class="icon" aria-hidden="true"><use href="#aw-arrow"/></svg></button></section>
+          <div class="aw-context-grid"><section class="aw-card aw-context-card"><div class="aw-card-heading"><span class="aw-square-icon aw-blue"><svg class="icon" aria-hidden="true"><use href="#aw-rain"/></svg></span><div><p class="aw-eyebrow">CLIMATE CONTEXT</p><h2>A wider perspective.</h2></div></div><p class="aw-context-label">Monthly rainfall · {{ monthName(data.climateSummary.month) }}</p><p class="aw-context-number">{{ data.climateSummary.rainMm ?? '—' }} <span>mm</span></p><p class="aw-help">Monthly total, separate from the daily weather snapshot.</p><div class="aw-source"><span>{{ data.climateSummary.source }}</span><time>{{ data.climateSummary.sourceTimestamp | date:'medium':'UTC' }} UTC</time></div></section><section class="aw-card aw-context-card"><div class="aw-card-heading"><span class="aw-square-icon aw-emerald"><svg class="icon" aria-hidden="true"><use href="#aw-sprout"/></svg></span><div><p class="aw-eyebrow">BENEATH THE SURFACE</p><h2>Your soil context.</h2></div></div><div class="aw-soil-values"><div><span>Soil pH</span><strong>{{ data.soilObservation.pH ?? 'Unknown' }}</strong></div><div><span>Texture</span><strong class="aw-texture">{{ data.soilObservation.texture }}</strong></div></div>@if (data.soilObservation.pH !== null) { <meter class="aw-ph-meter" min="0" max="14" [value]="data.soilObservation.pH" aria-label="Soil pH on a zero to fourteen scale"></meter><div class="aw-meter-labels"><span>0</span><span>7</span><span>14</span></div> }<div class="aw-source"><span>{{ data.soilObservation.source }}</span><time>{{ data.soilObservation.sourceTimestamp | date:'medium':'UTC' }} UTC</time></div></section></div>
+        }
+        <section class="aw-card"><div class="aw-section-heading"><div><p class="aw-eyebrow">KEEP AN EYE ON WHAT MATTERS</p><h2>Open weather alerts</h2></div><button class="aw-text-button" (click)="setSection('rules')">Manage conditions ↗</button></div>@for (alert of activeAlerts(); track alert.id) { <article class="aw-alert-row"><span class="aw-square-icon aw-amber"><svg class="icon" aria-hidden="true"><use href="#aw-alert"/></svg></span><div><h3>{{ alert.ruleName }}</h3><p>{{ alert.message }}</p><small>{{ alert.triggeredAt | date:'medium':'UTC' }} UTC · {{ selectedFarm()?.name }}</small></div><span class="aw-badge aw-badge-amber">{{ alert.status === 'ACKNOWLEDGED' ? 'Acknowledged' : 'Condition matched' }}</span></article> } @empty { <div class="aw-empty aw-empty-compact"><svg class="icon" aria-hidden="true"><use href="#aw-check"/></svg><div><h3>No open alerts for this farm.</h3><p>Create a condition, then evaluate the demonstration weather to check it.</p></div></div> }</section>
+      }
+      @if (tab() === 'rules') {
+        <section class="aw-card aw-conditions"><div class="aw-list-toolbar"><label class="aw-search"><svg class="icon" aria-hidden="true"><use href="#aw-search"/></svg><input type="search" aria-label="Search conditions" placeholder="Search conditions or weather metrics…" [ngModel]="conditionSearch()" (ngModelChange)="conditionSearch.set($event)"></label><label class="aw-filter-label">Status<select aria-label="Filter condition status" [ngModel]="conditionFilter()" (ngModelChange)="conditionFilter.set($event)"><option value="all">All conditions</option><option value="enabled">Enabled only</option><option value="disabled">Disabled only</option></select></label><span class="aw-result-count">{{ filteredRules().length }} result{{ filteredRules().length === 1 ? '' : 's' }}</span></div>
+        <div class="aw-condition-table-heading"><span>CONDITION & THRESHOLD</span><span>STATUS</span><span>ACTIONS</span></div>
+        @for (rule of filteredRules(); track rule.id) {
+          <article class="aw-condition-row"><span class="aw-square-icon"><svg class="icon" aria-hidden="true"><use [attr.href]="'#aw-' + metricIcon(rule.metric)"/></svg></span><div class="aw-condition-description"><h3>{{ rule.name }}</h3><p>{{ metricLabel(rule.metric) }} <strong>{{ operatorLabel(rule.operator) }} {{ rule.threshold }}</strong></p><small>Updated {{ rule.updatedAt | date:'medium':'UTC' }} UTC</small></div><button class="aw-toggle" role="switch" [attr.aria-checked]="rule.enabled" [attr.aria-label]="(rule.enabled ? 'Disable ' : 'Enable ') + rule.name" [class.is-on]="rule.enabled" [disabled]="busy()" (click)="toggleRule(rule)"><span></span><em>{{ rule.enabled ? 'Enabled' : 'Disabled' }}</em></button><div class="aw-row-actions"><button class="aw-icon-button" [attr.aria-label]="'Edit ' + rule.name" (click)="editRule(rule)" [disabled]="busy()"><svg class="icon" aria-hidden="true"><use href="#aw-edit"/></svg></button><button class="aw-icon-button aw-delete-button" [attr.aria-label]="'Delete ' + rule.name" (click)="askDelete('rule', rule.id, rule.name)" [disabled]="busy()"><svg class="icon" aria-hidden="true"><use href="#aw-trash"/></svg></button></div></article>
+        } @empty { <div class="aw-empty"><span class="aw-empty-icon"><svg class="icon" aria-hidden="true"><use href="#aw-leaf"/></svg></span><h2>{{ rules().length ? 'No matching conditions.' : 'Your field. Your thresholds.' }}</h2><p>{{ rules().length ? 'Try a different search or status filter.' : 'Choose when the weather should get your attention. Add your first condition for this farm.' }}</p>@if (!rules().length) { <button class="aw-button aw-button-primary" id="add-condition" (click)="newRule()" [disabled]="!selectedFarmId() || busy()">Add Condition <svg class="icon" aria-hidden="true"><use href="#aw-plus"/></svg></button> }</div> }
+        <div class="aw-list-footnote"><svg class="icon" aria-hidden="true"><use href="#aw-info"/></svg>Saving does not evaluate weather. Use Evaluate Weather to check enabled conditions.</div></section>
+      }
+      @if (tab() === 'alerts') {
+        <section class="aw-card"><div class="aw-section-heading"><div><p class="aw-eyebrow">YOUR FARM’S CONDITION HISTORY</p><h2>Every match, kept in context.</h2></div><span class="aw-badge">{{ alerts().length }} records</span></div>@for (alert of alerts(); track alert.id) { <article class="aw-alert-row"><span class="aw-square-icon" [class.aw-amber]="alert.status !== 'RESOLVED'"><svg class="icon" aria-hidden="true"><use [attr.href]="alert.status === 'RESOLVED' ? '#aw-check' : '#aw-alert'"/></svg></span><div><span class="aw-badge" [class.aw-badge-amber]="alert.status === 'ACTIVE'">{{ alert.status === 'ACTIVE' ? 'Condition matched' : alert.status === 'ACKNOWLEDGED' ? 'Acknowledged' : 'Resolved' }}</span><h3>{{ alert.ruleName }}</h3><p>{{ alert.message }}</p><small>Triggered {{ alert.triggeredAt | date:'medium':'UTC' }} UTC<br>Observation: {{ alert.source }} · {{ alert.sourceTimestamp | date:'medium':'UTC' }} UTC</small>@if (alert.resolvedAt) { <p class="aw-help">Resolved {{ alert.resolvedAt | date:'medium':'UTC' }} UTC · {{ alert.resolutionReason }}</p> }</div>@if (alert.status === 'ACTIVE') { <button class="aw-button aw-button-secondary" (click)="acknowledge(alert.id)" [disabled]="busy()">Acknowledge</button> }</article> } @empty { <div class="aw-empty"><span class="aw-empty-icon"><svg class="icon" aria-hidden="true"><use href="#aw-clock"/></svg></span><h2>A clear starting point.</h2><p>Condition matches appear here. History is kept when a condition is deleted.</p></div> }</section>
+      }
+      @if (tab() === 'notifications') {
+        <section class="aw-card"><div class="aw-section-heading"><div><p class="aw-eyebrow">{{ selectedFarm()?.name }}</p><h2>Stay in the know.</h2><p class="aw-help">Condition notices from demonstration observations. Risk severity is not classified.</p></div><button class="aw-button aw-button-secondary" (click)="markAllRead()" [disabled]="busy() || !unreadCount()">Mark all as read</button></div><label class="aw-unread-filter"><input type="checkbox" [checked]="unreadOnly()" (change)="unreadOnly.set(!unreadOnly())">Unread only <span>{{ unreadCount() }}</span></label><ng-container [ngTemplateOutlet]="notificationList"/></section>
+      }
+      @if (tab() === 'farms') { <div class="aw-farm-grid">@for (farm of farms(); track farm.id) { <article class="aw-card aw-farm-card"><div class="aw-farm-art" aria-hidden="true"><svg class="icon"><use href="#aw-sprout"/></svg><span></span></div><div><span class="aw-badge">Demonstration reference</span><h2>{{ farm.name }}</h2><p><svg class="icon" aria-hidden="true"><use href="#aw-pin"/></svg>{{ farm.location }}</p><small>{{ farm.latitude }}° N · {{ farm.longitude }}° E</small><button class="aw-button aw-button-secondary" (click)="selectFarm(farm.id); setSection('overview')" [disabled]="environmentLoading() || busy()">View environment <svg class="icon" aria-hidden="true"><use href="#aw-arrow"/></svg></button></div></article> }</div><p class="aw-help">Temporary references for the environment demonstration. Farm creation and ownership are not implemented here.</p> }
+      @if (tab() === 'crops' || tab() === 'water' || tab() === 'journal') { <section class="aw-card aw-empty aw-planned"><span class="aw-empty-icon"><svg class="icon" aria-hidden="true"><use [attr.href]="tab() === 'crops' ? '#aw-sprout' : tab() === 'water' ? '#aw-drop' : '#aw-journal'"/></svg></span><span class="aw-badge">Planned workspace</span><h2>A connected perspective, coming next.</h2><p>{{ sectionTitle() }} is part of the AquaWise design. It is not implemented in this demonstration.</p><button class="aw-button aw-button-primary" (click)="setSection('overview')">Explore your environment <svg class="icon" aria-hidden="true"><use href="#aw-arrow"/></svg></button></section> }
+      <footer class="aw-workspace-footer"><span>AquaWise Tunisia · Every drop matters.</span><span>Demonstration workspace · UTC timestamps</span></footer>
+      <details class="aw-diagnostics"><summary>Technical connectivity</summary><button class="aw-button aw-button-secondary" (click)="refresh()" [disabled]="checking()">Check services</button><ul>@for (service of services(); track service.id) { <li>{{ service.name }}: {{ service.status }} @if (service.response) { <span>— {{ service.response }}</span> }</li> }</ul></details>
+    </main>
+  </div>
+</div>
+<ng-template #notificationList>
+  @for (item of visibleNotifications(); track item.id) { <article class="aw-notification-row" [class.is-unread]="!item.read"><span class="aw-square-icon" [class.aw-amber]="!notificationResolved(item)"><svg class="icon" aria-hidden="true"><use [attr.href]="notificationResolved(item) ? '#aw-check' : '#aw-bell'"/></svg></span><div><div class="aw-notification-meta"><span class="aw-badge" [class.aw-badge-amber]="!notificationResolved(item)">{{ notificationResolved(item) ? 'Resolved condition' : 'Condition notice' }}</span><span>{{ item.read ? 'Read' : 'Unread' }}</span></div><h3>{{ item.title }}</h3><p>{{ item.message }}</p><small>{{ selectedFarm()?.name }} · {{ item.createdAt | date:'medium':'UTC' }} UTC</small><div class="aw-inline-actions">@if (!item.read) { <button class="aw-text-button" (click)="markRead(item.id)" [disabled]="busy()">Mark as read</button> }<button class="aw-text-button aw-danger-text" (click)="askDelete('notification', item.id, item.title)" [disabled]="busy()">Delete notification</button></div></div></article> } @empty { <div class="aw-empty"><span class="aw-empty-icon"><svg class="icon" aria-hidden="true"><use href="#aw-bell"/></svg></span><h2>{{ unreadOnly() ? 'You’re all caught up.' : 'A quieter kind of inbox.' }}</h2><p>{{ unreadOnly() ? 'No unread notifications for this farm.' : 'Your farm’s condition notifications appear here after evaluation.' }}</p></div> }
+</ng-template>
+@if (showRuleForm()) {
+  <div class="aw-overlay"><section class="aw-dialog aw-condition-editor" role="dialog" aria-modal="true" aria-labelledby="condition-editor-heading"><header><span class="aw-square-icon"><svg class="icon" aria-hidden="true"><use href="#aw-leaf"/></svg></span><button class="aw-icon-button" aria-label="Close condition editor" (click)="closeRuleForm()" [disabled]="busy()"><svg class="icon" aria-hidden="true"><use href="#aw-close"/></svg></button></header><p class="aw-eyebrow">{{ selectedFarm()?.name }}</p><h2 id="condition-editor-heading">{{ editingRule ? 'Fine-tune your condition.' : 'A little foresight goes a long way.' }}</h2><p class="aw-help">Choose the weather condition you want to hear about.</p><form (ngSubmit)="saveRule()" novalidate><label for="condition-name">Condition name<input id="condition-name" name="ruleName" [(ngModel)]="ruleForm.name" maxlength="80" placeholder="e.g. High temperature at my farm" required [attr.aria-invalid]="ruleValidation() ? true : null"></label><label for="condition-metric">Weather metric<span class="aw-metric-select"><svg class="icon" aria-hidden="true"><use [attr.href]="'#aw-' + metricIcon(ruleForm.metric)"/></svg><select id="condition-metric" name="metric" [(ngModel)]="ruleForm.metric">@for (metric of metricOptions; track metric.key) { <option [value]="metric.key">{{ metric.label }} ({{ metric.unit }})</option> }</select></span></label><div class="aw-editor-grid"><label for="condition-operator">Comparison<select id="condition-operator" name="operator" [(ngModel)]="ruleForm.operator"><option value="GT">Greater than (>)</option><option value="GTE">At least (≥)</option><option value="LT">Less than (&lt;)</option><option value="LTE">At most (≤)</option></select></label><label for="condition-threshold">Threshold ({{ metricInfo().unit }})<span class="aw-unit-input"><input id="condition-threshold" name="threshold" type="number" [(ngModel)]="ruleForm.threshold" [min]="metricInfo().min" [max]="metricInfo().max" step="0.001" required placeholder="0" [attr.aria-invalid]="ruleValidation() ? true : null" aria-describedby="threshold-help"><span>{{ metricInfo().unit }}</span></span></label></div><small id="threshold-help" class="aw-field-help">{{ metricInfo().min }} to {{ metricInfo().max }} {{ metricInfo().unit }} · up to 3 decimal places</small><div class="aw-condition-preview"><svg class="icon" aria-hidden="true"><use href="#aw-bell"/></svg><div><span>YOUR CONDITION, IN PLAIN LANGUAGE</span><p>{{ conditionPreview() }}</p></div></div><label class="aw-enable-checkbox"><input name="enabled" type="checkbox" [(ngModel)]="ruleForm.enabled"><span><strong>Enable this condition</strong><small>Checked when you choose Evaluate Weather.</small></span></label>@if (ruleValidation() || managementError()) { <p class="aw-field-error" role="alert">{{ ruleValidation() || managementError() }}</p> }<footer><button type="button" class="aw-button aw-button-secondary" (click)="closeRuleForm()" [disabled]="busy()">Cancel</button><button type="submit" class="aw-button aw-button-primary" [disabled]="busy()">{{ busy() ? 'Saving…' : 'Save Condition' }}<svg class="icon" aria-hidden="true"><use href="#aw-check"/></svg></button></footer></form></section></div>
+}
+@if (notificationOpen() && !pendingDelete()) {
+  <div class="aw-overlay aw-drawer-overlay"><button class="aw-overlay-dismiss" aria-label="Close notifications" (click)="closeNotifications()"></button><aside class="aw-dialog aw-notification-drawer" role="dialog" aria-modal="true" aria-labelledby="notification-heading"><header><div><p class="aw-eyebrow">YOUR FARM’S UPDATES</p><h2 id="notification-heading" tabindex="-1">Notifications <span>{{ unreadCount() }}</span></h2><p>{{ selectedFarm()?.name }}</p></div><button class="aw-icon-button" aria-label="Close notification center" (click)="closeNotifications()"><svg class="icon" aria-hidden="true"><use href="#aw-close"/></svg></button></header><div class="aw-drawer-toolbar"><label class="aw-unread-filter"><input type="checkbox" [checked]="unreadOnly()" (change)="unreadOnly.set(!unreadOnly())">Unread only</label><button class="aw-text-button" (click)="markAllRead()" [disabled]="busy() || !unreadCount()">Mark all as read</button></div><div class="aw-drawer-content"><ng-container [ngTemplateOutlet]="notificationList"/></div><footer><button class="aw-button aw-button-secondary" (click)="closeNotifications(); setSection('notifications')">Open notification center <svg class="icon" aria-hidden="true"><use href="#aw-arrow"/></svg></button></footer></aside></div>
+}
+@if (pendingDelete(); as item) {
+  <div class="aw-overlay"><section class="aw-dialog aw-delete-dialog" role="dialog" aria-modal="true" aria-labelledby="delete-heading"><span class="aw-square-icon aw-red"><svg class="icon" aria-hidden="true"><use href="#aw-trash"/></svg></span><h2 id="delete-heading">Delete this {{ item.kind === 'rule' ? 'condition' : 'notification' }}?</h2><p><strong>{{ item.name }}</strong></p><p class="aw-help">{{ item.kind === 'rule' ? 'The condition will be removed. Alert history and notifications will be preserved.' : 'The notification will be removed. Its related alert history will be preserved.' }}</p><div><button class="aw-button aw-button-secondary" id="cancel-delete" (click)="cancelDelete()">Keep it</button><button class="aw-button aw-button-danger" (click)="confirmDelete()">Confirm Delete</button></div></section></div>
+}
+@if (actionMessage()) { <div class="aw-toast aw-toast-success" role="status"><svg class="icon" aria-hidden="true"><use href="#aw-check"/></svg><p>{{ actionMessage() }}</p><button class="aw-icon-button" aria-label="Dismiss success message" (click)="actionMessage.set('')"><svg class="icon" aria-hidden="true"><use href="#aw-close"/></svg></button></div> }
+@if (managementError() && !showRuleForm()) { <div class="aw-toast aw-toast-error" role="alert"><svg class="icon" aria-hidden="true"><use href="#aw-alert"/></svg><p>{{ managementError() }}</p><button class="aw-icon-button" aria-label="Dismiss error message" (click)="managementError.set('')"><svg class="icon" aria-hidden="true"><use href="#aw-close"/></svg></button></div> }
+}

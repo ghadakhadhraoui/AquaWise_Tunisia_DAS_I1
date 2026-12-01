@@ -1,4 +1,7 @@
 {
+  "^/api/v1/environment(?:/.*)?$": {
+    "target": "http://127.0.0.1:8080"
+  },
   "^/api/ms1/hello$": {
     "target": "http://127.0.0.1:8081",
     "pathRewrite": {
@@ -6,10 +9,7 @@
     }
   },
   "^/api/ms2/hello$": {
-    "target": "http://127.0.0.1:8082",
-    "pathRewrite": {
-      "^/api/ms2/hello$": "/hello"
-    }
+    "target": "http://127.0.0.1:8080"
   },
   "^/api/ms3/hello$": {
     "target": "http://127.0.0.1:8083",
