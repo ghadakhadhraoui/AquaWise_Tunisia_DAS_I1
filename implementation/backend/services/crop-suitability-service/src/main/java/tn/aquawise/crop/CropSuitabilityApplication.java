@@ -87,7 +87,7 @@ final class SuitabilityRules {
 class CropController {
     private final CropRepository crops;private final KcRepository kc;private final AssessmentRepository assessments;private final PlantingRepository plantings;private final CropFarmClient farm;
     CropController(CropRepository crops,KcRepository kc,AssessmentRepository assessments,PlantingRepository plantings,CropFarmClient farm){this.crops=crops;this.kc=kc;this.assessments=assessments;this.plantings=plantings;this.farm=farm;}
-    record CropInput(@NotBlank String name,@NotBlank String source){}
+    record CropInput(@NotBlank String name,@NotNull String source){}
     record KcInput(@NotBlank String stage,@NotNull @DecimalMin("0") BigDecimal kc){}
     record AssessInput(@NotNull Long plotId,@NotNull Long cropId){}
     record PlantInput(@NotNull Long plotId,@NotNull Long cropId,@NotNull LocalDate plantedOn){}
