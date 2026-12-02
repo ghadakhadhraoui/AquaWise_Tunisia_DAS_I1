@@ -2,11 +2,57 @@
 
 The product UI combines the V2 farmer workspace and the existing evaluation System Monitor in Angular. The product branch starts at evaluation commit `f4a94a8`. The evaluation checkout can continue serving its original frontend on port 4200 while the product UI runs on port 4201.
 
-## Local startup
+## Run the complete demo on Windows
 
-Use Node.js 24 and PowerShell. Start the backend from the frozen evaluation checkout using its evaluation scripts if it is down. The product UI uses the running Gateway on 8080, Eureka on 8761 and, for monitoring, the existing service endpoints on 8081–8086. The four-component demo is sufficient for the live estimate. The monitor reports the status of each service it can reach. [Evaluation startup and shutdown](ms4-evaluation.md)
+Install Git for Windows, JDK 25, and Node.js 24 with npm. Run the commands in Windows PowerShell. You need access to the team repository and, on the first run, access to the Maven and npm package repositories unless the dependencies are already cached. Maven is downloaded and invoked by the repository's Windows wrapper. The default profile uses loopback and requires no database credentials or external application services.
 
-From the root of the product worktree, run:
+If the repository is new to this computer, clone it from the directory where you want both worktrees.
+
+```powershell
+git clone --no-checkout https://github.com/ghadakhadhraoui/AquaWise_Tunisia_DAS_I1.git
+Set-Location .\AquaWise_Tunisia_DAS_I1
+```
+
+From the existing `AquaWise_Tunisia_DAS_I1` repository, fetch the product branch and create a separate checkout beside it. A detached worktree is sufficient to run a published version and also works if a local branch already has that name. Choose a new destination if the suggested folder is taken.
+
+```powershell
+git fetch origin refs/heads/feature/aquawise-product-ui:refs/remotes/origin/feature/aquawise-product-ui
+git worktree add --detach ..\AquaWise_Product_UI origin/feature/aquawise-product-ui
+Set-Location ..\AquaWise_Product_UI
+git log -1 --format='%H %s'
+```
+
+Check Node and npm. Set the optional JDK override to your actual installation directory if the launcher cannot discover JDK 25 through `JAVA_HOME`, your user `.jdks` directory or Java on `PATH`. The override belongs to this PowerShell session.
+
+```powershell
+node.exe --version
+npm.cmd --version
+# Replace the path if an explicit JDK override is needed.
+$env:AQUAWISE_JDK25 = 'C:\path\to\jdk-25'
+& (Join-Path $env:AQUAWISE_JDK25 'bin\javac.exe') -version
+```
+
+From the product worktree root, prepare and start the complete stack.
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/evaluation/Start-ProductDemo.ps1 -Prepare
+```
+
+`-Prepare` runs Maven `verify` for Eureka, all six baseline services and Gateway, then runs `npm ci` and the Angular production build. The launcher serves the product frontend with the Angular development proxy. Omit `-Prepare` on later starts when the source and build dependencies are unchanged. The launcher for the original evaluation only covers Eureka, Gateway, MS4 and the frontend on 4200. For a full product run, leave the product ports free. [Original evaluation startup](ms4-evaluation.md)
+
+| Component | Port |
+|---|---:|
+| Eureka | 8761 |
+| Gateway | 8080 |
+| MS1 Farm & Plot | 8081 |
+| MS2 Agro-Environment | 8082 |
+| MS3 Crop Suitability | 8083 |
+| MS4 Water Demand | 8084 |
+| MS5 Water Budget | 8085 |
+| MS6 Irrigation Journal | 8086 |
+| Product Angular frontend | 4201 |
+
+The launcher checks readiness for each component and prints the URLs and log directory. If another process owns a required port, startup exits with the busy port list. This checkout can also serve just Angular when a compatible complete backend stack is already running.
 
 ```powershell
 Set-Location Frontend
@@ -14,7 +60,31 @@ npm.cmd ci
 npm.cmd start -- --host 127.0.0.1 --port 4201
 ```
 
-Open the farmer overview and the System Monitor. Press Ctrl+C in the PowerShell window running the product frontend to stop it. The frozen evaluation checkout manages its own processes. [Overview](http://localhost:4201/overview) · [System Monitor](http://localhost:4201/technical/system-monitor)
+### Check the running stack
+
+Open the overview and the System Monitor. The six service cards should show Reachable, Actuator UP and Registered. The Eureka console should list `API-GATEWAY` and MS1 through MS6 as UP. [Overview](http://localhost:4201/overview) · [System Monitor](http://localhost:4201/technical/system-monitor) · [Eureka](http://localhost:8761/)
+
+```powershell
+$preview = '/api/v1/water-estimates/preview?et0=6&kc=1.15&areaM2=5000&efficiency=0.9'
+Invoke-RestMethod ("http://127.0.0.1:8080" + $preview)
+Invoke-RestMethod ("http://127.0.0.1:4201" + $preview)
+$registry = Invoke-RestMethod 'http://127.0.0.1:8761/eureka/apps' -Headers @{ Accept = 'application/json' }
+$registry.applications.application | ForEach-Object {
+    [pscustomobject]@{ Service = $_.name; Port = $_.instance.port.'$'; Status = $_.instance.status }
+} | Sort-Object Port | Format-Table -AutoSize
+```
+
+Both preview calls should show about 6.9 mm/day crop ET, 34.5 m³/day crop water use and 38.33 m³/day gross demand. Open Water Planner → Quick estimate to see the live result in the farmer workspace.
+
+### Stop and inspect logs
+
+From the same product worktree root, run:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/evaluation/Stop-ProductDemo.ps1
+```
+
+The product launcher records its own process IDs, executable paths and start times under `%LOCALAPPDATA%\AquaWise\ProductDemo\<worktree-id>`. The stop script checks that identity before terminating each recorded process tree. Per-run logs are in the printed `run-…` folder there. If you started just Angular in a separate foreground terminal, press Ctrl+C in that terminal.
 
 ## Reference and Angular structure
 
@@ -52,5 +122,7 @@ Angular's production build and TypeScript no-emit check passed. The MS4 regressi
 In Edge, all 11 farmer pages rendered at 390 px and 1,024 px without page-wide horizontal overflow. Browser checks covered empty onboarding, farm and plot edits and selection, crop comparison and planting, weekly plans, journal volume conversion, allocation updates, image preview, notifications and settings. Browser network traces confirmed the preview query. Invalid inputs and missing efficiency blocked the live request. An isolated browser HTTP 503 exercised the unavailable message while the actual Gateway kept running, and choosing offline mode produced a separately labelled result.
 
 The six service cards showed reachability and Eureka registration. Eureka showed all six services and Gateway as `UP`. Browser checks also exercised the architecture anchor, live MS4 application information and metrics, Visual and Raw JSON views, manual refresh, interval changes, pause, route teardown and the mobile monitor.
+
+In a clean Windows checkout, the portable launcher built the stack and passed 44 Java tests, including the 38 MS4 tests. An isolated run used spare ports to preserve the running evaluation demo. It verified all seven Eureka registrations, health through the Angular proxy, the original landscape asset, and the preview through Gateway and Angular. Startup refused occupied ports and a duplicate run. Shutdown released the nine test ports while the original demo listeners stayed up.
 
 This local build uses sample agricultural inputs. The water estimate excludes rainfall adjustment. The dated weather inputs, budget scenarios and local weekly plans are illustrative. Leaf Check displays the selected image and performs no diagnosis. Hosted proxy configuration, live weekly persistence, real provider calls, MySQL and Keycloak remain outside this UI integration.

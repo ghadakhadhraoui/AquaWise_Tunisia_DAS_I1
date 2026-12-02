@@ -6,8 +6,12 @@ try {
 } finally {
     $pathHash.Dispose()
 }
-$script:DemoStateDir = Join-Path $env:LOCALAPPDATA "AquaWise/MS4Demo/$demoKey"
-$script:DemoStateFile = Join-Path $script:DemoStateDir 'processes.json'
+function Set-DemoState([string]$name) {
+    $script:DemoStateDir = Join-Path $env:LOCALAPPDATA "AquaWise/$name/$demoKey"
+    $script:DemoStateFile = Join-Path $script:DemoStateDir 'processes.json'
+}
+
+Set-DemoState MS4Demo
 
 function Lock-MS4Demo {
     [void][IO.Directory]::CreateDirectory($script:DemoStateDir)
@@ -83,7 +87,7 @@ function Resolve-Jdk25([string]$requested) {
     throw 'Set AQUAWISE_JDK25 to your JDK 25 installation directory, or pass -Jdk25.'
 }
 
-function Build-MS4DemoJava([string]$jdk, [switch]$testsOnly) {
+function Build-MS4DemoJava([string]$jdk, [switch]$testsOnly, [switch]$allServices) {
     $savedJava = $env:JAVA_HOME
     $savedMaven = $env:MAVEN_USER_HOME
     $cacheLink = Join-Path $script:DemoStateDir ('maven-cache-' + [Guid]::NewGuid().ToString('N'))
@@ -106,8 +110,13 @@ function Build-MS4DemoJava([string]$jdk, [switch]$testsOnly) {
             if ($LASTEXITCODE) { throw "MS4 tests failed (exit $LASTEXITCODE)." }
             return
         }
-        & .\mvnw.cmd -B -ntp -pl 'Infrastructure/eureka-server,Backend/water-demand-service' verify
-        if ($LASTEXITCODE) { throw "Eureka/MS4 build failed (exit $LASTEXITCODE)." }
+        if ($allServices) {
+            & .\mvnw.cmd -B -ntp verify
+            if ($LASTEXITCODE) { throw "Eureka and baseline service build failed (exit $LASTEXITCODE)." }
+        } else {
+            & .\mvnw.cmd -B -ntp -pl 'Infrastructure/eureka-server,Backend/water-demand-service' verify
+            if ($LASTEXITCODE) { throw "Eureka/MS4 build failed (exit $LASTEXITCODE)." }
+        }
         & .\mvnw.cmd -B -ntp -f Infrastructure/api-gateway/pom.xml verify
         if ($LASTEXITCODE) { throw "Gateway build failed (exit $LASTEXITCODE)." }
     } finally {
