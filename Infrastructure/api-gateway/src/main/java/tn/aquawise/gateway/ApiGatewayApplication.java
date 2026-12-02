@@ -26,6 +26,8 @@ public class ApiGatewayApplication {
             .route("ms5-static", r -> r.path("/static/ms5/**")
                 .filters(f -> f.stripPrefix(2))
                 .uri("http://localhost:8085"))
+            .route("ms4-water-estimates", r -> r.path("/api/v1/water-estimates/**")
+                .uri("lb://ms4-water-demand"))
             .build();
     }
 }
