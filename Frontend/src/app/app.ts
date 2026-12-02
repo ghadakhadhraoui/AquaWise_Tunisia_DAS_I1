@@ -1,13 +1,9 @@
 import { Component } from '@angular/core';
-import { Dashboard } from './monitoring/dashboard/dashboard';
+import { WorkspaceShell } from './layout/workspace-shell';
 
-/**
- * Application shell. The six /hello checks that used to live here now run in
- * monitoring/system-monitor.store.ts with the same URLs, content-type rule and 3 s timeout.
- */
 @Component({
   selector: 'app-root',
-  imports: [Dashboard],
+  imports: [WorkspaceShell],
   templateUrl: './app.html',
   styleUrl: './app.css',
 })

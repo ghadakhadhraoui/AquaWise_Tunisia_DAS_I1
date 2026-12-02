@@ -1,0 +1,35 @@
+@if (store.farm(); as farm) {
+  <aw-heading title="Water Budget" [description]="'Water available across ' + farm.name + '.'">
+    <button class="btn primary" (click)="actions.source()">Add source</button>
+  </aw-heading>
+  <div class="two">
+    <aw-card title="Seasonal allocation">
+      <aw-balance-ring />
+      <p class="sub">Includes {{ format(farm.openingUse) }} m³ of opening seasonal use plus journal entries.</p>
+    </aw-card>
+    <aw-card title="Water sources">
+      @for (source of farm.sources; track source.id) { <div class="pair"><span>{{ source.name }}</span><b>{{ volume(source.volume) }}</b></div> }
+      @empty { <p>No sources added yet.</p> }
+    </aw-card>
+  </div>
+  <aw-card title="Demand scenarios">
+    <div class="tabs" role="group" aria-label="Demand scenario">
+      @for (option of options; track option) { <button class="btn" [class.selected]="option === scenario()" [attr.aria-pressed]="option === scenario()" (click)="scenario.set(option)">{{ option }}</button> }
+    </div>
+    <p>Three illustrative 30-day periods from 15 June. Low and high assumptions vary typical demand by 15%. Historical climate scenarios are unavailable. These scenarios are not forecasts.</p>
+    <div class="tablewrap" tabindex="0"><table>
+      <thead><tr><th>Period starting</th><th>Estimated demand</th></tr></thead>
+      <tbody>@for (period of periods(); track period.start) { <tr><td>{{ date(period.start) }}</td><td>{{ volume(period.gross) }}</td></tr> }</tbody>
+    </table></div>
+    @let demand = future();
+    @let b = store.balance();
+    <div class="pair"><span>Estimated remaining-season demand</span><b>{{ volume(demand) }}</b></div>
+    @if (demand === null) { <div class="notice">Register plantings and add efficiency to estimate seasonal demand.</div> }
+    @else if (!b.supply) { <div class="notice">Set a farm allocation to compare it with this demonstration scenario.</div> }
+    @else {
+      <div class="notice" [class.positive]="b.left >= demand">{{ volume(abs(b.left - demand)) }} {{ b.left >= demand ? 'projected surplus' : 'potential shortage' }}</div>
+    }
+  </aw-card>
+} @else {
+  <aw-heading title="Water Budget" description="Track farm-wide water availability."/><aw-workspace-empty />
+}

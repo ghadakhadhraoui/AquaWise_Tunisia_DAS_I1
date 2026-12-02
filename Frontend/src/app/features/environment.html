@@ -1,0 +1,20 @@
+<aw-heading title="Weather &amp; Soil" description="Sample conditions · Monday, 15 June 2026" />
+@if (store.plot(); as plot) {
+  <div class="envhero"><aw-icon name="sun" [size]="56" /><div><h2>28°C · Sunny</h2><p>{{ plot.name }} · {{ store.farm()?.gov }}</p></div></div>
+  <aw-card title="Water and weather indicators">
+    <div class="facts">
+      <div><label>Humidity</label><strong>58%</strong></div><div><label>Wind</label><strong>12 km/h</strong></div>
+      <div><label>Rainfall</label><strong>0 mm</strong></div><div><label>Reference ET₀</label><strong>6 mm/day</strong></div>
+    </div>
+    <details><summary>What is ET₀?</summary><p>Reference evapotranspiration estimates water lost from a reference surface through evaporation and plant transpiration.</p></details>
+  </aw-card>
+  <aw-card title="Seven-day weather inputs">
+    <div class="tablewrap" tabindex="0"><table><thead><tr><th>Sample date</th><th>ET₀ (mm/day)</th><th>Rain (mm)</th></tr></thead>
+      <tbody>@for (row of weather; track row.day) { <tr><td>{{ row.day }}</td><td>{{ row.et }}</td><td>{{ row.rain }}</td></tr> }</tbody>
+    </table></div>
+  </aw-card>
+  <aw-card title="Soil &amp; climate">
+    <p>Well-drained loam in the sample profile. Historical climate measurements are unavailable.</p>
+    <p>No environmental warnings in this sample.</p><a class="btn link" routerLink="/crop-advisor">Explore suitable crops</a>
+  </aw-card>
+} @else { <aw-workspace-empty /> }

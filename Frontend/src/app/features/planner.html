@@ -1,0 +1,92 @@
+@let plot = store.plot();
+<aw-heading title="Water Planner" [description]="plot ? plot.name + ' · ' + (plot.crop ?? 'No registered planting') + ' · ' + plot.method + ' irrigation' : 'Select a plot to estimate water use.'" />
+@if (plot) {
+  <div class="tabs" role="group" aria-label="Estimate mode">
+    <button class="btn" [class.selected]="!weekly()" [attr.aria-pressed]="!weekly()" (click)="mode(false)">Quick estimate</button>
+    <button class="btn" [class.selected]="weekly()" [attr.aria-pressed]="weekly()" (click)="mode(true)">Weekly plan</button>
+  </div>
+  @if (!weekly()) {
+    <section class="worksheet">
+      <div class="sheetinputs">
+        <h2>Estimate inputs</h2>
+        <p>Adjust the plot values to try a different daily estimate.</p>
+        <label class="field">Calculation source
+          <select [value]="source()" (change)="useSource($any($event.target).value)">
+            <option value="gateway">Live MS4 via Gateway</option>
+            <option value="offline">Offline demonstration</option>
+          </select>
+        </label>
+        <form [formGroup]="form" (ngSubmit)="calculate()" novalidate>
+          @for (field of fields; track field.key) {
+            <div>
+              <label class="field">{{ field.label }}
+                <input type="number" step="any" [attr.name]="field.key" [formControlName]="field.key" [attr.aria-invalid]="invalid(field.key)" [attr.aria-describedby]="'estimate-error-' + field.key" />
+              </label>
+              <small class="fielderror" [id]="'estimate-error-' + field.key">@if (invalid(field.key)) { {{ field.message }} }</small>
+            </div>
+          }
+          <div class="form-actions"><button type="submit" class="btn primary" [disabled]="result().kind === 'loading'">Calculate estimate</button></div>
+        </form>
+      </div>
+      <div class="sheetresult" aria-live="polite">
+        @let status = result();
+        <div class="dateline"><aw-icon name="water" [size]="17" />{{ source() === 'gateway' ? 'Live MS4 via Gateway' : 'Local demonstration calculation' }}</div>
+        <h2>Daily water requirement</h2>
+        <p class="source-note">Agricultural inputs come from this demonstration workspace or your manual entries.</p>
+        @switch (status.kind) {
+          @case ('loading') { <p role="status">Requesting the live MS4 estimate…</p> }
+          @case ('error') { <p class="notice" role="alert">{{ status.message }}</p> }
+          @case ('ready') {
+            @let value = status.value;
+            <div class="readout" data-testid="gross-demand">{{ format(value.gross) }} @if (value.gross !== null) { <small>m³/day</small> }</div>
+            <p>{{ value.gross === null ? 'Gross demand requires an irrigation efficiency.' : 'Gross demand for the selected area and efficiency.' }}</p>
+            @if (value.gross !== null) { <div class="track" role="img" [attr.aria-label]="'Irrigation efficiency ' + form.controls.efficiency.value + '%'"><i [style.width.%]="form.controls.efficiency.value"></i></div> }
+            <dl class="ledger">
+              <div><dt>Crop water use</dt><dd>{{ volume(value.net) }}</dd></div>
+              <div><dt>Estimated irrigation losses</dt><dd>{{ volume(value.gross === null ? null : value.gross - value.net) }}</dd></div>
+              <div><dt>Crop ET</dt><dd>{{ format(value.etc) }} mm/day</dd></div>
+              <div><dt>At 100% efficiency</dt><dd>{{ volume(value.net) }}/day</dd></div>
+            </dl>
+          }
+          @default {
+            <p>{{ form.controls.efficiency.value === null && source() === 'gateway' ? 'Enter irrigation efficiency to request a live gross estimate.' : 'Check the inputs and calculate to see a daily estimate.' }}</p>
+          }
+        }
+      </div>
+    </section>
+    <details class="disclosure"><summary>How is this calculated?</summary>
+      <p>Multiply ET₀ by Kc to get crop ET in millimetres per day. Multiply by plot area and divide by 1,000 for crop water use in m³. Divide that volume by irrigation efficiency as a fraction for gross demand. Rainfall is not subtracted.</p>
+    </details>
+  } @else if (plot.crop) {
+    <aw-card title="Plan settings" subtitle="Demonstration weekly plans stay in this browser.">
+      <div class="fields">
+        <div class="field">Registered planting<strong>{{ plot.crop }}</strong></div>
+        <label class="field">Start date<input type="date" [formControl]="start" /></label>
+        <label class="field">Period<select [formControl]="length">
+          @for (period of periods; track period) { <option [ngValue]="period">{{ period }} {{ period === 1 ? 'day' : 'days' }}</option> }
+        </select></label>
+      </div>
+    </aw-card>
+    <aw-card title="Daily water requirements">
+      <div class="big">{{ format(total()) }} @if (total() !== null) { <small>m³ total</small> }</div>
+      <p>Illustrative daily inputs repeat by weekday. Rainfall is shown separately in Weather &amp; Soil.</p>
+      @if (total() !== null) { <aw-demand-chart [days]="days()" /> }
+      @else if (days().length) { <p>Add plot efficiency to see gross demand.</p> }
+      @else { <p class="notice">Enter a valid start date.</p> }
+      <div class="tablewrap" tabindex="0"><table><thead><tr><th>Date</th><th>ET₀ mm/day</th><th>Kc</th><th>Crop use m³</th><th>Gross m³</th></tr></thead>
+        <tbody>@for (day of days(); track day.day) { <tr><td>{{ date(day.day) }}</td><td>{{ day.et0 }}</td><td>{{ day.kc }}</td><td>{{ format(day.net) }}</td><td>{{ format(day.gross) }}</td></tr> }</tbody>
+      </table></div>
+      <button class="btn primary" [disabled]="!days().length" (click)="save()">Save plan</button>
+    </aw-card>
+    <aw-card title="Saved plans">
+      @for (plan of store.plans(); track plan.id) {
+        <details class="savedplan"><summary>{{ plan.crop }} · {{ date(plan.start) }} · {{ plan.days.length }} days · {{ volume(plan.total) }}</summary>
+          <p class="sub">Saved inputs: {{ store.area(plan.area) }} · {{ plan.efficiency === null ? 'unknown efficiency' : plan.efficiency + '% efficiency' }}</p>
+          <div class="tablewrap" tabindex="0"><table><thead><tr><th>Date</th><th>ET₀</th><th>Kc</th><th>Crop use</th><th>Gross volume</th></tr></thead>
+            <tbody>@for (day of plan.days; track day.day) { <tr><td>{{ date(day.day) }}</td><td>{{ day.et0 }}</td><td>{{ day.kc }}</td><td>{{ volume(day.net) }}</td><td>{{ volume(day.gross) }}</td></tr> }</tbody>
+          </table></div>
+        </details>
+      } @empty { <p>No saved plans for this plot.</p> }
+    </aw-card>
+  } @else { <aw-workspace-empty /> }
+} @else { <aw-workspace-empty /> }

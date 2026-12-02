@@ -1,0 +1,21 @@
+<aw-heading title="Irrigation Journal" description="Compare recorded application with the selected plot’s estimates.">
+  @if (store.plot()) { <button class="btn primary" (click)="actions.irrigation(filter.reset.bind(filter, ''))"><aw-icon name="plus" [size]="16" />Log irrigation</button> }
+</aw-heading>
+@if (store.plot(); as plot) {
+  <aw-card title="Estimated and recorded irrigation">
+    <div class="legend"><i class="key bluebg"></i>Estimated <i class="key green"></i>Recorded · m³</div>
+    @for (row of comparison(); track row.day) {
+      <div class="compare"><label>{{ date(row.day) }}</label><div>
+        <div class="compareline"><i class="bluebg" [style.width.%]="(row.estimate ?? 0) / max() * 75"></i><span [attr.aria-label]="'Estimated: ' + volume(row.estimate)">{{ format(row.estimate) }}</span></div>
+        <div class="compareline"><i class="green" [style.width.%]="row.volume / max() * 75"></i><span [attr.aria-label]="'Recorded: ' + volume(row.volume)">{{ format(row.volume) }}</span></div>
+      </div></div>
+    } @empty { <p>No matching records.</p> }
+    <p class="sub">Estimates are saved with each entry. Older records without an estimate, or days with differing estimates, show “Unavailable”.</p>
+  </aw-card>
+  <aw-card title="Irrigation history">
+    <label class="field">Filter by date<input type="date" [formControl]="filter" /></label>
+    <div class="tablewrap" tabindex="0"><table><thead><tr><th>Date</th><th>Plot</th><th>Recorded volume</th></tr></thead>
+      <tbody>@for (item of logs(); track item.id) { <tr><td>{{ date(item.day) }}</td><td>{{ plot.name }}</td><td>{{ volume(item.volume, 3) }}</td></tr> }</tbody>
+    </table></div>
+  </aw-card>
+} @else { <aw-workspace-empty /> }

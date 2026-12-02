@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { Ms4Monitor } from '../../ms4-monitor/ms4-monitor';
 import { ArchitectureDiagram } from '../architecture-diagram/architecture-diagram';
 import { formatClock } from '../format';
@@ -10,7 +11,7 @@ import { SystemMonitorStore } from '../system-monitor.store';
 /** Page shell: header controls, system overview, service cards, architecture and MS4 inspector. */
 @Component({
   selector: 'app-dashboard',
-  imports: [ServiceCard, ArchitectureDiagram, Ms4Monitor],
+  imports: [ServiceCard, ArchitectureDiagram, Ms4Monitor, RouterLink],
   providers: [SystemMonitorStore],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.css',

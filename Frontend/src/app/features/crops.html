@@ -1,0 +1,36 @@
+@if (store.plot(); as plot) {
+  <aw-heading title="Crop Advisor" [description]="plot.name + ' · ' + store.area(plot.area) + ' · sample loam soil'" />
+  <section class="register">
+    <div class="sectionhead"><div><h2>Crops for this plot</h2><p class="sub">Suitability uses the sample climate and soil profile.</p></div></div>
+    <div class="cropfilters">
+      <label class="field">Find a crop<input type="search" placeholder="Search by name" [formControl]="query" /></label>
+      <label class="field">Crop type<select [formControl]="type"><option>All crops</option><option>Vegetable</option><option>Tree</option></select></label>
+    </div>
+    @for (name of matched(); track name) {
+      @let crop = crops[name];
+      <article class="cropentry">
+        <div class="cropname"><span class="cropmark" [class.tomato]="name === 'Tomato'" [class.potato]="name === 'Potato'"><aw-icon name="crop" [size]="22" /></span>
+          <div><h3>{{ name }}</h3><small>{{ crop.type }} @if (plot.crop === name) { · Current planting }</small></div></div>
+        <div class="cropreason"><b [class.fits]="crop.fit === 'Suitable'" [class.caution]="crop.fit !== 'Suitable'">{{ crop.fit }}</b><p>{{ crop.why }}</p></div>
+        <div class="cropactions"><button class="btn" (click)="actions.planting(name)">{{ plot.crop === name ? 'Edit planting' : 'Plant ' + name }}</button>
+          <label class="check"><input type="checkbox" [attr.aria-label]="'Compare ' + name" [checked]="comparison().includes(name)" (change)="compare(name, $any($event.target).checked)" />Compare</label></div>
+      </article>
+    } @empty { <p>No matches. Try another name or crop type.</p> }
+    @if (comparison().length > 1) {
+      <section class="comparison">
+        <h3>Crop comparison</h3><p class="sub">Estimated for {{ store.area(plot.area) }} at ET₀ 6 mm/day.</p>
+        <div class="tablewrap" tabindex="0"><table><thead><tr><th>For this plot</th>@for (name of comparison(); track name) { <th>{{ name }}</th> }</tr></thead>
+          <tbody>
+            <tr><th>Suitability</th>@for (name of comparison(); track name) { <td>{{ crops[name].fit }}</td> }</tr>
+            <tr><th>Sample stage</th>@for (name of comparison(); track name) { <td>{{ crops[name].stage }}</td> }</tr>
+            <tr><th>Crop coefficient</th>@for (name of comparison(); track name) { <td>{{ crops[name].kc }}</td> }</tr>
+            <tr><th>Water per day</th>@for (name of comparison(); track name) { <td>{{ water(name) }}</td> }</tr>
+          </tbody>
+        </table></div>
+      </section>
+    } @else { <p class="comparehint">{{ comparison().length ? 'Select one more crop to compare its water estimate.' : 'Select two or three crops to compare their water estimates.' }}</p> }
+  </section>
+} @else {
+  <aw-heading title="Crop Advisor" description="Choose a plot to explore crop options." />
+  <aw-workspace-empty />
+}

@@ -1,0 +1,14 @@
+<aw-heading title="Leaf Check" description="Preview a leaf image for the planned screening workflow." />
+<aw-card title="Leaf image">
+  <label class="field">Crop
+    <select [formControl]="crop">@for (name of crops; track name) { <option [value]="name">{{ name }}</option> }</select>
+  </label>
+  <label class="field">Choose an image<input type="file" accept="image/*" (change)="preview($any($event.target).files?.[0])" /></label>
+  <div class="img-preview">
+    @if (message()) { <p role="status">{{ message() }}</p> }
+    @if (image(); as url) { <img [src]="url" alt="Selected leaf" (load)="loaded()" (error)="failed()" /> }
+  </div>
+</aw-card>
+<aw-card title="Screening result">
+  <p>Image preview stays on this device. Automated screening is planned. No diagnosis or confidence score is available.</p>
+</aw-card>

@@ -1,5 +1,6 @@
 import { LowerCasePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { formatClock } from '../format';
 import {
   REGISTRATION_LABELS,
@@ -19,7 +20,7 @@ interface Overall {
 /** One configured service with its three independent signals: HTTP, Actuator health, Eureka. */
 @Component({
   selector: 'app-service-card',
-  imports: [LowerCasePipe],
+  imports: [LowerCasePipe, RouterLink],
   templateUrl: './service-card.html',
   styleUrl: './service-card.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

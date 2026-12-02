@@ -1,0 +1,46 @@
+@if (store.farm(); as farm) {
+  <aw-heading title="My Farm" [description]="farm.loc + ' · ' + farm.gov + ', Tunisia'">
+    <button class="btn" (click)="actions.farm()">Add farm</button>
+  </aw-heading>
+  <section class="register">
+    <div class="sectionhead"><div><h2>{{ farm.name }}</h2><small>{{ store.plots().length }} plots · {{ store.area(total()) }} total plot area</small></div><button class="btn link" (click)="actions.farm(true)">Edit farm</button></div>
+    <hr />
+    <div class="sectionhead"><h3>Plot register</h3><button class="btn primary" (click)="actions.plot()"><aw-icon name="plus" [size]="16" />Add plot</button></div>
+    @if (store.plot(); as plot) {
+      <div class="plotlayout">
+        <div>
+          @for (item of store.plots(); track item.id) {
+            <button class="plotchoice" [class.chosen]="item.id === plot.id" [attr.aria-pressed]="item.id === plot.id" (click)="store.choosePlot(item.id)">
+              <span>{{ item.name }}<small>{{ item.crop ?? 'No planting' }}</small></span><b>{{ store.area(item.area) }}</b>
+            </button>
+          }
+        </div>
+        <article class="plotdetail">
+          <div class="sectionhead"><h3>{{ plot.name }}</h3><button class="btn link" (click)="actions.plot(true)">Edit plot</button></div>
+          <dl class="ledger">
+            <div><dt>Active crop</dt><dd>{{ plot.crop ?? 'No planting' }}</dd></div>
+            <div><dt>Planting date</dt><dd>{{ plot.planted ? date(plot.planted, {day:'numeric',month:'short',year:'numeric'}) : '—' }}</dd></div>
+            <div><dt>Irrigation method</dt><dd>{{ plot.method }}</dd></div>
+            <div><dt>Efficiency</dt><dd>{{ plot.efficiency === null ? 'Unknown' : plot.efficiency + '%' }}</dd></div>
+            <div><dt>Coordinates</dt><dd>{{ plot.latitude }}, {{ plot.longitude }}</dd></div>
+          </dl>
+          <a class="btn link" routerLink="/weather-soil">Review conditions</a>
+        </article>
+      </div>
+    } @else { <p>Add your first plot to record its area and irrigation method.</p> }
+  </section>
+  <details class="disclosure">
+    <summary>Farm directory ({{ store.state().farms.length }})</summary>
+    <div class="tablewrap" tabindex="0"><table>
+      <thead><tr><th>Farm</th><th>Governorate</th><th>Locality</th><th>Selection</th></tr></thead>
+      <tbody>@for (item of store.state().farms; track item.id) {
+        <tr><td>{{ item.name }}</td><td>{{ item.gov }}</td><td>{{ item.loc }}</td><td>
+          @if (item.id === farm.id) { Current farm } @else { <button class="btn link" (click)="store.chooseFarm(item.id)">Select</button> }
+        </td></tr>
+      }</tbody>
+    </table></div>
+  </details>
+} @else {
+  <aw-heading title="My Farm" description="Create a farm to start your plot register." />
+  <aw-workspace-empty />
+}

@@ -44,12 +44,12 @@
 
   <nav aria-label="Dashboard sections">
     @for (section of sections; track section.id) {
-      <a [href]="'#' + section.id">{{ section.label }}</a>
+      <a routerLink="/technical/system-monitor" [fragment]="section.id">{{ section.label }}</a>
     }
   </nav>
 </header>
 
-<main class="page">
+<div class="page">
   @if (!settings.autoRefresh()) {
     <p class="notice" role="status">
       Auto-refresh is paused. Every value below comes from the last refresh at
@@ -204,4 +204,4 @@
       exposed publicly.
     </p>
   </footer>
-</main>
+</div>

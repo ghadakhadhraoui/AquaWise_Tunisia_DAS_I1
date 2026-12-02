@@ -1,0 +1,58 @@
+<div class="aw-app" [attr.data-view]="page()">
+  <a class="skip" href="#product-main" (click)="skip($event)">Skip to content</a>
+  <aside #drawer aria-label="Workspace navigation" [class.open]="menu()" (keydown)="drawerKeys($event, drawer)">
+    <a class="logo" routerLink="/overview" aria-label="AquaWise Tunisia overview" (click)="close(false)">
+      <img src="assets/v2/mark.svg" alt="" />
+      <span aria-hidden="true">AquaWise<small>T U N I S I A</small></span>
+    </a>
+    <button #closeMenu class="drawerclose icon" type="button" aria-label="Close navigation" (click)="close()"><aw-icon name="close" /></button>
+    <div class="group">WORKSPACE</div>
+    @for (item of farmer; track item.path) {
+      <a class="nav" [routerLink]="item.path" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="close(false)">
+        <aw-icon [name]="item.icon" />{{ item.label }}
+      </a>
+    }
+    <div class="group tech-group">TECHNICAL</div>
+    <a class="nav" routerLink="/technical/system-monitor" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="close(false)">
+      <aw-icon name="monitor" />System Monitor
+    </a>
+    <div class="asidefoot">
+      <a class="nav" routerLink="/settings" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="close(false)">
+        <aw-icon name="settings" />Settings
+      </a>
+      <a class="account" routerLink="/welcome" (click)="close(false)"><b>{{ store.state().name.slice(0,1) }}</b>
+        <span>{{ store.state().name }}<small>Demo workspace</small></span>
+      </a>
+    </div>
+  </aside>
+  @if (menu()) { <button class="scrim" type="button" tabindex="-1" aria-label="Close navigation" (click)="close()"></button> }
+  <div class="workspace">
+    <header>
+      <button #openMenu class="mobile icon" type="button" aria-label="Open menu" [attr.aria-expanded]="menu()" (click)="open()"><aw-icon name="menu" /></button>
+      <strong class="crumb">AquaWise <i>/</i> {{ page() }}</strong>
+      <div class="contexts">
+        @if (!technical() && store.farm()) {
+          <label class="ctx"><span>Farm</span>
+            <select aria-label="Farm" [value]="store.state().farmId" (change)="store.chooseFarm($any($event.target).value)">
+              @for (farm of store.state().farms; track farm.id) { <option [value]="farm.id">{{ farm.name }}</option> }
+            </select>
+          </label>
+        }
+        @if (!technical() && store.plot()) {
+          <label class="ctx"><span>Plot</span>
+            <select aria-label="Plot" [value]="store.state().plotId" (change)="store.choosePlot($any($event.target).value)">
+              @for (plot of store.plots(); track plot.id) { <option [value]="plot.id">{{ plot.name }}</option> }
+            </select>
+          </label>
+        }
+      </div>
+      <span class="demo"><i></i>{{ technical() ? 'Live monitoring' : 'Demo data' }}</span>
+      <a class="icon" aria-label="Notifications" routerLink="/notifications" (click)="close(false)"><aw-icon name="bell" /></a>
+    </header>
+    <main #main id="product-main" class="product-main" tabindex="-1">
+      <router-outlet />
+    </main>
+  </div>
+  @if (actions.dialog(); as spec) { <aw-demo-dialog [spec]="spec" /> }
+  <div id="toast" role="status" [class.show]="store.toast()">{{ store.toast() }}</div>
+</div>

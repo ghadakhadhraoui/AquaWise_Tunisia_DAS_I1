@@ -1,0 +1,14 @@
+<aw-heading title="Smarter decisions for every drop." description="Explore your land, plan water use and keep a field journal.">
+  <div class="logo welcome-brand">
+    <img src="assets/v2/mark.svg" alt="" />
+    <span>AquaWise<small>T U N I S I A</small></span>
+  </div>
+</aw-heading>
+<section class="hero"><div><span class="hero-label">Nabeul, Tunisia</span><h2>Your farm workspace</h2></div></section>
+<aw-card title="Enter the demonstration">
+  <p>Continue with {{ store.state().name }}’s local workspace. This demonstration does not sign you in.</p>
+  <a class="btn primary" routerLink="/overview">Enter demo workspace</a>
+  <hr />
+  <h3>First time here?</h3><p>Try setup with an empty farm workspace.</p>
+  <button class="btn" (click)="actions.reset(true)">Start first-time journey</button>
+</aw-card>
