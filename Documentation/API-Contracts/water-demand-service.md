@@ -1,22 +1,37 @@
 # MS4 Water Demand Estimates
 
-PROPOSED business contract. Only GET /hello and GET /actuator/health are implemented. The reference handbook's statement that no endpoints exist refers to its proposed business paths.
+## Implemented API
 
-Database ownership is water_estimate_db (MySQL proposed). See [source handbook](../References/04_MS4_Water_Demand_Estimates_Student_Handbook.md).
+`GET /api/v1/water-estimates/preview` estimates one day of crop water demand from four required query parameters. It requires no JWT in the local demo, calls no other services, and saves no data.
 
-## 7. API contract
+| Parameter | Meaning | Accepted values |
+|---|---|---|
+| `et0` | Daily reference evapotranspiration (mm/day) | Finite and ≥ 0 |
+| `kc` | Dimensionless crop coefficient for the relevant growth stage | Finite and ≥ 0 |
+| `areaM2` | Plot area (m²) | Finite and > 0 |
+| `efficiency` | Irrigation efficiency fraction | Finite, > 0 and ≤ 1 (0.9 means 90%) |
 
-All endpoints are PROPOSED. They do not exist in a repository yet. All need a JWT.
+HTTP **200** returns `etcMm` (crop evapotranspiration in mm for the day), `cropUseM3` (crop use in m³), and `grossM3` (gross irrigation volume in m³). The estimate uses `ETc = ET0 × Kc`, `cropUseM3 = ETc × areaM2 / 1000`, and `grossM3 = cropUseM3 / efficiency`. It assumes standard, non-water-stressed crop conditions. It excludes rainfall adjustment and soil water balance and does not determine when to irrigate.
 
-| Method and path | Purpose | Called by | Success | Errors |
-|---|---|---|---|---|
-| `POST /api/v1/water-estimates/week` | Compute, save and publish a plan for 1 to 7 days | Front end | 201 | 400, 401, 403, 404, 422, 503 |
-| `GET /api/v1/water-estimates/week/{planId}` | Read a saved plan with its inputs | Front end | 200 | 401, 403, 404 |
-| `POST /internal/water-estimates/season` | Compute one seasonal scenario for a planting | MS5 | 200 | 400, 401, 403, 404, 422, 503 |
+HTTP **400** covers missing, malformed, non-finite or out-of-range inputs and a result that exceeds the supported numeric range. The default JSON error includes `timestamp`, `status`, `error`, and `path`.
 
-Notes: "a saved week estimate is a plan" and the `GET` are small clarifications of v1 (file 00, section 7). The seasonal answer contains `farmId` and `plotId`, because MS5 needs them.
+MS4 also serves `GET /hello` and `GET /actuator/health`, `/actuator/info`, and `/actuator/metrics` on its own port. The generated business specification and UI are available directly at `/v3/api-docs` and `/swagger-ui.html`. The local Gateway routes the preview on the same business path. See the [MS4 local integration guide](../Technical-Document/ms4-local-gateway.md) for verified requests and responses.
 
-**Exchange 1: week estimate** (ILLUSTRATIVE / NOT EXECUTED)
+## 7. Weekly plan API and planned seasonal contract
+
+The weekly endpoints are implemented in the opt-in `weekly-plans` profile. Enable `weekly-feign` alongside it to use the JWT resource server and Feign adapters for C7, C4 and C5. The default runtime serves the preview. Weekly creation has been verified with authenticated fixtures and real HTTP against isolated synthetic providers. Teammate integration requires compatible endpoints and the team's issuer and audience configuration.
+
+| Method and path | Status | Success | Errors |
+|---|---|---|---|
+| `POST /api/v1/water-estimates/week` | Implemented behind profile. Calculates and stores one plan revision and 1–7 daily rows. | 201, with `Location` | 400, 401, 403, 404, 409, 422, 503 |
+| `GET /api/v1/water-estimates/week/{planId}` | Implemented behind profile. Reads the latest saved revision for its owner. | 200 | 400, 401, 403, 404 |
+| `POST /internal/water-estimates/season` | Planned for MS5. | Proposed 200 | Proposed 400, 401, 403, 404, 422, 503 |
+
+A POST takes a UUID `plantingId`, an ISO local `startDate` (Tunisia), and an integer `days` from 1 through 7. The owner comes from the authenticated principal. A repeat for that owner, planting and start date retains the plan ID and adds a revision. The response includes ISO UTC weather provenance, one row per day in date order, totals and an explicit `demoData` flag. An absent efficiency yields JSON null for the fraction and for daily and total `grossM3`, with `UNKNOWN` labels. Rain is reported separately. Every stored revision begins with `published=false`.
+
+Weekly errors have `code`, `message`, and `missing`. Invalid requests return 400. Missing or unusable provider data returns 422 and leaves the database unchanged. Provider outages or timeouts return 503, and downstream 401, 403, and 404 retain their status. Another authenticated owner receives 403 on a known plan ID, and an unknown plan ID returns 404. The [local guide](../Technical-Document/ms4-local-gateway.md) records the executed checks. The planned seasonal response includes `farmId` and `plotId` for MS5.
+
+**Exchange 1: weekly contract example** (illustrative values rounded for reading; bearer authentication requires the Feign profile and a configured issuer and audience)
 
 ```
 POST /api/v1/water-estimates/week
@@ -41,17 +56,18 @@ Authorization: Bearer <Ahmed's token>
     "weatherStale": false, "weatherKind": "FORECAST" },
   "days": [
     { "date": "2027-07-05", "et0Mm": 6.0, "kc": 1.15, "etcMm": 6.9,
-      "rainMm": 0.0, "cropUseM3": 34.5, "grossM3": 38.33 }
+      "rainMm": 0.0, "cropUseM3": 34.5, "grossM3": 38.33, "grossKind": "ESTIMATED" }
   ],
-  "totals": { "etcMm": 48.3, "cropUseM3": 241.5, "grossM3": 268.33, "forecastRainMm": 0.0 },
-  "resultKind": "ESTIMATED",
+  "totals": { "etcMm": 48.3, "cropUseM3": 241.5, "grossM3": 268.33, "forecastRainMm": 0.0,
+    "grossKind": "ESTIMATED" },
+  "resultKind": "ESTIMATED", "demoData": false,
   "limits": [
     "Reference crop water use, not a pumping order.",
     "Forecast rain is shown, not subtracted.",
     "No soil water balance: it does not say when to irrigate." ] }
 ```
 
-(The real answer has seven day lines. Numbers are rounded here for reading.)
+(A complete seven-day response would contain seven day lines. Numbers are rounded here for reading.)
 
 **Exchange 2: seasonal scenario for MS5** (ILLUSTRATIVE / NOT EXECUTED)
 
@@ -87,6 +103,8 @@ Authorization: Bearer <Ahmed's token, forwarded by MS5>
 
 
 ## 9. Events (asynchronous messages)
+
+The event contract below is planned. Weekly persistence keeps the publication flag false.
 
 **MS4 publishes. MS4 consumes nothing.**
 
@@ -194,4 +212,4 @@ The JSON is in file 00, section 4.1. Its key part:
 
 
 
-These business acceptance checks are NOT EXECUTED. See [actual verification](../VERIFICATION.md) and [contract decisions](../REFERENCE-DECISIONS.md). Proposed failure responses include 503 for unavailable required dependencies. A denied owner check propagates 403. Java callers forward the validated user JWT.
+This table describes the broader acceptance plan. See the [MS4 local integration guide](../Technical-Document/ms4-local-gateway.md) for the weekly fixture tests, isolated Feign HTTP tests with signed test JWTs, and live preview regression. Teammate-provider verification, real Keycloak configuration, seasonal estimates and event publication remain pending.

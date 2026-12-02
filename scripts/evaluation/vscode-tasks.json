@@ -1,0 +1,46 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "MS4 evaluation: prepare and start",
+      "type": "process",
+      "command": "powershell.exe",
+      "args": [
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        "${workspaceFolder}/scripts/evaluation/Start-MS4Demo.ps1",
+        "-Prepare"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "MS4 evaluation: stop",
+      "type": "process",
+      "command": "powershell.exe",
+      "args": [
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        "${workspaceFolder}/scripts/evaluation/Stop-MS4Demo.ps1"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "MS4 evaluation: run tests",
+      "type": "process",
+      "command": "powershell.exe",
+      "args": [
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        "${workspaceFolder}/scripts/evaluation/Start-MS4Demo.ps1",
+        "-TestsOnly"
+      ],
+      "problemMatcher": []
+    }
+  ]
+}
