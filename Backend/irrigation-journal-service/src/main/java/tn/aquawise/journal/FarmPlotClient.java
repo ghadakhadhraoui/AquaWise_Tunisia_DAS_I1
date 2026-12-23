@@ -4,7 +4,7 @@ import java.util.UUID;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.*;
 
-@FeignClient(name = "ms1-farm-plot")
+@FeignClient(name = "${MS1_SERVICE_NAME:ms1-farm-plot}")
 public interface FarmPlotClient {
     @GetMapping("/internal/plots/{plotId}/access")
     PlotAccess check(@PathVariable("plotId") UUID plotId,
