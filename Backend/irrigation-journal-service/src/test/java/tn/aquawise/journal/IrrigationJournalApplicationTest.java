@@ -9,6 +9,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = "eureka.client.enabled=false")
+@org.springframework.test.context.ActiveProfiles("test")
 class IrrigationJournalApplicationTest {
 
     @LocalServerPort
