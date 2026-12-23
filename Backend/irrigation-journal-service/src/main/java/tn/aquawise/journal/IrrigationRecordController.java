@@ -17,6 +17,10 @@ import java.util.UUID;
 @RestController
 // Every path below starts with this shared API prefix.
 @RequestMapping("/api/v1")
+@io.swagger.v3.oas.annotations.security.SecurityRequirement(name = "bearerAuth")
+@ApiResponse(responseCode = "401", description = "Missing or invalid token")
+@ApiResponse(responseCode = "403", description = "Access denied")
+@ApiResponse(responseCode = "503", description = "Required service unavailable")
 @ApiResponse(responseCode = "400", description = "Invalid JSON, field, UUID or date range",
         content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
 public class IrrigationRecordController {
