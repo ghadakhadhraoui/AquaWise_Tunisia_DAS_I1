@@ -9,7 +9,7 @@ import java.util.UUID;
 // Input DTO shared by POST and PUT. It has no database ID or server-chosen volumeKind.
 public class IrrigationRecordRequest {
     @NotNull
-    @Schema(example = "c41d0000-0000-4000-8000-000000000007")
+    @Schema(example = "c41d0000-0000-4000-8000-000000000007", description = "Replace with your plot UUID from Live irrigation.")
     private UUID plotId;
 
     @NotNull

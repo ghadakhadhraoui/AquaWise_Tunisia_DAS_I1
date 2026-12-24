@@ -1,0 +1,64 @@
+<aw-heading title="Live irrigation" description="Compare a daily plan with the water you applied.">
+  @if (account()) { <a class="btn" href="/ms2-environment">Environment &amp; alerts</a> <button class="btn" (click)="signOut()">Sign out · {{ account() }}</button> }
+</aw-heading>
+@if (error()) { <strong class="alert" role="alert">{{ error() }}</strong> }
+@if (!account()) {
+  <section class="welcome">
+    <h2>Your irrigation journal</h2>
+    <p>Sign in to manage your plots and compare planned and recorded water use.</p>
+    <button class="btn" (click)="signIn()">Sign in with Keycloak</button>
+  </section>
+} @else {
+  <aw-card title="Plot and date" subtitle="Each new plot creates a farm of the same area in Kairouan.">
+    <form class="fields" (ngSubmit)="createPlot()" #create="ngForm">
+      <label class="field">New plot name<input name="name" required maxlength="100" [(ngModel)]="name"></label>
+      <label class="field">Area (m²)<input name="area" type="number" required min="1" [(ngModel)]="area"></label>
+      <button class="btn" [disabled]="busy() || create.invalid || !name.trim()">Create farm and plot</button>
+    </form>
+    @if (plots().length) {
+      <div class="fields">
+        <label class="field">Your plot<select [(ngModel)]="plotId" [disabled]="busy()" (ngModelChange)="reload()">
+          @for (plot of plots(); track plot.id) { <option [value]="plot.id">{{ plot.name }} · {{ plot.areaM2 }} m²</option> }
+        </select></label>
+        <label class="field">Day<input type="date" [(ngModel)]="date" [disabled]="busy()" (ngModelChange)="reload()"></label>
+        <button class="btn" [disabled]="busy() || !date" (click)="reload()">Refresh</button>
+      </div>
+      <small>Plot ID {{ plotId }}</small>
+    }
+  </aw-card>
+  @if (plotId) {
+    <aw-card title="Daily water plan" subtitle="Enter reference evapotranspiration, crop coefficient and application efficiency.">
+      <form class="fields" (ngSubmit)="plan()" #estimate="ngForm">
+        <label class="field">ET₀ (mm)<input type="number" name="et0" step="any" min="0" max="100" required [(ngModel)]="et0"></label>
+        <label class="field">Kc<input type="number" name="kc" step="any" min="0.001" max="10" required [(ngModel)]="kc"></label>
+        <label class="field">Efficiency (%)<input type="number" name="efficiency" min="1" max="100" required [(ngModel)]="efficiency"></label>
+        <button class="btn primary" [disabled]="busy() || estimate.invalid || !date">Save plan</button>
+      </form>
+    </aw-card>
+    <aw-card title="Irrigation journal">
+      <form class="fields" (ngSubmit)="save()" #record="ngForm">
+        <label class="field">Applied (m³)<input name="volume" type="number" step="any" min="0" required [(ngModel)]="volume"></label>
+        <label class="field">Note<input name="note" maxlength="500" [(ngModel)]="note"></label>
+        <button class="btn primary" [disabled]="busy() || record.invalid || !date">{{ editing ? 'Update entry' : 'Record irrigation' }}</button>
+        @if (editing) { <button type="button" class="btn" (click)="editing=''">Cancel</button> }
+      </form>
+      <p role="status">{{ busy() ? 'Updating…' : message() }}</p>
+      <small>{{ receipt() }}</small>
+      @if (day(); as d) {
+        <div class="values">
+          <div>Planned<strong>{{ d.plannedGrossM3?.toFixed(2) ?? '—' }} m³</strong></div>
+          <div>Recorded<strong>{{ d.recordedM3?.toFixed(2) ?? '—' }} m³</strong></div>
+          <div>Difference<strong>{{ d.differenceM3?.toFixed(2) ?? '—' }} m³</strong></div>
+        </div>
+        @if (d.flag) { <p>{{ d.flag.replaceAll('_', ' ') }}</p> }
+      }
+      @for (row of entries(); track row.id) {
+        <div class="entry"><span>{{ row.volumeM3 ?? 'Unknown' }} m³ · {{ row.note }}</span>
+          @if (row.volumeKind === 'DECLARED') { <button class="btn" [disabled]="busy()" (click)="edit(row)">Edit</button> }
+          <button class="btn" [disabled]="busy()" (click)="remove(row.id)">Delete</button>
+        </div>
+      }
+      <div class="tools"><a class="btn link" routerLink="/leaf-check">Check a leaf photo</a></div>
+    </aw-card>
+  }
+}

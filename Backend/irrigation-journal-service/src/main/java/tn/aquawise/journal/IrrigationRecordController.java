@@ -8,19 +8,26 @@ import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.annotation.*;
-import java.net.URI;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
 // Receives HTTP requests and lets Spring turn returned Java objects into JSON.
+@io.swagger.v3.oas.annotations.OpenAPIDefinition(
+        info = @io.swagger.v3.oas.annotations.info.Info(title = "AquaWise Irrigation Journal", version = "2.0"),
+        servers = @io.swagger.v3.oas.annotations.servers.Server(url = "/ms6"))
 @RestController
 // Every path below starts with this shared API prefix.
 @RequestMapping("/api/v1")
 @io.swagger.v3.oas.annotations.security.SecurityRequirement(name = "bearerAuth")
-@ApiResponse(responseCode = "401", description = "Missing or invalid token")
-@ApiResponse(responseCode = "403", description = "Access denied")
-@ApiResponse(responseCode = "503", description = "Required service unavailable")
+@ApiResponse(responseCode = "401", description = "Missing or invalid token", content = @Content)
+@ApiResponse(responseCode = "403", description = "Wrong role (empty body) or plot access denied",
+        content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
+@ApiResponse(responseCode = "404", description = "Record or plot not found",
+        content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
+@ApiResponse(responseCode = "503", description = "Required service unavailable",
+        content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
 @ApiResponse(responseCode = "400", description = "Invalid JSON, field, UUID or date range",
         content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
 public class IrrigationRecordController {
@@ -59,7 +66,7 @@ public class IrrigationRecordController {
     public ResponseEntity<IrrigationRecord> create(@Valid @RequestBody IrrigationRecordRequest input) {
         IrrigationRecord record = records.create(input);
         // Return 201 Created and a Location header containing the new record's URL.
-        return ResponseEntity.created(URI.create("/api/v1/irrigation-records/" + record.getId()))
+        return ResponseEntity.created(ServletUriComponentsBuilder.fromCurrentRequestUri().path("/{id}").buildAndExpand(record.getId()).toUri())
                 .body(record);
     }
 

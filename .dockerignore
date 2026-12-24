@@ -1,0 +1,9 @@
+**
+!pom.xml
+!Backend/
+!Backend/*/
+!Backend/*/pom.xml
+!Backend/*/src/
+!Backend/*/src/main/**
+Backend/leaf-screening/
+!Backend/local-build-ca.crt

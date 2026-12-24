@@ -1,0 +1,16 @@
+<div class="chart" aria-label="Daily estimated demand in cubic metres">
+  <div class="axis" aria-hidden="true">@for (tick of ticks; track tick) { <span>{{ format(tick * step(), 0) }}</span> }</div>
+  <div class="bars">
+    @for (day of days(); track day.day; let first = $first) {
+      <div class="barcol">
+        <div class="barspace">
+          <div class="bar" [class.first]="first" [style.height.%]="(day.gross ?? 0) / (4 * step()) * 100"
+            tabindex="0" [attr.aria-label]="date(day.day) + ': ' + volume(day.gross)">
+            <span aria-hidden="true">{{ format(day.gross, 1) }}</span>
+          </div>
+        </div>
+        <label>{{ date(day.day, {weekday: 'short'}) }}</label>
+      </div>
+    }
+  </div>
+</div>

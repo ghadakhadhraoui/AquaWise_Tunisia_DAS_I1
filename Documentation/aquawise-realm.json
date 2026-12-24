@@ -1,0 +1,106 @@
+{
+  "realm": "aquawise",
+  "enabled": true,
+  "displayName": "AquaWise local development",
+  "sslRequired": "none",
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": true,
+  "resetPasswordAllowed": false,
+  "clients": [
+    {
+      "clientId": "aquawise-angular",
+      "name": "AquaWise farmer application",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "implicitFlowEnabled": false,
+      "redirectUris": [
+        "http://localhost:4200/*"
+      ],
+      "webOrigins": [
+        "http://localhost:4200"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256"
+      },
+      "protocol": "openid-connect"
+    },
+    {
+      "clientId": "aquawise-postman",
+      "publicClient": true,
+      "enabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "protocol": "openid-connect"
+    }
+  ],
+  "roles": {
+    "realm": [
+      {
+        "name": "farmer",
+        "description": "AquaWise farmer"
+      },
+      {
+        "name": "viewer"
+      }
+    ]
+  },
+  "accessTokenLifespan": 1800,
+  "users": [
+    {
+      "username": "farmer",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Farmer",
+      "lastName": "Demo",
+      "email": "farmer@example.test",
+      "realmRoles": [
+        "farmer"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "AquaDemo26!",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "farmer2",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Farmer2",
+      "lastName": "Demo",
+      "email": "farmer2@example.test",
+      "realmRoles": [
+        "farmer"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "AquaDemo26!",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "viewer",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Viewer",
+      "lastName": "Demo",
+      "email": "viewer@example.test",
+      "realmRoles": [
+        "viewer"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "AquaDemo26!",
+          "temporary": false
+        }
+      ]
+    }
+  ]
+}

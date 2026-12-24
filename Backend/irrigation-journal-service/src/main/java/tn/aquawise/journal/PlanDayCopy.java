@@ -5,7 +5,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.UUID;
 
-// One current copy per plot/day. MS4 event ingestion is a later integration.
+// One current copy per plot/day. JournalMessaging consumes MS4 events.
 @Entity
 // The database allows only one current copy for a given plot and calendar day.
 @Table(uniqueConstraints = @UniqueConstraint(columnNames = {"plot_id", "date"}))
@@ -17,7 +17,7 @@ public class PlanDayCopy {
     // ID of the original MS4 plan; this entity has its own separate row ID.
     private UUID planId;
     @Column(nullable = false)
-    // Plan version number. Selecting newer revisions still needs event integration.
+    // Plan version number. JournalMessaging skips older revisions.
     private int revision;
     @Column(name = "plot_id", nullable = false)
     // A reference ID, not a relationship to a table owned by another service.

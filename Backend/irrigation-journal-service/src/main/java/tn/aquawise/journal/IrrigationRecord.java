@@ -18,7 +18,7 @@ public class IrrigationRecord {
     private UUID id;
 
     @Column(nullable = false)
-    // Required external plot ID; MS1 ownership checking is not implemented yet.
+    // Required external plot ID; PlotAccessService checks ownership with MS1.
     private UUID plotId;
 
     @Column(nullable = false)

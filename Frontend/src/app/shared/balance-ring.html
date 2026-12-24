@@ -1,0 +1,8 @@
+@let b = store.balance();
+@if (b.supply) {
+  <div class="ring" [style.--pct]="b.percent + '%'" role="img" [attr.aria-label]="format(b.percent, 0) + '% remaining'">
+    <div><strong>{{ format(b.percent, 0) }}<small>%</small></strong><span>remaining</span></div>
+  </div>
+  <div class="pair"><span>{{ b.left < 0 ? 'Over allocation' : 'Remaining supply' }}</span><b>{{ volume(abs(b.left)) }}</b></div>
+} @else { <p>No water allocation entered.</p> }
+<div class="pair"><span>Recorded use</span><b>{{ volume(b.used) }}</b></div>

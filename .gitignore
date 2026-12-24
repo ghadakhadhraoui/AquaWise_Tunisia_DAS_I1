@@ -33,3 +33,14 @@ __pycache__/
 
 # Local evaluation demo logs and process IDs
 .demo/
+**/local-build-ca.crt
+
+# Local keys, persisted container state and the supplied assessment handout
+*.key
+*.pem
+*.p12
+*.jks
+mysql-data/
+rabbitmq-data/
+keycloak-data/
+/FollowThis/
