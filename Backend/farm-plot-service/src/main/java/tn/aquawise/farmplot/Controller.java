@@ -1,13 +1,84 @@
+
 package tn.aquawise.farmplot;
 
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+
+import io.swagger.v3.oas.annotations.OpenAPIDefinition;
+import io.swagger.v3.oas.annotations.info.Info;
+import io.swagger.v3.oas.annotations.servers.Server;
+
+import tn.aquawise.farmplot.entity.Farm;
+import tn.aquawise.farmplot.service.FarmService;
+import tn.aquawise.farmplot.client.AgroEnvironmentClient;
+
+import java.util.List;
 
 @RestController
+@RequestMapping("/farms")
+@OpenAPIDefinition(
+        info = @Info(
+                title = "AquaWise Farm and Plot Management API",
+                version = "1.0",
+                description = "MS1 - Farm and Plot Management Microservice"
+        ),
+        servers = {
+                @Server(
+                        url = "/ms1-farm-plot",
+                        description = "AquaWise API Gateway"
+                )
+        }
+)
 public class Controller {
+
+    private final FarmService farmService;
+    private final AgroEnvironmentClient agroEnvironmentClient;
+
+    public Controller(
+            FarmService farmService,
+            AgroEnvironmentClient agroEnvironmentClient) {
+        this.farmService = farmService;
+        this.agroEnvironmentClient = agroEnvironmentClient;
+    }
 
     @GetMapping("/hello")
     public String hello() {
-        return "Hello from MS1";
+        return "Hello from AquaWise MS1 - Farm and Plot Management!";
+    }
+
+    // Synchronous communication with MS2 using OpenFeign
+    @GetMapping("/test-ms2")
+    public String testMS2Communication() {
+        return agroEnvironmentClient.getHelloFromMS2();
+    }
+
+    @PostMapping
+    public ResponseEntity<Farm> createFarm(@RequestBody Farm farm) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(farmService.createFarm(farm));
+    }
+
+    @GetMapping
+    public List<Farm> getAllFarms() {
+        return farmService.getAllFarms();
+    }
+
+    @GetMapping("/{id}")
+    public Farm getFarmById(@PathVariable Long id) {
+        return farmService.getFarmById(id);
+    }
+
+    @PutMapping("/{id}")
+    public Farm updateFarm(
+            @PathVariable Long id,
+            @RequestBody Farm farm) {
+        return farmService.updateFarm(id, farm);
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> deleteFarm(@PathVariable Long id) {
+        farmService.deleteFarm(id);
+        return ResponseEntity.noContent().build();
     }
 }
