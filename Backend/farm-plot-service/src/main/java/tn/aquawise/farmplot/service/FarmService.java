@@ -34,8 +34,11 @@ public class FarmService {
     // =====================================
 
     @Transactional
-    public FarmResponse createFarmV1(FarmRequest request) {
+    public FarmResponse createFarmV1(
+            FarmRequest request,
+            String ownerSub) {
 
+        validateOwner(ownerSub);
         validateName(request.name());
 
         if (request.latitude() == null
@@ -56,6 +59,7 @@ public class FarmService {
 
         Farm farm = new Farm();
 
+        farm.setOwnerSub(ownerSub);
         farm.setName(request.name().trim());
         farm.setLatitude(request.latitude());
         farm.setLongitude(request.longitude());
@@ -65,9 +69,11 @@ public class FarmService {
     }
 
     @Transactional(readOnly = true)
-    public List<FarmResponse> getAllFarmsV1() {
+    public List<FarmResponse> getAllFarmsV1(String ownerSub) {
 
-        return farmRepository.findAll()
+        validateOwner(ownerSub);
+
+        return farmRepository.findAllByOwnerSub(ownerSub)
                 .stream()
                 .map(this::toResponse)
                 .toList();
@@ -169,6 +175,19 @@ public class FarmService {
     // =====================================
     // VALIDATION
     // =====================================
+
+    private void validateOwner(String ownerSub) {
+
+        if (ownerSub == null
+                || ownerSub.isBlank()
+                || ownerSub.length() > 255) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.UNAUTHORIZED,
+                    "Valid authenticated user required"
+            );
+        }
+    }
 
     private void validateFarm(Farm farm) {
 

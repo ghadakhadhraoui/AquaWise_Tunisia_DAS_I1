@@ -1,5 +1,6 @@
 package tn.aquawise.farmplot.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
@@ -19,6 +20,11 @@ public class Farm {
     @JdbcTypeCode(SqlTypes.VARCHAR)
     @Column(name = "public_id", unique = true, length = 36)
     private UUID publicId;
+
+    // Keycloak user identifier
+    @JsonIgnore
+    @Column(name = "owner_sub", length = 255)
+    private String ownerSub;
 
     @Column(nullable = false)
     private String name;
@@ -48,6 +54,7 @@ public class Farm {
 
     @PrePersist
     public void prePersist() {
+
         if (publicId == null) {
             publicId = UUID.randomUUID();
         }
@@ -63,6 +70,14 @@ public class Farm {
 
     public UUID getPublicId() {
         return publicId;
+    }
+
+    public String getOwnerSub() {
+        return ownerSub;
+    }
+
+    public void setOwnerSub(String ownerSub) {
+        this.ownerSub = ownerSub;
     }
 
     public String getName() {
@@ -106,6 +121,7 @@ public class Farm {
     }
 
     // Compatibility with the legacy Farm API
+
     public Double getAreaHectares() {
         return areaM2 == null
                 ? null
@@ -113,6 +129,7 @@ public class Farm {
     }
 
     public void setAreaHectares(Double areaHectares) {
+
         if (areaHectares != null && !Double.isFinite(areaHectares)) {
             throw new IllegalArgumentException("Invalid farm area");
         }

@@ -2,6 +2,10 @@ package tn.aquawise.farmplot;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
+
 import org.springframework.web.bind.annotation.*;
 
 import tn.aquawise.farmplot.dto.FarmRequest;
@@ -20,21 +24,28 @@ public class FarmController {
         this.farmService = farmService;
     }
 
-    // Create a farm
+    // Create a farm for the authenticated user
 
     @PostMapping
     public ResponseEntity<FarmResponse> createFarm(
-            @RequestBody FarmRequest request) {
+            @RequestBody FarmRequest request,
+            @AuthenticationPrincipal Jwt jwt) {
 
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(farmService.createFarmV1(request));
+                .body(farmService.createFarmV1(
+                        request,
+                        jwt.getSubject()
+                ));
     }
 
-    // Retrieve all farms
+    // Retrieve farms belonging to the authenticated user
 
     @GetMapping
-    public List<FarmResponse> getAllFarms() {
+    public List<FarmResponse> getAllFarms(
+            @AuthenticationPrincipal Jwt jwt) {
 
-        return farmService.getAllFarmsV1();
+        return farmService.getAllFarmsV1(
+                jwt.getSubject()
+        );
     }
 }
