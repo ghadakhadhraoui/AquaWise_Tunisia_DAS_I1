@@ -24,7 +24,7 @@
   color: #285346;
   text-underline-offset: 3px;
 }
-@scope (.aw-app) to (.monitor-boundary) {
+@scope (.aw-app[data-view]) to (.monitor-boundary) {
   :scope {
     --forest: #173e35;
     --ink: #192f27;

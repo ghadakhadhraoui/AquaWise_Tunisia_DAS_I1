@@ -18,16 +18,15 @@ interface Entry { id: string; volumeM3: number | null; volumeKind: string; note:
     .fields,.tools {display:flex;gap:14px;flex-wrap:wrap;align-items:end;margin-block:14px}
     .fields label {flex:1;min-width:140px}
     .values {display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:16px;margin:20px 0}
-    .values strong {display:block;font-size:1.6rem;color:#164939}
-    .entry {display:flex;align-items:center;gap:15px;border-top:1px solid #d8e1dc;padding:12px 0;flex-wrap:wrap}
+    .values strong {display:block;font-size:1.6rem;color:#071f35}
+    .entry {display:flex;align-items:center;gap:15px;border-top:1px solid #bfd5e0;padding:12px 0;flex-wrap:wrap}
     .entry span {flex:1;overflow-wrap:anywhere}
     .alert {color:#8b3219}
     small {overflow-wrap:anywhere}
-    .welcome {padding:2rem;min-height:270px;background:#174535 url('/assets/v2/landscape.svg') center/cover no-repeat;border-radius:18px;display:grid;align-content:center;justify-items:start;gap:16px}
-    @media (max-width:750px){.welcome {background-position:left center}}
-    .welcome h2,.welcome p {color:white;max-width:410px;margin:0;text-shadow:0 1px 4px #13382c}
+    .welcome {padding:2rem;min-height:270px;background:linear-gradient(to right,#d6eef7 45%,#d6eef700 75%),#d6eef7 url('/assets/v2/fields.svg') right center/60% auto no-repeat;border:2px solid #071f35;border-radius:18px;box-shadow:5px 5px 0 #071f35;display:grid;align-content:center;justify-items:start;gap:16px}
+    .welcome h2,.welcome p {color:#071f35;max-width:410px;margin:0}
     .welcome h2 {font-size:2rem;line-height:1.15}
-    .welcome button {background:white;color:#154534}
+    .welcome button {background:#06c7b8;color:#071f35}
   `
 })
 export class LivePage {
