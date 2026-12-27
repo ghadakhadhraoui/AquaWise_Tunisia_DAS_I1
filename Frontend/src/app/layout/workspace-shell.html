@@ -12,6 +12,7 @@
         <aw-icon [name]="item.icon" />{{ item.label }}
       </a>
     }
+    <a class="nav" href="/ms2-environment#rules"><aw-icon name="bell" />Weather alerts</a>
     <div class="group tech-group">TECHNICAL</div>
     <a class="nav" routerLink="/technical/system-monitor" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="close(false)">
       <aw-icon name="monitor" />System Monitor
@@ -54,7 +55,7 @@
         }
       </div>
       <span class="demo"><i></i>{{ live() ? 'Gateway' : technical() ? 'Live monitoring' : 'Demo data' }}</span>
-      <a class="icon" aria-label="Notifications" routerLink="/notifications" (click)="close(false)"><aw-icon name="bell" /></a>
+      <a class="icon" aria-label="Notifications" href="/ms2-environment#notifications"><aw-icon name="bell" /></a>
     </header>
     <main #main id="product-main" class="product-main" tabindex="-1">
       <router-outlet />
