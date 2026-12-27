@@ -1,0 +1,40 @@
+package tn.aquawise.waterbudget.controller;
+
+import feign.FeignException;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
+import tn.aquawise.waterbudget.client.WaterDemandClient;
+
+@RestController
+@RequestMapping("/api/water-budget")
+@Tag(name = "Water Budget", description = "Besoin en eau calcule par MS4")
+public class BudgetController {
+
+    private final WaterDemandClient client;
+
+    public BudgetController(WaterDemandClient client) {
+        this.client = client;
+    }
+
+    @Operation(summary = "Besoin en eau d'un jour (appel OpenFeign vers MS4)")
+    @GetMapping("/daily-need")
+    public WaterDemandClient.WaterDemandResponse dailyNeed(@RequestParam("et0") double et0,
+                                                           @RequestParam("kc") double kc,
+                                                           @RequestParam("areaM2") double areaM2,
+                                                           @RequestParam("efficiency") double efficiency,
+                                                           @Parameter(hidden = true)
+                                                           @RequestHeader("Authorization") String authorization) {
+        try {
+            return client.preview(et0, kc, areaM2, efficiency, authorization);
+        } catch (FeignException e) {
+            if (e.status() == 400) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Valeurs refusees par MS4");
+            }
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "MS4 est indisponible");
+        }
+    }
+}

@@ -8,6 +8,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 @io.swagger.v3.oas.annotations.OpenAPIDefinition(
         servers=@io.swagger.v3.oas.annotations.servers.Server(url="/ms5"),
         security=@io.swagger.v3.oas.annotations.security.SecurityRequirement(name="bearerAuth"))
+@org.springframework.cloud.openfeign.EnableFeignClients
 @SpringBootApplication
 public class WaterBudgetApplication {
 
