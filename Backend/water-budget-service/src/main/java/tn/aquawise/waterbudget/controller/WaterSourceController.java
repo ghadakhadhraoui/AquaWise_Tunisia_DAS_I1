@@ -2,8 +2,11 @@ package tn.aquawise.waterbudget.controller;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.http.ResponseEntity;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
+import tn.aquawise.waterbudget.dto.WaterSourceRequest;
 import tn.aquawise.waterbudget.model.WaterSource;
 import tn.aquawise.waterbudget.service.WaterSourceService;
 import java.util.List;
@@ -20,7 +23,7 @@ public class WaterSourceController {
         this.service = service;
     }
 
-    @Operation(summary = "Lister toutes les sources d'eau (filtre optionnel par region)")
+    @Operation(summary = "Lister les sources d'eau (filtre optionnel par region)")
     @GetMapping
     public List<WaterSource> getAll(@RequestParam(required = false) String region) {
         return region == null ? service.findAll() : service.findByRegion(region);
@@ -34,28 +37,41 @@ public class WaterSourceController {
 
     @Operation(summary = "Recuperer une source par id")
     @GetMapping("/{id}")
-    public ResponseEntity<WaterSource> getById(@PathVariable Long id) {
-        return service.findById(id).map(ResponseEntity::ok)
-                .orElse(ResponseEntity.notFound().build());
+    public WaterSource getById(@PathVariable Long id) {
+        return service.findById(id).orElseThrow(() -> notFound(id));
     }
 
     @Operation(summary = "Creer une source d'eau")
     @PostMapping
-    public WaterSource create(@RequestBody WaterSource source) {
-        return service.create(source);
+    @ResponseStatus(HttpStatus.CREATED)
+    public WaterSource create(@Valid @RequestBody WaterSourceRequest request) {
+        return service.create(toEntity(request));
     }
 
     @Operation(summary = "Modifier une source d'eau")
     @PutMapping("/{id}")
-    public ResponseEntity<WaterSource> update(@PathVariable Long id, @RequestBody WaterSource source) {
-        return service.update(id, source).map(ResponseEntity::ok)
-                .orElse(ResponseEntity.notFound().build());
+    public WaterSource update(@PathVariable Long id, @Valid @RequestBody WaterSourceRequest request) {
+        return service.update(id, toEntity(request)).orElseThrow(() -> notFound(id));
     }
 
     @Operation(summary = "Supprimer une source d'eau")
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(@PathVariable Long id) {
-        return service.delete(id) ? ResponseEntity.noContent().build()
-                                  : ResponseEntity.notFound().build();
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void delete(@PathVariable Long id) {
+        if (!service.delete(id)) throw notFound(id);
+    }
+
+    private ResponseStatusException notFound(Long id) {
+        return new ResponseStatusException(HttpStatus.NOT_FOUND, "Source introuvable : " + id);
+    }
+
+    private WaterSource toEntity(WaterSourceRequest r) {
+        WaterSource s = new WaterSource();
+        s.setName(r.name());
+        s.setType(r.type());
+        s.setRegion(r.region());
+        s.setCapacityM3(r.capacityM3());
+        s.setCurrentLevelM3(r.currentLevelM3());
+        return s;
     }
 }
