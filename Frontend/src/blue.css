@@ -389,6 +389,102 @@
   .ring > div {
     background: var(--paper);
   }
+
+  /* Seven-day weather cards */
+  .weekdays {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(118px, 1fr));
+    gap: 14px;
+    margin: 18px 0 6px;
+    padding: 0;
+    list-style: none;
+  }
+  .weekdays li {
+    display: grid;
+    justify-items: center;
+    gap: 10px;
+    padding: 16px 10px 14px;
+    text-align: center;
+    background: #fff9e0;
+    border: 1.5px solid var(--navy);
+    border-radius: 18px;
+    box-shadow: 3px 3px 0 var(--navy);
+    transition: transform 0.18s;
+  }
+  .weekdays li:hover {
+    transform: translateY(-4px) rotate(-1deg);
+  }
+  .weekdays li.wet {
+    background: #d3ebfa;
+  }
+  .weekdays h3 {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 800;
+  }
+  .weekdays small {
+    display: block;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--muted);
+  }
+  .weekday-icon {
+    display: grid;
+    place-items: center;
+    width: 56px;
+    height: 56px;
+    border: 1.5px solid var(--navy);
+    border-radius: 50%;
+    background: #ffd95c;
+    color: var(--navy);
+  }
+  .wet .weekday-icon {
+    background: #7dc6ee;
+  }
+  .weekday-et0 {
+    margin: 0;
+    color: var(--navy);
+    font-size: 13px;
+  }
+  .weekday-et0 strong {
+    font-size: 27px;
+    line-height: 1.1;
+  }
+  .weekday-bar {
+    width: 80%;
+    height: 9px;
+    overflow: hidden;
+    background: #fff;
+    border: 1.5px solid var(--navy);
+    border-radius: 9px;
+  }
+  .weekday-bar i {
+    display: block;
+    height: 100%;
+    background: var(--aqua);
+  }
+  .weekday-rain {
+    padding: 3px 11px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--navy);
+    background: #fff;
+    border: 1px solid var(--navy);
+    border-radius: 20px;
+  }
+  .wet .weekday-rain {
+    background: #a4efd8;
+  }
+  @media (max-width: 620px) {
+    .weekdays {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .weekdays li:hover {
+      transform: none;
+    }
+  }
   dialog {
     background: #eaf6fd;
     border: 2px solid var(--navy);

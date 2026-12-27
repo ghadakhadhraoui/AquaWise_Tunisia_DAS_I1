@@ -8,10 +8,18 @@
     </div>
     <details><summary>What is ET₀?</summary><p>Reference evapotranspiration estimates water lost from a reference surface through evaporation and plant transpiration.</p></details>
   </aw-card>
-  <aw-card title="Seven-day weather inputs">
-    <div class="tablewrap" tabindex="0"><table><thead><tr><th>Sample date</th><th>ET₀ (mm/day)</th><th>Rain (mm)</th></tr></thead>
-      <tbody>@for (row of weather; track row.day) { <tr><td>{{ row.day }}</td><td>{{ row.et }}</td><td>{{ row.rain }}</td></tr> }</tbody>
-    </table></div>
+  <aw-card title="Seven-day weather inputs" subtitle="Sample data. ET₀ is the water the field loses each day.">
+    <ol class="weekdays">
+      @for (row of weather; track row.day) {
+        <li [class.wet]="row.rain > 0">
+          <h3>{{ row.weekday }}<small>{{ row.day }}</small></h3>
+          <span class="weekday-icon"><aw-icon [name]="row.rain > 0 ? 'water' : 'sun'" [size]="30" /></span>
+          <p class="weekday-et0"><strong>{{ row.et }}</strong> mm<small>ET₀ per day</small></p>
+          <span class="weekday-bar" aria-hidden="true"><i [style.width.%]="row.et / maxEt0 * 100"></i></span>
+          <span class="weekday-rain">{{ row.rain > 0 ? row.rain + ' mm rain' : 'No rain' }}</span>
+        </li>
+      }
+    </ol>
   </aw-card>
   <aw-card title="Soil &amp; climate">
     <p>Well-drained loam in the sample profile. Historical climate measurements are unavailable.</p>
