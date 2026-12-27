@@ -84,12 +84,12 @@ export class App implements OnInit {
     { id: 'notifications', label: 'Notifications', icon: 'bell' },
   ];
   readonly modules = [
-    { id: 1, title: 'Farm & Plot', description: 'Every farm begins with a sense of place. Organize plots and their irrigation context.', icon: 'field' },
-    { id: 2, title: 'Agro-Environment', description: 'A clearer view of your plot. Explore weather, climate and soil in one workspace.', icon: 'leaf' },
-    { id: 3, title: 'Crop Suitability', description: 'Connect what you grow with where you grow it. Put environmental context first.', icon: 'sprout' },
-    { id: 4, title: 'Water Demand', description: 'Understand crop water needs with transparent estimates and meaningful inputs.', icon: 'drop' },
-    { id: 5, title: 'Water Budget', description: 'Bring water availability and seasonal needs into the same conversation.', icon: 'layers' },
-    { id: 6, title: 'Irrigation Journal', description: 'Keep the story of each irrigation. Compare planned and recorded water use.', icon: 'journal' },
+    { id: 1, title: 'Farm & Plot', description: 'Every farm begins with a sense of place. Organize plots and their irrigation context.', icon: 'field', path: '/live', action: 'Open live irrigation', badge: 'Available' },
+    { id: 2, title: 'Agro-Environment', description: 'A clearer view of your plot. Explore weather, climate and soil in one workspace.', icon: 'leaf', path: '/ms2-environment', action: 'Open environment workspace', badge: 'Available' },
+    { id: 3, title: 'Crop Suitability', description: 'Connect what you grow with where you grow it. Put environmental context first.', icon: 'sprout', path: '/crop-advisor', action: 'Open crop advisor', badge: 'Demo page' },
+    { id: 4, title: 'Water Demand', description: 'Understand crop water needs with transparent estimates and meaningful inputs.', icon: 'drop', path: '/live', action: 'Open live irrigation', badge: 'Available' },
+    { id: 5, title: 'Water Budget', description: 'Bring water availability and seasonal needs into the same conversation.', icon: 'layers', path: '/live', action: 'Open live irrigation', badge: 'Available' },
+    { id: 6, title: 'Irrigation Journal', description: 'Keep the story of each irrigation. Compare planned and recorded water use.', icon: 'journal', path: '/live', action: 'Open live irrigation', badge: 'Available' },
   ];
   readonly services = signal<ServiceStatus[]>(
     serviceNames.map((name, index) => ({ id: index + 1, name, status: 'CHECKING', response: '' })),

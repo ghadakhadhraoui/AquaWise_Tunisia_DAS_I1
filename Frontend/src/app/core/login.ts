@@ -14,11 +14,12 @@ export function token(): string {
 export const bearer: HttpInterceptorFn = (req, next) =>
   next(req.url.startsWith('/api/') && token() ? req.clone({setHeaders: {Authorization: 'Bearer ' + token()}}) : req);
 
-export async function signIn() {
+export async function signIn(returnTo = '/live') {
   const verifier = encode(crypto.getRandomValues(new Uint8Array(48)));
   const state = crypto.randomUUID();
   sessionStorage.setItem('verifier', verifier);
   sessionStorage.setItem('state', state);
+  sessionStorage.setItem('returnTo', returnTo);
   const challenge = encode(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier))));
   location.assign(oidc + 'auth?' + new URLSearchParams({
     client_id: client, redirect_uri: redirect, scope: 'openid profile', response_type: 'code',
@@ -37,6 +38,8 @@ export async function finishLogin() {
   const state = sessionStorage.getItem('state');
   sessionStorage.removeItem('verifier');
   sessionStorage.removeItem('state');
+  const returnTo = sessionStorage.getItem('returnTo') ?? '/live';
+  sessionStorage.removeItem('returnTo');
   try {
     if (!state || !verifier || params.get('state') !== state || !params.has('code')) throw Error();
     const response = await fetch(oidc + 'token', {method: 'POST', body: new URLSearchParams({
@@ -53,6 +56,7 @@ export async function finishLogin() {
     sessionStorage.setItem('expires', String(Date.now() + data.expires_in * 1000));
     sessionStorage.setItem('user', user.preferred_username);
     account.set(user.preferred_username);
+    history.replaceState(null, '', returnTo);
   } catch {
     loginError.set('Sign-in did not complete. Try again with Keycloak.');
   }
@@ -62,6 +66,6 @@ export function signOut() {
   const id = sessionStorage.getItem('idToken');
   for (const key of ['user', 'access', 'expires', 'idToken']) sessionStorage.removeItem(key);
   location.assign(oidc + 'logout?' + new URLSearchParams({
-    client_id: client, id_token_hint: id ?? '', post_logout_redirect_uri: redirect
+    client_id: client, id_token_hint: id ?? '', post_logout_redirect_uri: location.origin + '/'
   }));
 }

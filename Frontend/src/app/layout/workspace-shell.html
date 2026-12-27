@@ -1,7 +1,7 @@
 <div class="aw-app" [attr.data-view]="page()">
   <a class="skip" href="#product-main" (click)="skip($event)">Skip to content</a>
   <aside #drawer aria-label="Workspace navigation" [class.open]="menu()" (keydown)="drawerKeys($event, drawer)">
-    <a class="logo" routerLink="/overview" aria-label="AquaWise Tunisia overview" (click)="close(false)">
+    <a class="logo" href="/" aria-label="AquaWise Tunisia home">
       <img src="assets/v2/mark.svg" alt="" />
       <span aria-hidden="true">AquaWise<small>T U N I S I A</small></span>
     </a>

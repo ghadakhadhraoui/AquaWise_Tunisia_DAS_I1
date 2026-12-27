@@ -32,8 +32,8 @@
 
 @if (!isWorkspace()) {
 <header class="site-header"><div class="site-nav content-width">
-<a class="brand" href="/ms2-home" aria-label="AquaWise Tunisia home"><span class="brand-mark"><svg class="icon" aria-hidden="true"><use href="#aw-drop"/></svg></span><span>Aqua<span class="brand-accent">Wise</span><small>TUNISIA</small></span></a>
-<nav class="nav-links" aria-label="Main navigation"><a class="active" href="/ms2-home">Overview</a><a href="/live">Live irrigation</a><a href="/ms2-environment#farms">My Farms</a><a href="/ms2-environment">Environment</a><a href="/ms2-home#modules">Explore the platform</a></nav>
+<a class="brand" href="/" aria-label="AquaWise Tunisia home"><span class="brand-mark"><svg class="icon" aria-hidden="true"><use href="#aw-drop"/></svg></span><span>Aqua<span class="brand-accent">Wise</span><small>TUNISIA</small></span></a>
+<nav class="nav-links" aria-label="Main navigation"><a class="active" href="/">Overview</a><a href="/live">Live irrigation</a><a href="/ms2-environment#farms">My Farms</a><a href="/ms2-environment">Environment</a><a href="/#modules">Explore the platform</a></nav>
 <a class="button button-small" href="/ms2-environment">Open workspace <svg class="icon" aria-hidden="true"><use href="#aw-arrow"/></svg></a>
 </div></header>
   <main class="landing-page">
@@ -90,10 +90,9 @@
       <div class="module-grid">
         @for (module of modules; track module.id) {
           <article class="module-card" [class.module-featured]="module.id === 2">
-            <div class="module-card-top"><span class="module-icon"><svg class="icon" aria-hidden="true"><use [attr.href]="'#aw-' + module.icon"/></svg></span><span class="module-badge" [class.badge-available]="module.id === 2">{{ module.id === 2 ? 'Available · Demo' : 'Planned' }}</span></div>
+            <div class="module-card-top"><span class="module-icon"><svg class="icon" aria-hidden="true"><use [attr.href]="'#aw-' + module.icon"/></svg></span><span class="module-badge badge-available">{{ module.badge }}</span></div>
             <span class="module-number">MS{{ module.id }}</span><h3>{{ module.title }}</h3><p>{{ module.description }}</p>
-            @if (module.id === 2) { <a class="module-link" href="/ms2-environment">Open environment workspace <svg class="icon" aria-hidden="true"><use href="#aw-arrow"/></svg></a> }
-            @else { <span class="module-planned">Part of our roadmap <span aria-hidden="true">↗</span></span> }
+            <a class="module-link" [href]="module.path">{{ module.action }} <svg class="icon" aria-hidden="true"><use href="#aw-arrow"/></svg></a>
           </article>
         }
       </div>
@@ -119,15 +118,15 @@
           <div class="architecture-services"><span class="services-label">6 INDEPENDENT MICROSERVICES</span><div>@for (module of modules; track module.id) { <span [class.current-service]="module.id === 2">MS{{ module.id }}</span> }</div></div>
         </div>
         <div class="registry-note"><svg class="icon" aria-hidden="true"><use href="#aw-discovery"/></svg><strong>Eureka</strong><span>Service discovery · the directory, not the request path</span></div>
-        <p class="architecture-caption"><span class="note-dot"></span> The environment workspace is available with demonstration data. Other workspaces are planned.</p>
+        <p class="architecture-caption"><span class="note-dot"></span> Live irrigation and the environment workspace use the microservices. Other pages show demonstration data.</p>
       </div>
       <div class="workspace-invitation"><div><p class="section-kicker">SEE IT FOR YOURSELF</p><h3>Start with a little environmental clarity.</h3><p>Explore two demonstration plots in the working environment workspace.</p></div><a class="button" href="/ms2-environment">Open Environment <svg class="icon" aria-hidden="true"><use href="#aw-arrow"/></svg></a></div>
     </section>
   </main>
 <footer class="site-footer">
   <div class="content-width footer-top">
-    <div><a class="brand" href="/ms2-home">Aqua<span class="brand-accent">Wise</span><span class="footer-country">Tunisia</span></a><p>Smarter water. Stronger roots.</p></div>
-    <div class="footer-links"><a href="/ms2-home#modules">Our modules</a><a href="/ms2-home#architecture">Architecture</a><a href="/ms2-environment">Environment ↗</a></div>
+    <div><a class="brand" href="/">Aqua<span class="brand-accent">Wise</span><span class="footer-country">Tunisia</span></a><p>Smarter water. Stronger roots.</p></div>
+    <div class="footer-links"><a href="/#modules">Our modules</a><a href="/#architecture">Architecture</a><a href="/ms2-environment">Environment ↗</a></div>
   </div>
   <div class="content-width footer-bottom"><span>ESPRIT · A six-student academic project</span><span>Technical validation · 2026 · Demonstration data</span></div>
 </footer>
@@ -137,9 +136,9 @@
 <div class="aw-app" [attr.inert]="modalOpen() ? '' : null">
   @if (mobileNav()) { <button class="aw-nav-scrim" aria-label="Close navigation" (click)="mobileNav.set(false)"></button> }
   <aside class="aw-sidebar" [class.is-open]="mobileNav()">
-    <a class="aw-brand" href="/ms2-home" aria-label="AquaWise home"><span class="aw-brand-symbol"><svg class="icon" aria-hidden="true"><use href="#aw-drop"/></svg></span><span>Aqua<span>Wise</span><small>AGRICULTURAL INTELLIGENCE</small></span></a>
+    <a class="aw-brand" href="/" aria-label="AquaWise home"><span class="aw-brand-symbol"><svg class="icon" aria-hidden="true"><use href="#aw-drop"/></svg></span><span>Aqua<span>Wise</span><small>AGRICULTURAL INTELLIGENCE</small></span></a>
     <p class="aw-nav-caption">YOUR WORKSPACE</p><nav aria-label="Farmer navigation">
-      <a class="aw-nav-item" href="/ms2-home"><svg class="icon" aria-hidden="true"><use href="#aw-home"/></svg>Overview</a>
+      <a class="aw-nav-item" href="/"><svg class="icon" aria-hidden="true"><use href="#aw-home"/></svg>Overview</a>
       @for (item of navigation; track item.id) { <button class="aw-nav-item" [class.is-active]="tab() === item.id || (item.id === 'overview' && (tab() === 'rules' || tab() === 'forecast' || tab() === 'alerts'))" [attr.aria-current]="tab() === item.id ? 'page' : null" (click)="setSection(item.id)"><svg class="icon" aria-hidden="true"><use [attr.href]="'#aw-' + item.icon"/></svg><span>{{ item.label }}</span>@if (item.id === 'notifications' && unreadCount()) { <b>{{ unreadCount() }}</b> }</button> }
     </nav><div class="aw-sidebar-note"><svg class="icon" aria-hidden="true"><use href="#aw-leaf"/></svg><strong>Every drop matters.</strong><p>Better context.<br>More considered decisions.</p><span>TUNISIA · DEMONSTRATION</span></div>
     <div class="aw-sidebar-footer"><span class="aw-avatar">AW</span><div><strong>AquaWise Tunisia</strong><small>Farm workspace</small></div><svg class="icon" aria-hidden="true"><use href="#aw-sprout"/></svg></div>
