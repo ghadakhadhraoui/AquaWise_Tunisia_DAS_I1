@@ -5,5 +5,6 @@ import java.util.*;
 
 public interface EnvironmentalAlertRepository extends JpaRepository<EnvironmentalAlert, UUID> {
     Optional<EnvironmentalAlert> findByActiveRuleId(UUID ruleId);
+    List<EnvironmentalAlert> findByRuleId(UUID ruleId);
     List<EnvironmentalAlert> findByPlotIdOrderByTriggeredAtDesc(UUID plotId);
 }

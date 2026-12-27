@@ -106,7 +106,23 @@ public class AlertService {
                 || rule.threshold.compareTo(request.threshold()) != 0;
         if (!request.enabled() || changed) resolveRule(id, request.enabled() ? "Rule configuration changed" : "Rule disabled");
         apply(rule, request);
+        rename(rule);
         return rules.saveAndFlush(rule);
+    }
+
+    /** The alerts and notifications already sent keep their values, but show the new name of their condition. */
+    private void rename(AlertRule rule) {
+        var sent = alerts.findByRuleId(rule.id).stream().filter(alert -> !rule.name.equals(alert.ruleName)).toList();
+        Map<UUID, EnvironmentalAlert> byId = new HashMap<>();
+        for (EnvironmentalAlert alert : sent) {
+            alert.message = alert.message.replace(alert.ruleName + " — ", rule.name + " — ");
+            alert.ruleName = rule.name;
+            byId.put(alert.id, alert);
+        }
+        for (Notification notification : notifications.findByAlertIdIn(byId.keySet())) {
+            notification.title = rule.name;
+            notification.message = byId.get(notification.alertId).message;
+        }
     }
 
     public void delete(UUID id) {

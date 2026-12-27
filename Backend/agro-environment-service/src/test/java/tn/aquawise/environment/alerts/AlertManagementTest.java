@@ -49,6 +49,17 @@ class AlertManagementTest {
         assertThatThrownBy(() -> service.rule(rule.id)).hasMessageContaining("404");
     }
 
+    @Test void renamingAConditionRenamesItsAlertsAndNotifications() {
+        var rule = create(); service.evaluatePlot(PLOT);
+        service.update(rule.id, new AlertService.RuleRequest(PLOT, "Dry air", AlertRule.Metric.ET0_MM,
+                AlertEngine.Operator.GTE, new BigDecimal("4"), true, null));
+        var notice = service.notifications(PLOT, false).get(0);
+        assertThat(notice.title).isEqualTo("Dry air");
+        assertThat(notice.message).contains("Dry air — ").doesNotContain("Demo ET0 rule");
+        assertThat(service.alerts(PLOT, null).get(0).ruleName).isEqualTo("Dry air");
+        assertThat(notifications.count()).isEqualTo(1);
+    }
+
     @Test void concurrentEvaluationAndAcknowledgementDoNotDuplicate() {
         create();
         CompletableFuture.allOf(CompletableFuture.runAsync(() -> service.evaluatePlot(PLOT)),

@@ -75,7 +75,15 @@ public class ForecastAlertService {
             }
             boolean changed = alert.type != request.type() || alert.threshold.compareTo(request.threshold()) != 0;
             if (changed || !request.enabled()) alert.notified = false;
+            String oldName = alert.name;
             apply(alert, request);
+            if (!oldName.equals(alert.name)) {
+                // The notifications already sent show the new name too.
+                List<Notification> sent = new ArrayList<>(notifications.findByForecastAlertId(alert.id));
+                sent.addAll(notifications.oldForecastNotices(alert.ownerSub, farmId, oldName));
+                for (Notification notification : sent) { notification.title = alert.name; notification.forecastAlertId = alert.id; }
+                notifications.saveAll(sent);
+            }
             return alerts.saveAndFlush(alert);
         });
     }
@@ -187,6 +195,7 @@ public class ForecastAlertService {
         notification.farmId = farm.id();
         notification.ownerSub = alert.ownerSub;
         notification.plotId = farm.plotId();
+        notification.forecastAlertId = alert.id;
         notification.title = alert.name;
         notification.message = farm.name() + ": " + (forecast.demoData() ? "simulated forecast, " : "") + risk
                 + ". Source: " + forecast.provider() + ".";

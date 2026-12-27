@@ -78,6 +78,20 @@ class ForecastAlertTest {
     }
 
     @Test
+    void renamingAnAlertRenamesItsNotificationsEvenOldOnes() {
+        var alert = create(AlertType.HIGH_TEMPERATURE, "35");
+        service.check(FARM);
+        for (String name : new String[] {"Heat in the olives", "Heat again"}) {
+            service.update(FARM, alert.id, new ForecastAlertService.AlertRequest(name, AlertType.HIGH_TEMPERATURE, new BigDecimal("35"), true, null));
+            var notice = notifications.findAll().get(0);
+            assertThat(notice.title).isEqualTo(name);
+            notice.forecastAlertId = null; // Like a row saved by the version before
+            notifications.save(notice);
+        }
+        assertThat(service.check(FARM).notificationsCreated()).isZero();
+    }
+
+    @Test
     void findsEveryKindOfRiskWithoutNotifyingWhenOnlyReading() {
         var heat = create(AlertType.HIGH_TEMPERATURE, "35");
         var rain = create(AlertType.HEAVY_RAINFALL, "20");
