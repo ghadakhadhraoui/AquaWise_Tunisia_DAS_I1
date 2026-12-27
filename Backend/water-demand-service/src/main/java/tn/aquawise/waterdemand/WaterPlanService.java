@@ -19,7 +19,8 @@ import tools.jackson.databind.json.JsonMapper;
 
 @FeignClient(name="ms1-farm-plot")
 interface PlanFarmClient {
-    record Access(UUID plotId, UUID farmId, String ownerSub, boolean allowed, double areaM2) {}
+    record Access(UUID plotId, UUID farmId, String ownerSub, boolean allowed, double areaM2,
+                  java.math.BigDecimal latitude, java.math.BigDecimal longitude) {}
     @GetMapping("/internal/plots/{id}/access")
     Access check(@PathVariable("id") UUID id, @RequestHeader("Authorization") String token);
 }
@@ -31,22 +32,29 @@ class WaterPlan {
     public LocalDate date;
     public double cropUseM3;
     public double grossM3;
+    public Double et0Mm;
+    /** MANUAL, or the weather provider used by MS2. */
+    public String et0Source;
+    public Boolean staleWeather;
+    public Boolean demoWeather;
 }
 interface WaterPlanRepository extends JpaRepository<WaterPlan, UUID> {}
 
 @Service
 class WaterPlanService {
     private final PlanFarmClient farm;
+    private final ForecastEt0 forecast;
     private final WaterPlanRepository plans;
     private final RabbitTemplate rabbit;
     private final JsonMapper json;
     private final WaterDemandCalculator calculator = new WaterDemandCalculator();
 
-    WaterPlanService(PlanFarmClient farm, WaterPlanRepository plans, RabbitTemplate rabbit, JsonMapper json) {
-        this.farm = farm; this.plans = plans; this.rabbit = rabbit; this.json = json;
+    WaterPlanService(PlanFarmClient farm, ForecastEt0 forecast, WaterPlanRepository plans, RabbitTemplate rabbit, JsonMapper json) {
+        this.farm = farm; this.forecast = forecast; this.plans = plans; this.rabbit = rabbit; this.json = json;
     }
     @Bean static TopicExchange events() { return new TopicExchange("aquawise.events"); }
-    record Input(@NotNull UUID plotId, @NotNull LocalDate date, @PositiveOrZero @Max(100) double et0,
+    /** Without et0, MS4 asks MS2 for the forecast at the plot's coordinates. */
+    record Input(@NotNull UUID plotId, @NotNull LocalDate date, @PositiveOrZero @Max(100) Double et0,
                  @Positive @Max(10) double kc, @DecimalMin("0.01") @Max(1) double efficiency) {}
 
     WaterPlan create(Input input, String token) {
@@ -65,7 +73,17 @@ class WaterPlanService {
         WaterPlan plan = new WaterPlan();
         plan.plotId = input.plotId();
         plan.date = input.date();
-        double etc = calculator.calculateETc(input.et0(), input.kc());
+        if (input.et0() != null) {
+            plan.et0Mm = input.et0();
+            plan.et0Source = "MANUAL";
+        } else {
+            var weather = forecast.find(access.latitude(), access.longitude(), input.date());
+            plan.et0Mm = weather.et0Mm();
+            plan.et0Source = weather.provider();
+            plan.staleWeather = weather.stale();
+            plan.demoWeather = weather.demoData();
+        }
+        double etc = calculator.calculateETc(plan.et0Mm, input.kc());
         plan.cropUseM3 = calculator.calculateCropUse(etc, access.areaM2());
         plan.grossM3 = calculator.calculateGrossVolume(plan.cropUseM3, input.efficiency());
         plans.save(plan);

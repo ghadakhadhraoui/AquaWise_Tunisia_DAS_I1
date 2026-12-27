@@ -47,6 +47,7 @@ export class LivePage {
   area = 5000;
   date = new Date().toLocaleDateString('sv-SE', {timeZone: 'Africa/Tunis'});
   et0 = 6;
+  forecastEt0 = true;
   kc = 1.15;
   efficiency = 90;
   volume = 60;
@@ -114,10 +115,12 @@ export class LivePage {
 
   plan() {
     this.run(async () => {
-      const plan = await firstValueFrom(this.http.post<{grossM3:number}>('/api/ms4/api/v1/water-plans', {
-        plotId: this.plotId, date: this.date, et0: this.et0, kc: this.kc, efficiency: this.efficiency / 100
+      const plan = await firstValueFrom(this.http.post<{grossM3:number; et0Mm:number; et0Source:string; staleWeather:boolean|null; demoWeather:boolean|null}>('/api/ms4/api/v1/water-plans', {
+        plotId: this.plotId, date: this.date, et0: this.forecastEt0 ? null : this.et0, kc: this.kc, efficiency: this.efficiency / 100
       }));
-      this.message.set('MS4 saved a plan for ' + plan.grossM3.toFixed(2) + ' m³. Refresh if delivery is pending.');
+      const source = plan.et0Source === 'MANUAL' ? 'entered by you'
+        : 'from MS2, ' + plan.et0Source + (plan.demoWeather ? ', simulated' : plan.staleWeather ? ', saved forecast' : '');
+      this.message.set(`MS4 saved a plan for ${plan.grossM3.toFixed(2)} m³ with ET₀ ${plan.et0Mm} mm (${source}). Refresh if delivery is pending.`);
       await this.refresh(plan.grossM3);
     });
   }

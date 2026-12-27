@@ -27,9 +27,10 @@
     }
   </aw-card>
   @if (plotId) {
-    <aw-card title="Daily water plan" subtitle="Enter reference evapotranspiration, crop coefficient and application efficiency.">
+    <aw-card title="Daily water plan" subtitle="MS4 can take reference evapotranspiration (ET₀) from the MS2 forecast, from today to 15 days ahead.">
       <form class="fields" (ngSubmit)="plan()" #estimate="ngForm">
-        <label class="field">ET₀ (mm)<input type="number" name="et0" step="any" min="0" max="100" required [(ngModel)]="et0"></label>
+        <label class="field">ET₀ source<select name="et0Source" [(ngModel)]="forecastEt0"><option [ngValue]="true">MS2 weather forecast</option><option [ngValue]="false">Enter it myself</option></select></label>
+        @if (!forecastEt0) { <label class="field">ET₀ (mm)<input type="number" name="et0" step="any" min="0" max="100" required [(ngModel)]="et0"></label> }
         <label class="field">Kc<input type="number" name="kc" step="any" min="0.001" max="10" required [(ngModel)]="kc"></label>
         <label class="field">Efficiency (%)<input type="number" name="efficiency" min="1" max="100" required [(ngModel)]="efficiency"></label>
         <button class="btn primary" [disabled]="busy() || estimate.invalid || !date">Save plan</button>
