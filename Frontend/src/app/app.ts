@@ -46,6 +46,19 @@ interface PlotEnvironment {
   soilObservation: { texture: string; pH: number | null; source: string; sourceTimestamp: string };
 }
 
+interface ServiceConnection { caller: string; target: string; targetUrl: string; response: string; }
+type ForecastAlertType = 'HIGH_TEMPERATURE' | 'HEAVY_RAINFALL' | 'PROLONGED_DRY_WEATHER';
+interface ForecastAlert { id: string; name: string; type: ForecastAlertType; threshold: number; enabled: boolean; version: number; }
+interface RiskResult {
+  alertId: string; status: 'DISABLED' | 'RISK' | 'CLEAR' | 'UNKNOWN';
+  matches: { forecastStart: string; forecastEnd: string }[];
+}
+interface RiskReport { forecast: FarmForecast; notificationsCreated: number; results: RiskResult[]; }
+interface FarmForecast {
+  provider: string; fetchedAt: string; stale: boolean; demoData: boolean;
+  days: { date: string; et0Mm: number | null; rainMm: number | null; temperatureC: number | null }[];
+}
+
 @Component({
   selector: 'app-root',
   imports: [DatePipe, FormsModule, NgTemplateOutlet],
@@ -83,7 +96,7 @@ export class App implements OnInit {
   readonly checking = signal(false);
   readonly farms = signal<FarmReference[]>([]);
   readonly selectedFarmId = signal('');
-  readonly sections = [{ id: 'overview', label: 'My farm environment' }, { id: 'rules', label: 'Weather conditions' }, { id: 'alerts', label: 'Alert history' }, { id: 'notifications', label: 'Notifications' }];
+  readonly sections = [{ id: 'overview', label: 'My farm environment' }, { id: 'rules', label: 'Weather conditions' }, { id: 'forecast', label: 'Forecast alerts' }, { id: 'alerts', label: 'Alert history' }, { id: 'notifications', label: 'Notifications' }];
   readonly metricOptions: { key: WeatherMetric; label: string; unit: string; min: number; max: number }[] = [
     { key: 'TEMPERATURE_C', label: 'Snapshot temperature', unit: '°C', min: -20, max: 60 },
     { key: 'DAILY_MAX_TEMPERATURE_C', label: 'Daily maximum temperature', unit: '°C', min: -20, max: 60 },
@@ -123,6 +136,12 @@ export class App implements OnInit {
   readonly environmentLoading = signal(false);
   readonly environmentError = signal('');
   private environmentRequest = 0;
+  readonly forecast = signal<FarmForecast | null>(null);
+  readonly forecastLoading = signal(false);
+  readonly forecastError = signal('');
+  private forecastRequest = 0;
+  readonly connection = signal<ServiceConnection | null>(null);
+  readonly connectionState = signal<'IDLE' | 'CHECKING' | 'CONNECTED' | 'UNAVAILABLE'>('IDLE');
   readonly tab = signal('overview');
   readonly rules = signal<AlertRule[]>([]);
   readonly alerts = signal<EnvironmentalAlert[]>([]);
@@ -134,7 +153,7 @@ export class App implements OnInit {
   readonly managementLoading = signal(false);
   readonly showRuleForm = signal(false);
   readonly unreadOnly = signal(false);
-  readonly pendingDelete = signal<{ kind: 'rule' | 'notification'; id: string; name: string } | null>(null);
+  readonly pendingDelete = signal<{ kind: 'rule' | 'notification' | 'forecast'; id: string; name: string } | null>(null);
   editingRule: AlertRule | null = null;
   ruleForm = this.emptyRule();
   private managementRequest = 0;
@@ -150,7 +169,7 @@ export class App implements OnInit {
       && (this.conditionFilter() === 'all' || rule.enabled === (this.conditionFilter() === 'enabled')));
   }
   sectionTitle(): string {
-    return ({ overview: 'Your farm, in focus.', rules: 'Weather conditions', alerts: 'Alert history', notifications: 'Your notification center', farms: 'My farms', crops: 'Crops', water: 'Water management', journal: 'Irrigation journal' } as Record<string, string>)[this.tab()] ?? 'Environment';
+    return ({ overview: 'Your farm, in focus.', rules: 'Weather conditions', forecast: 'Forecast alerts', alerts: 'Alert history', notifications: 'Your notification center', farms: 'My farms', crops: 'Crops', water: 'Water management', journal: 'Irrigation journal' } as Record<string, string>)[this.tab()] ?? 'Environment';
   }
   setSection(section: string): void {
     this.tab.set(section); this.mobileNav.set(false);
@@ -159,7 +178,7 @@ export class App implements OnInit {
   }
   private readSection(): void {
     const section = window.location.hash.slice(1);
-    this.tab.set(['overview', 'rules', 'alerts', 'notifications', 'farms', 'crops', 'water', 'journal'].includes(section) ? section : 'overview');
+    this.tab.set(['overview', 'rules', 'forecast', 'alerts', 'notifications', 'farms', 'crops', 'water', 'journal'].includes(section) ? section : 'overview');
   }
   monthName(month: number): string { return new Date(Date.UTC(2000, month - 1, 1)).toLocaleString('en', { month: 'long', timeZone: 'UTC' }); }
   weatherDay(day: string | null): string {
@@ -171,13 +190,13 @@ export class App implements OnInit {
     return `Notify me when ${this.metricInfo().label.toLowerCase()} ${phrase} ${this.ruleForm.threshold ?? '…'} ${this.metricInfo().unit}.`;
   }
   notificationResolved(item: EnvironmentNotification): boolean { return this.alerts().some(alert => alert.id === item.alertId && alert.status === 'RESOLVED'); }
-  modalOpen(): boolean { return this.showRuleForm() || this.notificationOpen() || this.pendingDelete() !== null; }
+  modalOpen(): boolean { return this.showRuleForm() || this.showForecastForm() || this.notificationOpen() || this.pendingDelete() !== null; }
   private focusDialog(id: string): void { setTimeout(() => document.getElementById(id)?.focus(), 0); }
   private restoreFocus(): void { setTimeout(() => this.focusReturn?.isConnected ? this.focusReturn.focus() : document.getElementById('workspace-heading')?.focus(), 0); }
   closeRuleForm(): void { if (this.busy()) return; this.showRuleForm.set(false); this.ruleValidation.set(''); this.restoreFocus(); }
   openNotifications(): void { this.focusReturn = document.activeElement as HTMLElement; this.notificationOpen.set(true); this.focusDialog('notification-heading'); }
   closeNotifications(): void { this.notificationOpen.set(false); this.restoreFocus(); }
-  askDelete(kind: 'rule' | 'notification', id: string, name: string): void {
+  askDelete(kind: 'rule' | 'notification' | 'forecast', id: string, name: string): void {
     this.focusReturn = document.activeElement as HTMLElement;
     this.pendingDelete.set({ kind, id, name }); this.focusDialog('cancel-delete');
   }
@@ -186,7 +205,7 @@ export class App implements OnInit {
   onDialogKey(event: KeyboardEvent): void {
     if (!this.modalOpen()) { if (event.key === 'Escape') this.mobileNav.set(false); return; }
     if (event.key === 'Escape' && !this.busy()) {
-      if (this.pendingDelete()) this.cancelDelete(); else if (this.notificationOpen()) this.closeNotifications(); else this.closeRuleForm();
+      if (this.pendingDelete()) this.cancelDelete(); else if (this.notificationOpen()) this.closeNotifications(); else if (this.showForecastForm()) this.closeForecastForm(); else this.closeRuleForm();
       event.preventDefault(); return;
     }
     if (event.key === 'Tab') {
@@ -231,14 +250,16 @@ export class App implements OnInit {
     this.managementError.set('');
     try {
       const query = `?farmId=${encodeURIComponent(farmId)}`;
-      const [rules, alerts, notifications, count] = await Promise.all([
+      const [rules, alerts, notifications, count, forecastAlerts] = await Promise.all([
         this.api<AlertRule[]>(`/farms/${farmId}/conditions`),
         this.api<EnvironmentalAlert[]>(`/farms/${farmId}/alerts`),
         this.api<EnvironmentNotification[]>(`/notifications${query}`),
         this.api<{ count: number }>(`/notifications/unread-count${query}`),
+        this.api<ForecastAlert[]>(`/farms/${farmId}/forecast-alerts`),
       ]);
       if (request === this.managementRequest && farmId === this.selectedFarmId()) {
         this.rules.set(rules); this.alerts.set(alerts); this.notifications.set(notifications); this.unreadCount.set(count.count);
+        this.forecastAlerts.set(forecastAlerts);
       }
     } catch (error) {
       if (request === this.managementRequest) this.managementError.set(error instanceof Error ? error.message : 'Could not load workspace data.');
@@ -304,8 +325,10 @@ export class App implements OnInit {
   async confirmDelete(): Promise<void> {
     const item = this.pendingDelete(); if (!item) return;
     this.pendingDelete.set(null);
-    await this.action(() => this.api(item.kind === 'rule' ? `/farms/${this.selectedFarmId()}/conditions/${item.id}` : `/notifications/${item.id}`, 'DELETE'),
-      item.kind === 'rule' ? 'Weather condition deleted. Its alerts and notifications are preserved.' : 'Notification deleted.');
+    await this.action(() => this.api(item.kind === 'rule' ? `/farms/${this.selectedFarmId()}/conditions/${item.id}`
+        : item.kind === 'forecast' ? `/farms/${this.selectedFarmId()}/forecast-alerts/${item.id}` : `/notifications/${item.id}`, 'DELETE'),
+      item.kind === 'rule' ? 'Weather condition deleted. Its alerts and notifications are preserved.'
+        : item.kind === 'forecast' ? 'Forecast alert deleted.' : 'Notification deleted.');
     this.notificationOpen() ? this.focusDialog('notification-heading') : this.restoreFocus();
   }
 
@@ -337,6 +360,7 @@ export class App implements OnInit {
     this.selectedFarmId.set(farmId);
     ++this.managementRequest;
     this.rules.set([]); this.alerts.set([]); this.notifications.set([]); this.unreadCount.set(0);
+    this.forecastAlerts.set([]); this.riskReport.set(null); this.showForecastForm.set(false);
     this.showRuleForm.set(false); this.pendingDelete.set(null); this.actionMessage.set(''); this.managementError.set('');
     this.conditionSearch.set(''); this.conditionFilter.set('all'); this.ruleValidation.set('');
     void this.loadEnvironment();
@@ -356,6 +380,8 @@ export class App implements OnInit {
         if (!this.selectedFarmId()) this.selectedFarmId.set(farms[0].id);
       }
       const farmId = this.selectedFarmId();
+      void this.loadRisks(farmId);
+      void this.loadForecast(farmId); // Separate, so the page still works when Open-Meteo is down.
       const response = await fetch(`/api/v1/environment/farms/${encodeURIComponent(farmId)}/weather`, {
         cache: 'no-store', signal: AbortSignal.timeout(8000),
       });
@@ -384,6 +410,140 @@ export class App implements OnInit {
     } finally {
       if (request === this.environmentRequest) this.environmentLoading.set(false);
     }
+  }
+
+  async loadForecast(farmId = this.selectedFarmId()): Promise<void> {
+    const request = ++this.forecastRequest;
+    this.forecast.set(null); this.forecastError.set(''); this.forecastLoading.set(true);
+    try {
+      const forecast = await this.api<FarmForecast>(`/farms/${encodeURIComponent(farmId)}/forecast`);
+      if (request === this.forecastRequest) this.forecast.set(forecast);
+    } catch {
+      if (request === this.forecastRequest) this.forecastError.set('The forecast is unavailable right now. The rest of this page still works.');
+    } finally { if (request === this.forecastRequest) this.forecastLoading.set(false); }
+  }
+  forecastLabel(forecast: FarmForecast): string {
+    return forecast.demoData ? 'Simulated forecast' : forecast.stale ? 'Saved forecast' : 'Real forecast';
+  }
+
+  // ---- Forecast alerts: the farmer's limits, compared with the next 7 days ----
+  readonly forecastAlerts = signal<ForecastAlert[]>([]);
+  readonly riskReport = signal<RiskReport | null>(null);
+  readonly riskError = signal('');
+  readonly showForecastForm = signal(false);
+  readonly forecastValidation = signal('');
+  readonly alertTypes: { key: ForecastAlertType; label: string; unit: string; min: number; max: number; step: number; suggested: number; icon: string }[] = [
+    { key: 'HIGH_TEMPERATURE', label: 'High temperature', unit: '°C', min: -20, max: 60, step: 0.1, suggested: 35, icon: 'sun' },
+    { key: 'HEAVY_RAINFALL', label: 'Heavy rain', unit: 'mm', min: 0.1, max: 500, step: 0.1, suggested: 20, icon: 'rain' },
+    { key: 'PROLONGED_DRY_WEATHER', label: 'Dry spell', unit: 'days', min: 2, max: 7, step: 1, suggested: 3, icon: 'clock' },
+  ];
+  editingForecast: ForecastAlert | null = null;
+  forecastForm = this.emptyForecastForm();
+  private riskRequest = 0;
+
+  private emptyForecastForm() {
+    return { name: '', type: 'HIGH_TEMPERATURE' as ForecastAlertType, threshold: 35 as number | null, enabled: true };
+  }
+  alertType(key: ForecastAlertType) { return this.alertTypes.find(type => type.key === key) ?? this.alertTypes[0]; }
+  changeForecastType(type: ForecastAlertType): void { this.forecastForm.type = type; this.forecastForm.threshold = this.alertType(type).suggested; }
+  alertSentence(type: ForecastAlertType, threshold: number | null): string {
+    const value = threshold ?? '…';
+    return ({ HIGH_TEMPERATURE: `Warn me when a day reaches ${value} °C or more.`,
+      HEAVY_RAINFALL: `Warn me when a day brings ${value} mm of rain or more.`,
+      PROLONGED_DRY_WEATHER: `Warn me when the next ${value} days all have less than 1 mm of rain.` })[type];
+  }
+  risk(alert: ForecastAlert): RiskResult | undefined { return this.riskReport()?.results.find(result => result.alertId === alert.id); }
+  riskLabel(alert: ForecastAlert): string {
+    if (!alert.enabled) return 'Disabled';
+    const status = this.risk(alert)?.status;
+    return status === 'RISK' ? 'Risk ahead' : status === 'CLEAR' ? 'No risk found' : status === 'UNKNOWN' ? 'Data missing' : 'Not checked';
+  }
+  riskCount(): number { return this.forecastAlerts().filter(alert => alert.enabled && this.risk(alert)?.status === 'RISK').length; }
+  riskHeading(): string {
+    const count = this.riskCount(), active = this.forecastAlerts().filter(alert => alert.enabled);
+    if (count) return `${count} risk${count === 1 ? '' : 's'} ahead`;
+    if (!this.riskReport() || !active.length) return 'Your forecast alerts';
+    return active.every(alert => this.risk(alert)?.status === 'CLEAR') ? 'No risk found' : 'Some risks could not be checked';
+  }
+  isRiskDay(alert: ForecastAlert, date: string): boolean {
+    return alert.enabled && !!this.risk(alert)?.matches.some(match => match.forecastStart <= date && date <= match.forecastEnd);
+  }
+  riskValue(alert: ForecastAlert, day: FarmForecast['days'][number]): string {
+    const value = alert.type === 'HIGH_TEMPERATURE' ? day.temperatureC : day.rainMm;
+    return value === null ? '—' : `${value}${alert.type === 'HIGH_TEMPERATURE' ? '°' : ''}`;
+  }
+  async loadRisks(farmId = this.selectedFarmId()): Promise<void> {
+    const request = ++this.riskRequest;
+    this.riskReport.set(null); this.riskError.set('');
+    try {
+      const report = await this.api<RiskReport>(`/farms/${farmId}/forecast-risks`);
+      if (request === this.riskRequest) this.riskReport.set(report);
+    } catch {
+      if (request === this.riskRequest) this.riskError.set('The forecast is unavailable, so risks cannot be checked. You can still manage your alerts.');
+    }
+  }
+  /** Compares every alert with the forecast; MS2 creates the notifications. */
+  private async runRiskCheck(farmId: string): Promise<RiskReport> {
+    const request = ++this.riskRequest;
+    const report = await this.api<RiskReport>(`/farms/${farmId}/forecast-risks/check`, 'POST');
+    if (request === this.riskRequest) { this.riskReport.set(report); this.riskError.set(''); }
+    return report;
+  }
+  async checkRisks(): Promise<void> {
+    let summary = '';
+    await this.action(async () => {
+      const report = await this.runRiskCheck(this.selectedFarmId());
+      const risks = report.results.filter(result => result.status === 'RISK').length;
+      summary = `Next 7 days checked: ${risks} risk${risks === 1 ? '' : 's'} found, ${report.notificationsCreated} new notification${report.notificationsCreated === 1 ? '' : 's'}.`;
+    }, () => summary);
+  }
+  newForecastAlert(): void {
+    this.focusReturn = document.activeElement as HTMLElement; this.editingForecast = null; this.forecastForm = this.emptyForecastForm();
+    this.forecastValidation.set(''); this.managementError.set(''); this.showForecastForm.set(true); this.focusDialog('forecast-name');
+  }
+  editForecastAlert(alert: ForecastAlert): void {
+    this.focusReturn = document.activeElement as HTMLElement; this.editingForecast = alert;
+    this.forecastForm = { name: alert.name, type: alert.type, threshold: alert.threshold, enabled: alert.enabled };
+    this.forecastValidation.set(''); this.managementError.set(''); this.showForecastForm.set(true); this.focusDialog('forecast-name');
+  }
+  closeForecastForm(): void { if (this.busy()) return; this.showForecastForm.set(false); this.restoreFocus(); }
+  async saveForecastAlert(): Promise<void> {
+    const type = this.alertType(this.forecastForm.type), value = this.forecastForm.threshold, name = this.forecastForm.name.trim();
+    const wholeDays = type.key !== 'PROLONGED_DRY_WEATHER' || Number.isInteger(value);
+    if (!name || value === null || !Number.isFinite(value) || value < type.min || value > type.max || !wholeDays) {
+      this.forecastValidation.set(`Enter a name and a limit between ${type.min} and ${type.max} ${type.unit}${wholeDays ? '' : ', in whole days'}.`); return;
+    }
+    this.forecastValidation.set('');
+    await this.storeForecastAlert(this.editingForecast, { ...this.forecastForm, name });
+    if (!this.showForecastForm()) this.restoreFocus();
+  }
+  async toggleForecastAlert(alert: ForecastAlert): Promise<void> {
+    await this.storeForecastAlert(alert, { name: alert.name, type: alert.type, threshold: alert.threshold, enabled: !alert.enabled });
+  }
+  private async storeForecastAlert(current: ForecastAlert | null, form: { name: string; type: ForecastAlertType; threshold: number | null; enabled: boolean }): Promise<void> {
+    const farmId = this.selectedFarmId();
+    let message = '';
+    await this.action(async () => {
+      const saved = await this.api<ForecastAlert>(`/farms/${farmId}/forecast-alerts${current ? '/' + current.id : ''}`, current ? 'PUT' : 'POST', { ...form, version: current?.version });
+      this.showForecastForm.set(false);
+      try {
+        const report = await this.runRiskCheck(farmId);
+        const status = report.results.find(result => result.alertId === saved.id)?.status;
+        message = !saved.enabled ? 'Forecast alert saved and disabled.'
+          : status === 'RISK' ? 'Risk ahead! Open the bell to see the notification.'
+          : status === 'UNKNOWN' ? 'Alert saved. Some forecast values are missing, so the risk is unknown.'
+          : 'Alert saved. No risk found in the next 7 days.';
+      } catch { message = 'Alert saved. The forecast is unavailable, so MS2 will check it later.'; }
+    }, () => message);
+  }
+
+  /** Asks MS2 to find MS4 in Eureka and call it. The browser does not call MS4 itself. */
+  async checkConnection(): Promise<void> {
+    this.connection.set(null); this.connectionState.set('CHECKING');
+    try {
+      this.connection.set(await this.api<ServiceConnection>('/connections/MS4'));
+      this.connectionState.set('CONNECTED');
+    } catch { this.connectionState.set('UNAVAILABLE'); }
   }
 
   async refresh(): Promise<void> {
