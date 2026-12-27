@@ -1,0 +1,18 @@
+<aw-heading title="Leaf Check" description="Measure visible colour in a well-lit close-up. This check cannot diagnose disease." />
+<aw-card title="Leaf image">
+  <label class="field">Crop (for your reference only)
+    <select [formControl]="crop">@for (name of crops; track name) { <option [value]="name">{{ name }}</option> }</select>
+  </label>
+  <label class="field">Choose an image<input type="file" accept="image/jpeg,image/png,image/webp" [disabled]="busy()" (change)="preview($any($event.target).files?.[0])" /></label>
+  <div class="img-preview">
+    @if (message()) { <p role="status">{{ message() }}</p> }
+    @if (image(); as url) { <img [src]="url" alt="Selected leaf" (load)="loaded()" (error)="failed()" /> }
+  </div>
+</aw-card>
+<aw-card title="Screening result">
+  <p>JPEG, PNG or WebP, up to 5 MB. Screening sends the photo through the Gateway without storing it.</p>
+  @if (account()) {
+    <button class="btn primary" [disabled]="!image() || busy()" (click)="screen()">Screen leaf</button>
+  } @else { <button class="btn primary" (click)="signIn()">Sign in with Keycloak</button> }
+  <p role="status">{{ result() }}</p>
+</aw-card>

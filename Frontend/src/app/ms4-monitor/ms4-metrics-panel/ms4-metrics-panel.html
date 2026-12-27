@@ -1,0 +1,145 @@
+<ng-template #state let-reading>
+  @if (reading.support === 'unsupported') {
+    <span class="na">Not exposed by MS4</span>
+  } @else if (reading.freshness === 'stale') {
+    <span class="stale-tag" [title]="'Latest read failed: ' + reading.error"
+      >STALE · {{ formatClock(reading.fetchedAt) }}</span
+    >
+  } @else if (reading.freshness === 'failed') {
+    <span class="na" [title]="reading.error ?? ''">Unavailable</span>
+  }
+</ng-template>
+
+<div class="metrics-head">
+  <h3>Runtime metrics</h3>
+  <p class="muted">
+    Sampled every {{ settings.intervalMs() / 1000 }} s · last {{ store.historyLimit }} samples kept
+    in memory (≈ {{ windowMinutes() }} min) · history starts when this page opens.
+  </p>
+</div>
+
+<div class="tiles">
+  <div class="tile card">
+    <div class="tile-label">Process CPU <span class="mono">process.cpu.usage</span></div>
+    <div class="tile-value" [class.dim]="cpu().freshness !== 'current'">
+      {{ formatFractionAsPercent(cpu().value) }}
+    </div>
+    <div class="tile-foot">
+      fraction × 100, share of all cores
+      <ng-container *ngTemplateOutlet="state; context: { $implicit: cpu() }" />
+    </div>
+  </div>
+
+  <div class="tile card">
+    <div class="tile-label">Heap memory <span class="mono">jvm.memory.used</span></div>
+    <div class="tile-value" [class.dim]="heapUsed().freshness !== 'current'">
+      {{ formatBytes(heapUsed().value) }}
+    </div>
+    <div
+      class="bar"
+      role="meter"
+      aria-label="Heap used of maximum"
+      aria-valuemin="0"
+      aria-valuemax="100"
+      [attr.aria-valuenow]="heapPercent()"
+    >
+      <span [style.width.%]="heapPercent() ?? 0"></span>
+    </div>
+    <div class="tile-foot">
+      of {{ formatBytes(heapMax().value) }} max (area:heap)
+      @if (heapPercent() !== null) {
+        · {{ percent(heapPercent()!) }}
+      }
+      <ng-container *ngTemplateOutlet="state; context: { $implicit: heapUsed() }" />
+    </div>
+  </div>
+
+  <div class="tile card">
+    <div class="tile-label">Uptime <span class="mono">process.uptime</span></div>
+    <div class="tile-value" [class.dim]="uptime().freshness !== 'current'">
+      {{ formatDuration(uptime().value) }}
+    </div>
+    <div class="tile-foot">
+      since JVM start <ng-container *ngTemplateOutlet="state; context: { $implicit: uptime() }" />
+    </div>
+  </div>
+
+  <div class="tile card">
+    <div class="tile-label">Live threads <span class="mono">jvm.threads.live</span></div>
+    <div class="tile-value" [class.dim]="threads().freshness !== 'current'">
+      {{ formatCount(threads().value) }}
+    </div>
+    <div class="tile-foot">
+      daemon + non-daemon
+      <ng-container *ngTemplateOutlet="state; context: { $implicit: threads() }" />
+    </div>
+  </div>
+
+  <div class="tile card">
+    <div class="tile-label">HTTP requests <span class="mono">http.server.requests</span></div>
+    <div class="tile-value" [class.dim]="httpCount().freshness !== 'current'">
+      {{ formatCount(httpCount().value) }}
+    </div>
+    <div class="tile-foot">
+      mean {{ formatMilliseconds(httpMeanMs()) }} · max
+      {{ formatMilliseconds(httpMax().value === null ? null : httpMax().value! * 1000) }}
+      <ng-container *ngTemplateOutlet="state; context: { $implicit: httpCount() }" />
+      <br />all URIs since start-up, including this dashboard's polling
+    </div>
+  </div>
+
+  <div class="tile card">
+    <div class="tile-label">
+      Water-demand preview API <span class="mono">uri:{{ store.previewUri }}</span>
+    </div>
+    @if (preview().tracked) {
+      <div class="tile-value" [class.dim]="preview().freshness !== 'current'">
+        {{ formatCount(preview().count) }}
+      </div>
+      <div class="tile-foot">business calls · mean {{ formatMilliseconds(preview().meanMs) }}</div>
+    } @else {
+      <div class="tile-value dim">—</div>
+      <div class="tile-foot">No preview call recorded since MS4 started</div>
+    }
+  </div>
+</div>
+
+<div class="charts">
+  <app-line-chart
+    label="Process CPU"
+    source="process.cpu.usage × 100"
+    [points]="cpuPoints()"
+    [format]="percent"
+    [floorMax]="5"
+    tone="teal"
+  />
+  <app-line-chart
+    label="Heap used"
+    source="jvm.memory.used?tag=area:heap"
+    [points]="heapPoints()"
+    [format]="bytes"
+    [floorMax]="64 * 1024 * 1024"
+    tone="water"
+  />
+  <app-line-chart
+    label="Request rate"
+    source="Δ http.server.requests COUNT / Δt"
+    [points]="ratePoints()"
+    [format]="rate"
+    [floorMax]="1"
+    tone="amber"
+  />
+  <app-line-chart
+    label="Live threads"
+    source="jvm.threads.live"
+    [points]="threadPoints()"
+    [format]="count"
+    [floorMax]="10"
+    tone="violet"
+  />
+</div>
+<p class="chart-note muted">
+  Each point is one real poll. Red ticks mark polls where the metric could not be read; they are
+  gaps, not zeros. Request rate needs two consecutive samples and includes the dashboard's own
+  requests (latest interval mean latency: {{ formatMilliseconds(latestIntervalLatency()) }}).
+</p>

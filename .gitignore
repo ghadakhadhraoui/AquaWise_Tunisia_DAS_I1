@@ -1,0 +1,46 @@
+# Java and Spring Boot build output
+target/
+build/
+.gradle/
+out/
+*.class
+*.log
+
+# Frontend dependencies and generated output
+node_modules/
+dist/
+coverage/
+.angular/
+*.tsbuildinfo
+
+# Editor and operating system metadata
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Local environment settings
+.env
+.env.*
+!.env.example
+
+# Python local environments and caches
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Local evaluation demo logs and process IDs
+.demo/
+**/local-build-ca.crt
+
+# Local keys, persisted container state and the supplied assessment handout
+*.key
+*.pem
+*.p12
+*.jks
+mysql-data/
+rabbitmq-data/
+keycloak-data/
+/FollowThis/

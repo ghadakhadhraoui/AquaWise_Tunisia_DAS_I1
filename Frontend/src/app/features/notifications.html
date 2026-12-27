@@ -1,0 +1,19 @@
+<aw-heading title="Notifications" description="Updates for your demonstration workspace." />
+<aw-card title="Farm updates">
+  @if (!store.state().alerts) { <p>Optional reminders are paused.</p> }
+  @if (store.farm() && store.balance().supply && store.balance().left < 0) {
+    <div class="notice">Recorded use exceeds allocated supply.</div>
+  }
+  @if (store.plot() && store.plot()?.efficiency === null) {
+    <div class="notice">Missing plot efficiency. Gross estimates require an efficiency value.</div>
+  }
+  @if (store.plans().length) {
+    <p>Your saved water plan is available.</p>
+    <a class="btn link" routerLink="/water-planner" [queryParams]="{mode:'weekly'}">Open saved plans</a>
+  }
+  @if (reminder()) {
+    <h3>Irrigation reminder</h3><p>If you irrigated today, add the applied volume to your journal.</p>
+    <button class="btn" (click)="actions.irrigation()">Log irrigation</button>
+  }
+  <p class="sub">No environmental warnings in the sample dataset.</p>
+</aw-card>

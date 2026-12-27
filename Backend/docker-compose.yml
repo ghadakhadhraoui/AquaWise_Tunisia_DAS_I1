@@ -1,0 +1,235 @@
+name: aquawise-cp2
+x-runtime: &runtime
+  JAVA_TOOL_OPTIONS: "-Xms48m -Xmx224m -XX:ActiveProcessorCount=2 -XX:TieredStopAtLevel=1 -XX:+UseSerialGC"
+  EUREKA_SERVER_URL: http://eureka:8761/eureka/
+  EUREKA_CLIENT_REGISTRYFETCHINTERVALSECONDS: 5
+  EUREKA_INSTANCE_PREFERIPADDRESS: "true"
+  EUREKA_INSTANCE_LEASERENEWALINTERVALINSECONDS: 5
+  SPRING_CLOUD_LOADBALANCER_CACHE_TTL: 5s
+  SPRING_PROFILES_ACTIVE: docker
+  SPRING_JPA_HIBERNATE_DDL_AUTO: update
+  SPRING_DATASOURCE_HIKARI_MAXIMUMPOOLSIZE: 4
+  KEYCLOAK_ISSUER_URI: http://localhost:8180/realms/aquawise
+  KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/aquawise/protocol/openid-connect/certs
+x-broker: &broker
+  SPRING_RABBITMQ_HOST: rabbitmq
+  SPRING_RABBITMQ_USERNAME: aquawise
+  SPRING_RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-broker_local26}
+x-java: &java
+  restart: on-failure:3
+  healthcheck:
+    test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:$$SERVER_PORT/actuator/health | grep -q UP"]
+    interval: 8s
+    timeout: 6s
+    retries: 30
+    start_period: 60s
+services:
+  mysql:
+    image: mysql:8.4.4
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root_local26}
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./init.sql:/docker-entrypoint-initdb.d/01-aquawise.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysql -h127.0.0.1 -ujournal -pjournal_local26 journal_db -e 'SELECT 1'"]
+      interval: 6s
+      timeout: 5s
+      retries: 30
+  rabbitmq:
+    image: rabbitmq:4.1.3-management
+    hostname: rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: aquawise
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-broker_local26}
+      RABBITMQ_SERVER_ADDITIONAL_ERL_ARGS: "+S 2:2"
+    ports: ["127.0.0.1:15672:15672"]
+    volumes: ["rabbit-data:/var/lib/rabbitmq"]
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_running"]
+      interval: 12s
+      timeout: 10s
+      retries: 20
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.3.3
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KC_ADMIN_PASSWORD:-admin_local26}
+      KC_HOSTNAME: http://localhost:8180
+      KC_HEALTH_ENABLED: "true"
+      JAVA_OPTS_KC_HEAP: "-Xms96m -Xmx384m"
+      JAVA_OPTS_APPEND: "-XX:ActiveProcessorCount=2"
+    ports: ["127.0.0.1:8180:8080"]
+    volumes:
+      - keycloak-data:/opt/keycloak/data
+      - ../Documentation/aquawise-realm.json:/opt/keycloak/data/import/aquawise-realm.json:ro
+    healthcheck:
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.0\r\n\r\n' >&3 && grep -q '200 OK' <&3"]
+      interval: 10s
+      timeout: 6s
+      retries: 35
+      start_period: 90s
+  eureka:
+    <<: *java
+    build:
+      context: ..
+      dockerfile: Backend/Dockerfile
+      args: { MODULE: eureka-server }
+    environment:
+      <<: *runtime
+      SERVER_PORT: 8761
+      EUREKA_SERVER_RESPONSECACHEUPDATEINTERVALMS: 3000
+    ports: ["127.0.0.1:8761:8761"]
+  gateway:
+    <<: *java
+    build:
+      context: ..
+      dockerfile: Backend/Dockerfile
+      args: { MODULE: api-gateway }
+    environment:
+      <<: *runtime
+      SERVER_PORT: 8080
+    ports: ["127.0.0.1:18080:8080"]
+    depends_on:
+      eureka: { condition: service_healthy }
+      keycloak: { condition: service_healthy }
+  ms1:
+    <<: *java
+    build:
+      context: ..
+      dockerfile: Backend/Dockerfile
+      args: { MODULE: farm-plot-service }
+    environment:
+      <<: *runtime
+      SERVER_PORT: 8081
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/farm_db?allowPublicKeyRetrieval=true&useSSL=false&serverTimezone=UTC
+      SPRING_DATASOURCE_USERNAME: farm
+      SPRING_DATASOURCE_PASSWORD: farm_local26
+    depends_on:
+      eureka: { condition: service_healthy }
+      keycloak: { condition: service_healthy }
+      mysql: { condition: service_healthy }
+  ms2:
+    <<: *java
+    build:
+      context: ..
+      dockerfile: Backend/Dockerfile
+      args: { MODULE: agro-environment-service }
+    environment:
+      <<: *runtime
+      SERVER_PORT: 8082
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/environment_db?allowPublicKeyRetrieval=true&useSSL=false&serverTimezone=UTC
+      SPRING_DATASOURCE_USERNAME: environment
+      SPRING_DATASOURCE_PASSWORD: environment_local26
+    depends_on:
+      eureka: { condition: service_healthy }
+      keycloak: { condition: service_healthy }
+      mysql: { condition: service_healthy }
+  ms3:
+    <<: *java
+    build:
+      context: ..
+      dockerfile: Backend/Dockerfile
+      args: { MODULE: crop-suitability-service }
+    environment:
+      <<: *runtime
+      SERVER_PORT: 8083
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/crop_db?allowPublicKeyRetrieval=true&useSSL=false&serverTimezone=UTC
+      SPRING_DATASOURCE_USERNAME: crop
+      SPRING_DATASOURCE_PASSWORD: crop_local26
+    depends_on:
+      eureka: { condition: service_healthy }
+      keycloak: { condition: service_healthy }
+      mysql: { condition: service_healthy }
+  ms5:
+    <<: *java
+    build:
+      context: ..
+      dockerfile: Backend/Dockerfile
+      args: { MODULE: water-budget-service }
+    environment:
+      <<: [*runtime, *broker]
+      SERVER_PORT: 8085
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/supply_db?allowPublicKeyRetrieval=true&useSSL=false&serverTimezone=UTC
+      SPRING_DATASOURCE_USERNAME: supply
+      SPRING_DATASOURCE_PASSWORD: supply_local26
+    depends_on:
+      eureka: { condition: service_healthy }
+      keycloak: { condition: service_healthy }
+      mysql: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+  ms6:
+    <<: *java
+    build:
+      context: ..
+      dockerfile: Backend/Dockerfile
+      args: { MODULE: irrigation-journal-service }
+    environment:
+      <<: [*runtime, *broker]
+      SERVER_PORT: 8086
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/journal_db?allowPublicKeyRetrieval=true&useSSL=false&serverTimezone=UTC
+      SPRING_DATASOURCE_USERNAME: journal
+      SPRING_DATASOURCE_PASSWORD: journal_local26
+      SERVER_ADDRESS: 0.0.0.0
+      SERVICE_HOSTNAME: ms6
+      # Keep heartbeats independent of the registry's cached view of this instance.
+      # Compose still verifies Actuator, including MySQL and RabbitMQ.
+      EUREKA_CLIENT_HEALTHCHECK_ENABLED: "false"
+    depends_on:
+      eureka: { condition: service_healthy }
+      keycloak: { condition: service_healthy }
+      mysql: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+      ms5: { condition: service_healthy }
+  ms4:
+    <<: *java
+    build:
+      context: ..
+      dockerfile: Backend/Dockerfile
+      args: { MODULE: water-demand-service }
+    environment:
+      <<: [*runtime, *broker]
+      SERVER_PORT: 8084
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/water_estimate_db?allowPublicKeyRetrieval=true&useSSL=false&serverTimezone=UTC
+      SPRING_DATASOURCE_USERNAME: water_estimate
+      SPRING_DATASOURCE_PASSWORD: water_estimate_local26
+    depends_on:
+      eureka: { condition: service_healthy }
+      keycloak: { condition: service_healthy }
+      mysql: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+      ms6: { condition: service_healthy }
+  leaf-screening:
+    build: ./leaf-screening
+    environment:
+      EUREKA_URL: http://eureka:8761/eureka
+    depends_on:
+      eureka: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+  frontend:
+    build: ../Frontend
+    ports: ["127.0.0.1:4200:80"]
+    depends_on:
+      gateway: { condition: service_healthy }
+      ms1: { condition: service_healthy }
+      ms2: { condition: service_healthy }
+      ms3: { condition: service_healthy }
+      ms4: { condition: service_healthy }
+      leaf-screening: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+networks:
+  default:
+    driver: bridge
+volumes:
+  mysql-data:
+  rabbit-data:
+  keycloak-data:

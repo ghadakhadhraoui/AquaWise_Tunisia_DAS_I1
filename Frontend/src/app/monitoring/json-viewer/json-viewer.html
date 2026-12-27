@@ -1,0 +1,59 @@
+<article class="viewer card">
+  <header class="viewer-head">
+    <div>
+      <h4>{{ title() }}</h4>
+      <code class="mono">GET {{ backendPath() }}</code>
+    </div>
+    <div class="actions">
+      @if (stale()) {
+        <span class="stale-tag">STALE</span>
+      }
+      <button
+        type="button"
+        class="btn btn--small"
+        (click)="copy()"
+        [disabled]="!pretty()"
+        aria-live="polite"
+      >
+        {{
+          copyState() === 'copied'
+            ? 'Copied ✓'
+            : copyState() === 'failed'
+              ? 'Copy failed'
+              : 'Copy JSON'
+        }}
+      </button>
+    </div>
+  </header>
+
+  @if (shown(); as response) {
+    <p class="meta num">
+      <span>HTTP {{ response.status ?? '—' }}</span>
+      <span class="mono">{{ response.contentType ?? 'no content type' }}</span>
+      <span>{{ response.durationMs }} ms</span>
+      <span>Retrieved {{ formatClock(response.fetchedAt) }}</span>
+    </p>
+  }
+
+  @if (failedLatest(); as failed) {
+    <p class="notice" [class.notice--error]="!stale()">
+      Latest attempt at {{ formatClock(failed.fetchedAt) }} failed: {{ failed.error }}.
+      @if (stale()) {
+        Showing the last successful response, which is not current.
+      }
+    </p>
+  }
+
+  @if (tokens().length > 0) {
+    <pre
+      class="code"
+      [class.code--stale]="stale()"
+      tabindex="0"
+      [attr.aria-label]="'JSON response of ' + backendPath()"
+    ><code>@for (token of tokens(); track $index) {<span [class]="'t-' + token.kind">{{ token.text }}</span>}</code></pre>
+  } @else if (state().loading) {
+    <p class="empty muted"><span class="spinner"></span> Waiting for the first response…</p>
+  } @else if (!failedLatest()) {
+    <p class="empty muted">No response yet.</p>
+  }
+</article>

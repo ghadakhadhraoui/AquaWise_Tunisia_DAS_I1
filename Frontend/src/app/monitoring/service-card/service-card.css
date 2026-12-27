@@ -1,0 +1,122 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.service {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 1.1rem 1.15rem 0.9rem;
+  transition:
+    border-color 0.2s,
+    transform 0.2s;
+}
+
+.service:hover {
+  border-color: #a9cbc6;
+  transform: translateY(-1px);
+}
+
+.service--mine {
+  border-color: var(--teal-600);
+  box-shadow:
+    0 0 0 3px var(--teal-100),
+    var(--shadow);
+}
+
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.ident {
+  display: flex;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.code {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2.6rem;
+  height: 2.6rem;
+  border-radius: 11px;
+  background: var(--teal-100);
+  color: var(--teal-700);
+  font-size: 0.82rem;
+  font-weight: 800;
+}
+
+h3 {
+  font-size: 0.98rem;
+}
+
+.ident p {
+  margin: 0.15rem 0 0;
+  font-size: 0.76rem;
+}
+
+.signals {
+  display: grid;
+  gap: 0.6rem;
+  margin: 1rem 0;
+}
+
+.signal {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 0.2rem 0.75rem;
+  padding-top: 0.6rem;
+  border-top: 1px solid var(--line-soft);
+}
+
+dt {
+  color: var(--ink-700);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+dt .mono {
+  color: var(--ink-500);
+  font-weight: 400;
+}
+
+dd {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0;
+  font-size: 0.76rem;
+}
+
+.detail {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--ink-700);
+  font-size: 0.78rem;
+  overflow-wrap: anywhere;
+}
+
+.detail--error {
+  color: var(--bad);
+}
+
+footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.8rem;
+  margin-top: auto;
+  font-size: 0.76rem;
+}
+
+footer a {
+  margin-left: auto;
+  font-weight: 600;
+  text-decoration: none;
+}

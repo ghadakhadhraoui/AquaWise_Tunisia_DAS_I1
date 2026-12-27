@@ -1,0 +1,76 @@
+<figure class="chart card" [attr.data-tone]="tone()">
+  <figcaption class="chart-head">
+    <div>
+      <h4>{{ label() }}</h4>
+      @if (source()) {
+        <p class="source mono">{{ source() }}</p>
+      }
+    </div>
+    <div class="current num">
+      @if (latest(); as point) {
+        @if (point.v !== null) {
+          {{ format()(point.v) }}
+        } @else {
+          <span class="missing">No sample</span>
+        }
+      } @else {
+        <span class="missing">—</span>
+      }
+    </div>
+  </figcaption>
+
+  <div class="plot">
+    <span class="axis axis--top num">{{ format()(yMax()) }}</span>
+    <span class="axis axis--bottom num">{{ format()(0) }}</span>
+    <svg
+      [attr.viewBox]="'0 0 ' + width + ' ' + height"
+      preserveAspectRatio="none"
+      role="img"
+      [attr.aria-label]="summary()"
+      (pointermove)="onPointerMove($event)"
+      (pointerleave)="hoverIndex.set(null)"
+    >
+      <line class="grid" x1="0" [attr.x2]="width" [attr.y1]="height / 2" [attr.y2]="height / 2" />
+      <line
+        class="grid"
+        x1="0"
+        [attr.x2]="width"
+        [attr.y1]="height - 0.5"
+        [attr.y2]="height - 0.5"
+      />
+      @for (x of geometry().gaps; track $index) {
+        <rect class="gap" [attr.x]="x - 1.5" [attr.y]="height - 10" width="3" height="10" />
+      }
+      <path class="area" [attr.d]="geometry().area" />
+      <path class="line" [attr.d]="geometry().line" />
+      @if (hovered(); as h) {
+        <line
+          class="cursor"
+          [attr.x1]="geometry().x(h.point.t)"
+          [attr.x2]="geometry().x(h.point.t)"
+          y1="0"
+          [attr.y2]="height"
+        />
+      }
+    </svg>
+    @if (hovered(); as h) {
+      <div class="tooltip num" [style.left.%]="h.leftPercent" [class.flip]="h.leftPercent > 70">
+        <strong>{{ h.point.v === null ? 'Request failed' : format()(h.point.v) }}</strong>
+        <span>{{ formatClock(h.point.t) }}</span>
+      </div>
+    }
+    @if (points().length < 2) {
+      <p class="collecting muted">
+        Collecting real samples ({{ points().length }}/2)… nothing is shown until data arrives.
+      </p>
+    }
+  </div>
+
+  <div class="chart-foot num muted">
+    <span>{{ points().length ? formatClock(points()[0].t) : '—' }}</span>
+    @if (stats(); as s) {
+      <span>min {{ format()(s.min) }} · max {{ format()(s.max) }}</span>
+    }
+    <span>{{ latest() ? formatClock(latest()!.t) : '—' }}</span>
+  </div>
+</figure>

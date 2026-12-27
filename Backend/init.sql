@@ -1,0 +1,18 @@
+CREATE DATABASE IF NOT EXISTS farm_db;
+CREATE USER IF NOT EXISTS 'farm'@'%' IDENTIFIED BY 'farm_local26';
+GRANT ALL ON farm_db.* TO 'farm'@'%';
+CREATE DATABASE IF NOT EXISTS environment_db;
+CREATE USER IF NOT EXISTS 'environment'@'%' IDENTIFIED BY 'environment_local26';
+GRANT ALL ON environment_db.* TO 'environment'@'%';
+CREATE DATABASE IF NOT EXISTS crop_db;
+CREATE USER IF NOT EXISTS 'crop'@'%' IDENTIFIED BY 'crop_local26';
+GRANT ALL ON crop_db.* TO 'crop'@'%';
+CREATE DATABASE IF NOT EXISTS water_estimate_db;
+CREATE USER IF NOT EXISTS 'water_estimate'@'%' IDENTIFIED BY 'water_estimate_local26';
+GRANT ALL ON water_estimate_db.* TO 'water_estimate'@'%';
+CREATE DATABASE IF NOT EXISTS supply_db;
+CREATE USER IF NOT EXISTS 'supply'@'%' IDENTIFIED BY 'supply_local26';
+GRANT ALL ON supply_db.* TO 'supply'@'%';
+CREATE DATABASE IF NOT EXISTS journal_db;
+CREATE USER IF NOT EXISTS 'journal'@'%' IDENTIFIED BY 'journal_local26';
+GRANT ALL ON journal_db.* TO 'journal'@'%';

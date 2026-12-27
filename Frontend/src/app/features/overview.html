@@ -1,0 +1,48 @@
+<aw-heading [title]="'Good morning, ' + store.state().name + '.'">
+  <div heading-meta class="dateline"><aw-icon name="calendar" [size]="15" />{{ today }}</div>
+  @if (store.plot()) { <button class="btn primary" (click)="actions.irrigation()"><aw-icon name="plus" [size]="16" />Log irrigation</button> }
+</aw-heading>
+@let farm = store.farm();
+@let plot = store.plot();
+@if (farm && plot?.crop && plot; as plantedPlot) {
+  <section class="brief">
+    <div class="briefcopy">
+      <div class="dateline"><aw-icon name="pin" [size]="16" />{{ farm.name }} · {{ farm.gov }}</div>
+      <h2>Today’s water estimate</h2>
+      <div class="readout">{{ format(gross()) }} @if (gross() !== null) { <small>m³</small> }</div>
+      <p>{{ plantedPlot.name }} · {{ plantedPlot.crop }} · {{ store.area(plantedPlot.area) }}</p>
+      @if (gross() !== null) { <a class="btn on-dark" routerLink="/water-planner">Review estimate</a> }
+      @else { <button class="btn on-dark" (click)="actions.plot(true)">Set plot efficiency</button> }
+      <p class="source-note">Demonstration estimate</p>
+    </div>
+    <div class="brief-art" role="img" aria-label="Illustration of terraced farmland in Tunisia"></div>
+  </section>
+  <div class="fieldstrip">
+    <a class="stripitem" routerLink="/weather-soil"><aw-icon name="sun" [size]="21" /><span><small>Sample weather</small><b>28°C · Sunny</b></span></a>
+    <a class="stripitem" routerLink="/my-farm"><aw-icon name="layers" [size]="21" /><span><small>Farm register</small><b>{{ store.plots().length }} {{ store.plots().length === 1 ? 'plot' : 'plots' }} · {{ planted() }} planted</b></span></a>
+    <a class="stripitem" routerLink="/my-farm"><aw-icon name="water" [size]="21" /><span><small>Irrigation method</small><b>{{ plantedPlot.method }} @if (plantedPlot.efficiency) { · {{ plantedPlot.efficiency }}% efficiency }</b></span></a>
+  </div>
+  <div class="overview-grid">
+    <aw-card title="Seven-day water estimate">
+      <div class="sectionmeta"><span>{{ range }} · {{ plantedPlot.name }}</span><b>{{ volume(total()) }}</b></div>
+      @if (total() !== null) { <aw-demand-chart [days]="days()" /> } @else { <p>Set irrigation efficiency to show gross volume.</p> }
+      <div class="cardfoot"><small>Estimated gross volume · m³/day</small><a class="btn link" routerLink="/water-planner" [queryParams]="{mode:'weekly'}">View weekly plan</a></div>
+    </aw-card>
+    <aw-card title="Seasonal water balance" [subtitle]="farm.name + ' · all plots'">
+      @let b = store.balance();
+      @if (b.supply) {
+        <div class="balancevalue">{{ format(abs(b.left)) }} <small>m³</small></div>
+        <p>{{ b.left < 0 ? 'over allocation' : 'remaining from ' + volume(b.supply) }}</p>
+        <div class="supplytrack" role="img" [attr.aria-label]="format(b.percent, 0) + '% remaining'"><i [style.width.%]="b.percent"></i></div>
+      } @else { <p>No water allocation entered.</p> }
+      <div class="pair"><span>Total use to date</span><b>{{ volume(b.used) }}</b></div>
+      <div class="cardfoot"><a class="btn link" routerLink="/water-budget">Review water budget</a></div>
+    </aw-card>
+  </div>
+  <section class="register">
+    <div class="sectionhead"><div><h2>Recent irrigation</h2><small>{{ plantedPlot.name }} · recorded volume</small></div><a class="btn link" routerLink="/irrigation-journal">Open journal</a></div>
+    @for (item of store.logs().slice(0, 3); track item.id) {
+      <div class="pair"><span>{{ date(item.day, {weekday:'short',day:'numeric',month:'short'}) }}</span><b>{{ volume(item.volume, 3) }}</b></div>
+    } @empty { <p>No irrigation recorded for this plot yet.</p> }
+  </section>
+} @else { <aw-workspace-empty /> }
