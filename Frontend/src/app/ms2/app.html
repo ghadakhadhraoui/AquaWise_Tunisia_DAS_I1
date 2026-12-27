@@ -140,7 +140,7 @@
     <p class="aw-nav-caption">YOUR WORKSPACE</p><nav aria-label="Farmer navigation">
       <a class="aw-nav-item" href="/"><svg class="icon" aria-hidden="true"><use href="#aw-home"/></svg>Overview</a>
       @for (item of navigation; track item.id) { <button class="aw-nav-item" [class.is-active]="tab() === item.id || (item.id === 'overview' && (tab() === 'rules' || tab() === 'forecast' || tab() === 'alerts'))" [attr.aria-current]="tab() === item.id ? 'page' : null" (click)="setSection(item.id)"><svg class="icon" aria-hidden="true"><use [attr.href]="'#aw-' + item.icon"/></svg><span>{{ item.label }}</span>@if (item.id === 'notifications' && unreadCount()) { <b>{{ unreadCount() }}</b> }</button> }
-    </nav><div class="aw-sidebar-note"><svg class="icon" aria-hidden="true"><use href="#aw-leaf"/></svg><strong>Every drop matters.</strong><p>Better context.<br>More considered decisions.</p><span>TUNISIA · DEMONSTRATION</span></div>
+    </nav>
     <div class="aw-sidebar-footer"><span class="aw-avatar">AW</span><div><strong>AquaWise Tunisia</strong><small>Farm workspace</small></div><svg class="icon" aria-hidden="true"><use href="#aw-sprout"/></svg></div>
   </aside>
   <div class="aw-body">
