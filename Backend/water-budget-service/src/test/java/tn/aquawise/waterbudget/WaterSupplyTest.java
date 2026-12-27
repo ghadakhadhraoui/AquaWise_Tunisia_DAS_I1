@@ -74,6 +74,8 @@ class WaterSupplyTest {
         UUID plan = UUID.randomUUID(), record = UUID.randomUUID();
         event(true, Map.of("eventType", "WaterPlanRevised", "planId", plan, "revision", 2, "days", days(7, "38.33")));
         event(true, Map.of("eventType", "WaterPlanCreated", "planId", plan, "revision", 1, "days", days(7, "1")));
+        send(get("/api/water-plans"), "ahmed", null).andExpect(status().isOk()).andExpect(jsonPath("$[?(@.planId == '" + plan + "')].revision", org.hamcrest.Matchers.hasSize(7)));
+        send(get("/api/water-plans"), "sami", null).andExpect(jsonPath("$.length()").value(0));
         send(post("/api/v1/water-deliveries"), "ahmed", "{\"farmId\":\"" + farm + "\",\"expectedDate\":\"" + TODAY.plusDays(3) + "\",\"expectedVolumeM3\":100}")
             .andExpect(status().isCreated());
         supply("ahmed").andExpect(jsonPath("$.storageProjection.confirmedOnly.firstUncoveredDate").value(TODAY.plusDays(3).toString()))
