@@ -1,1 +1,7 @@
 :host { display:block; min-height:100svh; }
+
+.aw-climate { overflow-x: auto; }
+.aw-climate table { width: 100%; min-width: 460px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.aw-climate th, .aw-climate td { padding: 7px 22px; border-top: 1px solid #bfd5e0; text-align: right; }
+.aw-climate th:first-child { text-align: left; }
+.aw-climate thead th { border-top: 0; }

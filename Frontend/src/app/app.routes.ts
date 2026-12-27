@@ -3,6 +3,7 @@ import { Routes } from '@angular/router';
 export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'live' },
   { path: 'live', title: 'Live irrigation · AquaWise Tunisia', loadComponent: () => import('./features/live').then(m => m.LivePage) },
+  { path: 'season-supply', title: 'Season & Supply · AquaWise Tunisia', loadComponent: () => import('./features/season').then(m => m.SeasonPage) },
   { path: 'overview', title: 'Overview · AquaWise Tunisia', loadComponent: () => import('./features/overview').then(m => m.Overview) },
   { path: 'my-farm', title: 'My Farm · AquaWise Tunisia', loadComponent: () => import('./features/farm').then(m => m.FarmPage) },
   { path: 'weather-soil', title: 'Weather & Soil · AquaWise Tunisia', loadComponent: () => import('./features/environment').then(m => m.Environment) },

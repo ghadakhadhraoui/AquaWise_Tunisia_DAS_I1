@@ -89,6 +89,15 @@ public class ApiSecurity {
                         ).hasRole("farmer")
 
                         // =====================================
+                        // FARMER PATCH ENDPOINTS
+                        // =====================================
+
+                        .requestMatchers(
+                                HttpMethod.PATCH,
+                                "/api/v1/plots/{plotId}/archived"
+                        ).hasRole("farmer")
+
+                        // =====================================
                         // INTERNAL SERVICE ENDPOINTS
                         // =====================================
 

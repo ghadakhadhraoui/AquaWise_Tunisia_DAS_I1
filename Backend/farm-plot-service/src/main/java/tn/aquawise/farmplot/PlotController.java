@@ -8,6 +8,7 @@ import org.springframework.security.oauth2.jwt.Jwt;
 
 import org.springframework.web.bind.annotation.*;
 
+import tn.aquawise.farmplot.dto.ArchiveRequest;
 import tn.aquawise.farmplot.dto.IrrigationSetupRequest;
 import tn.aquawise.farmplot.dto.PlotRequest;
 import tn.aquawise.farmplot.dto.PlotResponse;
@@ -64,6 +65,20 @@ public class PlotController {
 
         return plotService.getPlotsByFarm(
                 farmId,
+                jwt.getSubject()
+        );
+    }
+
+    // Archive or restore an owned plot. Plots are never deleted: other services keep their ID.
+    @PatchMapping("/plots/{plotId}/archived")
+    public PlotResponse setArchived(
+            @PathVariable("plotId") UUID plotId,
+            @RequestBody ArchiveRequest request,
+            @AuthenticationPrincipal Jwt jwt) {
+
+        return plotService.setArchived(
+                plotId,
+                request.archived(),
                 jwt.getSubject()
         );
     }

@@ -13,6 +13,7 @@ import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 
 /** Daily weather for other microservices: real Open-Meteo forecasts, or labelled demonstration data. */
@@ -20,6 +21,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public class DailyWeatherService {
     static final int MAX_DEMO_DAYS = 31;
     static final int FORECAST_DAYS = 16;
+    static final int PAST_DAYS = 90;
     private static final Duration SNAPSHOT_LIFETIME = Duration.ofHours(24);
     private static final ZoneId TUNIS = ZoneId.of("Africa/Tunis");
     private static final Instant DEMO_FETCHED_AT = Instant.parse("2026-11-30T09:00:00Z");
@@ -38,18 +40,51 @@ public class DailyWeatherService {
     private final OpenMeteoClient provider;
     private final boolean demo;
     private final Clock clock;
-    // Last good answers, used for up to 24 hours when Open-Meteo is down. Lost when MS2 restarts.
-    private final Map<String, DailyWeather> snapshots = new ConcurrentHashMap<>();
+    private final SavedWeather saved;
 
     @Autowired
-    public DailyWeatherService(OpenMeteoClient provider, @Value("${ms2.weather.demo:false}") boolean demo) {
-        this(provider, demo, Clock.systemUTC());
+    public DailyWeatherService(OpenMeteoClient provider, @Value("${ms2.weather.demo:false}") boolean demo,
+                               WeatherSnapshotStore saved) {
+        this(provider, demo, Clock.systemUTC(), saved);
     }
 
+    /** Without a database: the last good answers stay in memory. */
     DailyWeatherService(OpenMeteoClient provider, boolean demo, Clock clock) {
+        this(provider, demo, clock, new InMemoryWeather());
+    }
+
+    private DailyWeatherService(OpenMeteoClient provider, boolean demo, Clock clock, SavedWeather saved) {
         this.provider = provider;
         this.demo = demo;
         this.clock = clock;
+        this.saved = saved;
+    }
+
+    /** Last good answers, used for less than 24 hours when Open-Meteo is down. */
+    interface SavedWeather {
+        void save(DailyWeather weather);
+
+        /** Empty when a day is missing or was fetched at or before the limit. */
+        Optional<DailyWeather> find(BigDecimal latitude, BigDecimal longitude, LocalDate from, LocalDate to, Instant limit);
+    }
+
+    private static final class InMemoryWeather implements SavedWeather {
+        private final Map<String, DailyWeather> answers = new ConcurrentHashMap<>();
+
+        @Override public void save(DailyWeather weather) {
+            answers.put(key(weather.latitude(), weather.longitude(), weather.days().get(0).date(),
+                    weather.days().get(weather.days().size() - 1).date()), weather);
+        }
+
+        @Override public Optional<DailyWeather> find(BigDecimal latitude, BigDecimal longitude, LocalDate from,
+                                                     LocalDate to, Instant limit) {
+            return Optional.ofNullable(answers.get(key(latitude, longitude, from, to)))
+                    .filter(weather -> weather.fetchedAt().isAfter(limit));
+        }
+
+        private static String key(BigDecimal latitude, BigDecimal longitude, LocalDate from, LocalDate to) {
+            return latitude.toPlainString() + "|" + longitude.toPlainString() + "|" + from + "|" + to;
+        }
     }
 
     /** Both dates are included. The coordinates are sent back unchanged because MS4 checks them. */
@@ -71,29 +106,30 @@ public class DailyWeatherService {
     private DailyWeather realWeather(BigDecimal latitude, BigDecimal longitude, LocalDate from, LocalDate to) {
         LocalDate today = LocalDate.now(clock.withZone(TUNIS));
         LocalDate lastDay = today.plusDays(FORECAST_DAYS - 1);
+        if (to.isBefore(today)) return pastWeather(latitude, longitude, from, to, today);
         if (from.isBefore(today) || to.isAfter(lastDay)) {
             throw new IllegalArgumentException("Real forecasts are available from " + today + " to " + lastDay);
         }
         Instant now = clock.instant();
-        snapshots.values().removeIf(saved -> isExpired(saved, now));
-        String key = latitude.toPlainString() + "|" + longitude.toPlainString() + "|" + from + "|" + to;
         try {
             var weather = new DailyWeather(latitude, longitude, "Open-Meteo", now, false, false,
                     provider.forecast(latitude, longitude, from, to));
-            snapshots.put(key, weather);
+            saved.save(weather);
             return weather;
         } catch (WeatherUnavailableException error) {
-            DailyWeather saved = snapshots.get(key);
-            if (saved == null) {
-                throw error;
-            }
-            return new DailyWeather(saved.latitude(), saved.longitude(), saved.provider(), saved.fetchedAt(),
-                    true, false, saved.days());
+            return saved.find(latitude, longitude, from, to, now.minus(SNAPSHOT_LIFETIME))
+                    .map(copy -> new DailyWeather(latitude, longitude, copy.provider(), copy.fetchedAt(), true, false, copy.days()))
+                    .orElseThrow(() -> error);
         }
     }
 
-    private static boolean isExpired(DailyWeather saved, Instant now) {
-        return Duration.between(saved.fetchedAt(), now).compareTo(SNAPSHOT_LIFETIME) >= 0;
+    /** Days that are over, for the MS6 comparison. Never mixed with a forecast. */
+    private DailyWeather pastWeather(BigDecimal latitude, BigDecimal longitude, LocalDate from, LocalDate to, LocalDate today) {
+        if (from.isBefore(today.minusDays(PAST_DAYS))) {
+            throw new IllegalArgumentException("Past weather is available from " + today.minusDays(PAST_DAYS));
+        }
+        return new DailyWeather(latitude, longitude, "Open-Meteo", clock.instant(), false, false,
+                provider.pastDays(latitude, longitude, from, to));
     }
 
     private static DailyWeather demoWeather(BigDecimal latitude, BigDecimal longitude, LocalDate from, LocalDate to) {

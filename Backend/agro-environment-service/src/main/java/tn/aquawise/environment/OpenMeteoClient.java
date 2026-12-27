@@ -42,6 +42,31 @@ public class OpenMeteoClient {
         return toDays(reply.daily(), from, to);
     }
 
+    /** Past days: the provider's model for days that are over, so they are ESTIMATED and not a forecast. */
+    public List<DailyWeather.Day> pastDays(BigDecimal latitude, BigDecimal longitude, LocalDate from, LocalDate to) {
+        return forecast(latitude, longitude, from, to).stream().map(day -> new DailyWeather.Day(day.date(), day.et0Mm(),
+                day.rainMm(), day.temperatureC(), "ESTIMATED")).toList();
+    }
+
+    /** The weather now, with today's daily values. */
+    public Now now(BigDecimal latitude, BigDecimal longitude) {
+        Now reply;
+        try {
+            reply = http.get().uri("/v1/forecast?latitude={lat}&longitude={lon}"
+                            + "&current=temperature_2m,relative_humidity_2m,wind_speed_10m"
+                            + "&daily=temperature_2m_max,precipitation_sum,et0_fao_evapotranspiration"
+                            + "&timezone=Africa/Tunis&forecast_days=1",
+                    latitude.toPlainString(), longitude.toPlainString()).retrieve().body(Now.class);
+        } catch (RestClientException error) {
+            throw new WeatherUnavailableException("Open-Meteo did not answer correctly", error);
+        }
+        if (reply == null || reply.current() == null || reply.daily() == null || reply.daily().time() == null
+                || reply.daily().time().isEmpty()) {
+            throw new WeatherUnavailableException("Open-Meteo returned no current weather", null);
+        }
+        return reply;
+    }
+
     static List<DailyWeather.Day> toDays(Daily daily, LocalDate from, LocalDate to) {
         List<DailyWeather.Day> days = new ArrayList<>();
         for (LocalDate date = from; !date.isAfter(to); date = date.plusDays(1)) {
@@ -57,6 +82,12 @@ public class OpenMeteoClient {
     }
 
     record Reply(Daily daily) { }
+
+    record Now(Current current, Daily daily) { }
+
+    record Current(@JsonProperty("temperature_2m") BigDecimal temperatureC,
+                   @JsonProperty("relative_humidity_2m") BigDecimal humidityPercent,
+                   @JsonProperty("wind_speed_10m") BigDecimal windSpeedKmh) { }
 
     record Daily(List<LocalDate> time,
                  @JsonProperty("temperature_2m_max") List<BigDecimal> temperatureC,

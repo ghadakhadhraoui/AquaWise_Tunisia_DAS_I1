@@ -78,7 +78,7 @@ class AgroEnvironmentApplicationTest {
     @Test
     void farmWeatherConditionHttpCrudAndPureWeatherRetrieval() {
         var client = RestClient.create("http://localhost:" + port + "/api/v1/environment");
-        var farms = client.get().uri("/farms").retrieve().body(DemoFarmService.FarmReference[].class);
+        var farms = client.get().uri("/farms").retrieve().body(FarmDirectory.FarmReference[].class);
         assertThat(farms).hasSize(2);
         assertThat(farms[0].demoData()).isTrue(); assertThat(farms[0].latitude()).isNotNull();
         String path = "/farms/" + farms[0].id() + "/conditions";

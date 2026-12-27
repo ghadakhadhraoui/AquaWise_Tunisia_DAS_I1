@@ -5,10 +5,12 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
-import tn.aquawise.environment.EnvironmentService;
-import tn.aquawise.environment.DemoFarmService;
+import tn.aquawise.environment.CurrentUser;
+import tn.aquawise.environment.FarmDirectory;
+import tn.aquawise.environment.PlotEnvironment;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.function.Function;
 import java.util.*;
 
 @Service
@@ -17,11 +19,11 @@ public class AlertService {
     private final AlertRuleRepository rules;
     private final EnvironmentalAlertRepository alerts;
     private final NotificationRepository notifications;
-    private final EnvironmentService environment;
-    private final DemoFarmService farms;
+    private final PlotEnvironment environment;
+    private final FarmDirectory farms;
 
     public AlertService(AlertRuleRepository rules, EnvironmentalAlertRepository alerts,
-                        NotificationRepository notifications, EnvironmentService environment, DemoFarmService farms) {
+                        NotificationRepository notifications, PlotEnvironment environment, FarmDirectory farms) {
         this.rules = rules; this.alerts = alerts; this.notifications = notifications; this.environment = environment;
         this.farms = farms;
     }
@@ -52,7 +54,7 @@ public class AlertService {
         return rules.saveAndFlush(rule);
     }
     public List<AlertRule> conditions(UUID farmId) {
-        farms.findById(farmId); return rules.findByFarmIdOrderByCreatedAtDesc(farmId);
+        farms.findById(farmId); return mine(rules.findByFarmIdOrderByCreatedAtDesc(farmId), rule -> rule.ownerSub);
     }
     public AlertRule condition(UUID farmId, UUID id) {
         farms.findById(farmId);
@@ -82,20 +84,21 @@ public class AlertService {
     public AlertRule create(RuleRequest request) {
         validate(request);
         AlertRule rule = new AlertRule();
+        rule.ownerSub = CurrentUser.id();
         apply(rule, request);
         return rules.save(rule);
     }
 
     public List<AlertRule> rules(UUID plotId) {
-        if (plotId != null) { environment.findByPlotId(plotId); return rules.findByPlotIdOrderByCreatedAtDesc(plotId); }
-        return rules.findAll(org.springframework.data.domain.Sort.by("createdAt").descending());
+        if (plotId != null) { farms.findByPlotId(plotId); return mine(rules.findByPlotIdOrderByCreatedAtDesc(plotId), rule -> rule.ownerSub); }
+        return mine(rules.findAll(org.springframework.data.domain.Sort.by("createdAt").descending()), rule -> rule.ownerSub);
     }
 
-    public AlertRule rule(UUID id) { return rules.findById(id).orElseThrow(() -> missing("Rule")); }
+    public AlertRule rule(UUID id) { return own(rules.findById(id), rule -> rule.ownerSub, "Rule"); }
 
     public AlertRule update(UUID id, RuleRequest request) {
         validate(request);
-        AlertRule rule = rules.lockById(id).orElseThrow(() -> missing("Rule"));
+        AlertRule rule = own(rules.lockById(id), item -> item.ownerSub, "Rule");
         if (!rule.plotId.equals(request.plotId())) throw bad("A rule cannot be moved to another plot");
         if (request.version() != null && !request.version().equals(rule.version))
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Rule changed; reload before editing");
@@ -107,13 +110,13 @@ public class AlertService {
     }
 
     public void delete(UUID id) {
-        AlertRule rule = rules.lockById(id).orElseThrow(() -> missing("Rule"));
+        AlertRule rule = own(rules.lockById(id), item -> item.ownerSub, "Rule");
         resolveRule(id, "Rule deleted");
         rules.delete(rule);
     }
 
     private void validate(RuleRequest request) {
-        environment.findByPlotId(request.plotId());
+        farms.findByPlotId(request.plotId());
         boolean temperature = request.metric() == AlertRule.Metric.TEMPERATURE_C || request.metric() == AlertRule.Metric.DAILY_MAX_TEMPERATURE_C;
         if (temperature) {
             try { AlertEngine.validateThreshold(AlertType.HIGH_TEMPERATURE, request.threshold()); }
@@ -138,11 +141,11 @@ public class AlertService {
         return evaluate(plotId, null);
     }
     private Evaluation evaluate(UUID plotId, UUID farmId) {
-        var data = environment.findByPlotId(plotId);
+        var data = environment.observations(plotId);
         int generated = 0, resolved = 0, skipped = 0;
         // Lock rules in a stable order; overlapping refreshes cannot create duplicate active alerts.
         for (AlertRule rule : rules.lockByPlot(plotId)) {
-            if (farmId != null && !farmId.equals(rule.farmId)) continue;
+            if (!CurrentUser.id().equals(rule.ownerSub) || farmId != null && !farmId.equals(rule.farmId)) continue;
             var active = alerts.findByActiveRuleId(rule.id);
             if (!rule.enabled) {
                 if (active.isPresent()) { resolve(active.get(), "Rule disabled"); resolved++; }
@@ -165,6 +168,7 @@ public class AlertService {
             if (active.isPresent()) continue;
             EnvironmentalAlert alert = new EnvironmentalAlert();
             alert.farmId = rule.farmId;
+            alert.ownerSub = rule.ownerSub;
             alert.plotId = plotId; alert.ruleId = rule.id; alert.activeRuleId = rule.id; alert.ruleName = rule.name;
             alert.metric = rule.metric; alert.operator = rule.operator; alert.observedValue = value;
             alert.threshold = rule.threshold; alert.unit = rule.metric.unit; alert.demoData = data.demoData();
@@ -179,6 +183,7 @@ public class AlertService {
             alerts.saveAndFlush(alert);
             Notification notification = new Notification();
             notification.farmId = rule.farmId;
+            notification.ownerSub = rule.ownerSub;
             notification.alertId = alert.id; notification.plotId = plotId; notification.title = rule.name;
             notification.message = alert.message; notification.createdAt = alert.triggeredAt; notification.demoData = alert.demoData;
             notifications.save(notification); generated++;
@@ -187,13 +192,13 @@ public class AlertService {
     }
 
     public List<EnvironmentalAlert> alerts(UUID plotId, EnvironmentalAlert.Status status) {
-        environment.findByPlotId(plotId);
-        return alerts.findByPlotIdOrderByTriggeredAtDesc(plotId).stream()
+        farms.findByPlotId(plotId);
+        return mine(alerts.findByPlotIdOrderByTriggeredAtDesc(plotId), alert -> alert.ownerSub).stream()
                 .filter(alert -> status == null || alert.status == status).toList();
     }
 
     public EnvironmentalAlert acknowledge(UUID id) {
-        EnvironmentalAlert alert = alerts.findById(id).orElseThrow(() -> missing("Alert"));
+        EnvironmentalAlert alert = own(alerts.findById(id), item -> item.ownerSub, "Alert");
         if (alert.status == EnvironmentalAlert.Status.RESOLVED)
             throw new ResponseStatusException(HttpStatus.CONFLICT, "A resolved alert cannot be acknowledged");
         if (alert.status == EnvironmentalAlert.Status.ACTIVE) {
@@ -209,20 +214,19 @@ public class AlertService {
     }
 
     public List<Notification> notifications(UUID plotId, boolean unread) {
-        if (plotId != null) environment.findByPlotId(plotId);
+        if (plotId != null) farms.findByPlotId(plotId);
         List<Notification> result = plotId == null
                 ? notifications.findAll(org.springframework.data.domain.Sort.by("createdAt").descending())
                 : notifications.findByPlotIdOrderByCreatedAtDesc(plotId);
-        return result.stream().filter(item -> !unread || !item.read).toList();
+        return mine(result, item -> item.ownerSub).stream().filter(item -> !unread || !item.read).toList();
     }
 
     public long unreadCount(UUID plotId) {
-        if (plotId != null) { environment.findByPlotId(plotId); return notifications.countByPlotIdAndReadFalse(plotId); }
-        return notifications.countByReadFalse();
+        return notifications(plotId, true).size();
     }
 
     public Notification markRead(UUID id) {
-        Notification item = notifications.findById(id).orElseThrow(() -> missing("Notification"));
+        Notification item = own(notifications.findById(id), found -> found.ownerSub, "Notification");
         if (!item.read) { item.read = true; item.readAt = Instant.now(); }
         return notifications.save(item);
     }
@@ -232,9 +236,17 @@ public class AlertService {
     }
 
     public void deleteNotification(UUID id) {
-        notifications.delete(notifications.findById(id).orElseThrow(() -> missing("Notification")));
+        notifications.delete(own(notifications.findById(id), item -> item.ownerSub, "Notification"));
     }
 
+    private static <T> List<T> mine(List<T> rows, Function<T, String> owner) {
+        String me = CurrentUser.id();
+        return rows.stream().filter(row -> me.equals(owner.apply(row))).toList();
+    }
+    /** Another farmer's row answers 404, so its existence is not revealed. */
+    private <T> T own(Optional<T> row, Function<T, String> owner, String type) {
+        return row.filter(found -> CurrentUser.id().equals(owner.apply(found))).orElseThrow(() -> missing(type));
+    }
     private ResponseStatusException bad(String message) { return new ResponseStatusException(HttpStatus.BAD_REQUEST, message); }
     private ResponseStatusException missing(String type) { return new ResponseStatusException(HttpStatus.NOT_FOUND, type + " not found"); }
 }

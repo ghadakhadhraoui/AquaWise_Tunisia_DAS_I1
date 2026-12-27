@@ -16,7 +16,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 @Configuration
 @Profile("!test")
-@EnableFeignClients(clients = FarmPlotClient.class)
+@EnableFeignClients(clients = {FarmPlotClient.class, WeatherClient.class, LeafClient.class})
 class FeignSetup {}
 
 @Service
@@ -26,6 +26,11 @@ public class PlotAccessService {
     public PlotAccessService(ObjectProvider<FarmPlotClient> client, Environment environment) {
         this.client = client;
         this.environment = environment;
+    }
+    /** The farmer's token, passed on to the other services. Null in tests without Keycloak. */
+    static String bearer() {
+        return SecurityContextHolder.getContext().getAuthentication() instanceof JwtAuthenticationToken jwt
+                ? "Bearer " + jwt.getToken().getTokenValue() : null;
     }
     public FarmPlotClient.PlotAccess check(UUID plotId) {
         if (environment.acceptsProfiles(Profiles.of("test"))) return null;

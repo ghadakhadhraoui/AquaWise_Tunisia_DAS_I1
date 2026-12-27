@@ -9,5 +9,6 @@ public interface FarmPlotClient {
     @GetMapping("/internal/plots/{plotId}/access")
     PlotAccess check(@PathVariable("plotId") UUID plotId,
                      @RequestHeader("Authorization") String authorization);
-    record PlotAccess(UUID plotId, UUID farmId, String ownerSub, boolean allowed) {}
+    record PlotAccess(UUID plotId, UUID farmId, String ownerSub, boolean allowed,
+                      java.math.BigDecimal latitude, java.math.BigDecimal longitude) {}
 }

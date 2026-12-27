@@ -37,10 +37,14 @@ public class IrrigationRecordService {
 
     // findById may be empty. The lambda () -> creates a 404 error when no row exists.
     public IrrigationRecord findRecord(UUID id) {
-        IrrigationRecord record = repository.findById(id).orElseThrow(() ->
-                new ResponseStatusException(HttpStatus.NOT_FOUND, "Irrigation record not found."));
+        IrrigationRecord record = existing(id);
         access.check(record.getPlotId());
         return record;
+    }
+
+    private IrrigationRecord existing(UUID id) {
+        return repository.findById(id).orElseThrow(() ->
+                new ResponseStatusException(HttpStatus.NOT_FOUND, "Irrigation record not found."));
     }
 
     // Work out the volume label first, then save the new row.
@@ -50,18 +54,26 @@ public class IrrigationRecordService {
         copyInput(input, record);
         prepareVolume(record);
         IrrigationRecord saved = repository.save(record);
-        if (owner != null) events.publishEvent(new IrrigationSaved(saved.getId(), owner.ownerSub(),
-                owner.farmId(), saved.getPlotId(), saved.getDate(), saved.getVolumeM3(), saved.getVolumeKind()));
+        announce(saved, owner, false);
         return saved;
     }
 
     // PUT replaces editable values but keeps the existing record's generated ID.
     public IrrigationRecord update(UUID id, IrrigationRecordRequest input) {
-        IrrigationRecord record = findRecord(id);
-        if (!record.getPlotId().equals(input.getPlotId())) access.check(input.getPlotId());
+        IrrigationRecord record = existing(id);
+        FarmPlotClient.PlotAccess owner = access.check(record.getPlotId());
+        if (!record.getPlotId().equals(input.getPlotId())) owner = access.check(input.getPlotId());
         copyInput(input, record);
         prepareVolume(record);
-        return repository.save(record);
+        IrrigationRecord saved = repository.save(record);
+        announce(saved, owner, false);
+        return saved;
+    }
+
+    // Tell the other services, so that their copy never keeps an old volume. No owner in tests without MS1.
+    private void announce(IrrigationRecord record, FarmPlotClient.PlotAccess owner, boolean deleted) {
+        if (owner != null) events.publishEvent(new IrrigationSaved(record.getId(), owner.ownerSub(), owner.farmId(),
+                record.getPlotId(), record.getDate(), record.getVolumeM3(), record.getVolumeKind(), deleted));
     }
 
     // Six assignments shared by create and update; no mapper framework is needed.
@@ -76,7 +88,10 @@ public class IrrigationRecordService {
 
     // Looking up the record first gives a clear 404 if the ID does not exist.
     public void delete(UUID id) {
-        repository.delete(findRecord(id));
+        IrrigationRecord record = existing(id);
+        FarmPlotClient.PlotAccess owner = access.check(record.getPlotId());
+        repository.delete(record);
+        announce(record, owner, true);
     }
 
     // A supplied volume wins; otherwise estimate from minutes and flow if possible.

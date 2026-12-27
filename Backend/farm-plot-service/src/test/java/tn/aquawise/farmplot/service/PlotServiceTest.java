@@ -297,4 +297,55 @@ class PlotServiceTest {
 
         verify(plotRepository).save(plot);
     }
+
+    // =====================================
+    // ARCHIVE
+    // =====================================
+
+    @Test
+    void archivedPlotFreesItsLandAndIsNeverDeleted() {
+        Plot plot = existingPlot();
+        plot.setAreaM2(bd("8000"));
+        when(plotRepository.findById(plotId)).thenReturn(Optional.of(plot));
+        when(plotRepository.findAllByFarm_PublicId(farmId)).thenReturn(List.of(plot));
+        when(farmRepository.findByPublicId(farmId)).thenReturn(Optional.of(farm));
+        mockSave();
+
+        assertThrows(ResponseStatusException.class, () -> service.createPlot(
+                farmId, request("Plot B", "3000", null, null, null, null), OWNER));
+
+        assertTrue(service.setArchived(plotId, true, OWNER).archived());
+
+        assertEquals("Plot B", service.createPlot(
+                farmId, request("Plot B", "3000", null, null, null, null), OWNER).name());
+        verify(plotRepository, never()).delete(any());
+    }
+
+    @Test
+    void archivedPlotCannotReturnWhenItsLandIsUsedAgain() {
+        Plot plot = existingPlot();
+        plot.setAreaM2(bd("8000"));
+        plot.setArchived(true);
+        Plot other = existingPlot();
+        other.setAreaM2(bd("3000"));
+        when(plotRepository.findById(plotId)).thenReturn(Optional.of(plot));
+        when(plotRepository.findAllByFarm_PublicId(farmId)).thenReturn(List.of(plot, other));
+
+        ResponseStatusException error = assertThrows(ResponseStatusException.class,
+                () -> service.setArchived(plotId, false, OWNER));
+
+        assertEquals(HttpStatus.CONFLICT, error.getStatusCode());
+        assertTrue(plot.isArchived());
+    }
+
+    @Test
+    void onlyTheOwnerCanArchive() {
+        when(plotRepository.findById(plotId)).thenReturn(Optional.of(existingPlot()));
+
+        ResponseStatusException error = assertThrows(ResponseStatusException.class,
+                () -> service.setArchived(plotId, true, "someone-else"));
+
+        assertEquals(HttpStatus.FORBIDDEN, error.getStatusCode());
+        verify(plotRepository, never()).save(any());
+    }
 }

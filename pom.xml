@@ -15,6 +15,7 @@
         <module>Backend/water-budget-service</module>
         <module>Backend/irrigation-journal-service</module>
         <module>Backend/eureka-server</module>
+        <module>Backend/config-server</module>
         <module>Backend/api-gateway</module>
     </modules>
 </project>

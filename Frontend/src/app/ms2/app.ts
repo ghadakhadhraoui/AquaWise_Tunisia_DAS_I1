@@ -43,8 +43,8 @@ interface PlotEnvironment {
   weatherSnapshot: { fetchedAt: string; et0Mm: number | null; provider: string;
     temperatureC: number | null; dailyMaximumTemperatureC: number | null; dailyRainMm: number | null;
     windSpeedKmh: number | null; humidityPercent: number | null; weatherDate: string | null };
-  climateSummary: { month: number; rainMm: number | null; source: string; sourceTimestamp: string };
-  soilObservation: { texture: string; pH: number | null; source: string; sourceTimestamp: string };
+  climateSummary: { month: number; rainMm: number | null; source: string; sourceTimestamp: string | null };
+  soilObservation: { texture: string | null; pH: number | null; source: string; sourceTimestamp: string | null };
 }
 
 interface ServiceConnection { caller: string; target: string; targetUrl: string; response: string; }
@@ -55,6 +55,10 @@ interface RiskResult {
   matches: { forecastStart: string; forecastEnd: string }[];
 }
 interface RiskReport { forecast: FarmForecast; notificationsCreated: number; results: RiskResult[]; }
+interface Climate {
+  provider: string; fromYear: number; toYear: number; demoData: boolean;
+  months: { month: number; et0LowMm: number | null; et0TypicalMm: number | null; et0HighMm: number | null; rainTypicalMm: number | null }[];
+}
 interface FarmForecast {
   provider: string; fetchedAt: string; stale: boolean; demoData: boolean;
   days: { date: string; et0Mm: number | null; rainMm: number | null; temperatureC: number | null }[];
@@ -376,25 +380,26 @@ export class App implements OnInit {
       if (!this.farms().length) {
         const farms = await this.api<FarmReference[]>('/farms');
         if (request !== this.environmentRequest) return;
-        if (!farms.length) throw new Error('No demonstration farms are available. Please retry.');
+        if (!farms.length) throw new Error('No farms are available. Please retry.');
         this.farms.set(farms);
         if (!this.selectedFarmId()) this.selectedFarmId.set(farms[0].id);
       }
       const farmId = this.selectedFarmId();
       void this.loadRisks(farmId);
+      void this.loadClimate(farmId);
       void this.loadForecast(farmId); // Separate, so the page still works when Open-Meteo is down.
       const response = await this.gateway(`/api/ms2/api/v1/environment/farms/${encodeURIComponent(farmId)}/weather`, {
-        cache: 'no-store', signal: AbortSignal.timeout(8000),
+        cache: 'no-store', signal: AbortSignal.timeout(18000), // The first climate answer reads ten past years.
       });
       if (!response.ok) {
         throw new Error(response.status === 404
-          ? 'No demonstration data was found for this farm.'
+          ? 'No data was found for this farm.'
           : response.status >= 500
             ? 'MS2 or Gateway is currently unavailable. Please try again.'
             : `The environmental API returned an error (HTTP ${response.status}).`);
       }
       const data = await response.json() as PlotEnvironment;
-      if (!data || data.plotId !== this.selectedFarm()?.plotId || data.demoData !== true || !data.notice
+      if (!data || data.plotId !== this.selectedFarm()?.plotId || !data.notice
           || !data.weatherSnapshot || !data.climateSummary || !data.soilObservation) {
         throw new Error('The service returned an unexpected environmental response. Please try again.');
       }
@@ -410,6 +415,24 @@ export class App implements OnInit {
       }
     } finally {
       if (request === this.environmentRequest) this.environmentLoading.set(false);
+    }
+  }
+
+  // ---- Ten past years, month by month: MS4 and MS5 build the season scenarios from the same values ----
+  readonly climate = signal<Climate | null>(null);
+  readonly climateError = signal('');
+  private async loadClimate(farmId: string): Promise<void> {
+    const farm = this.selectedFarm();
+    this.climate.set(null); this.climateError.set('');
+    if (!farm) return;
+    try {
+      const response = await this.gateway(`/api/ms2/api/v1/climate/historical?lat=${farm.latitude}&lon=${farm.longitude}`,
+        { signal: AbortSignal.timeout(18000) });
+      if (!response.ok) throw new Error();
+      const climate = await response.json() as Climate;
+      if (farmId === this.selectedFarmId()) this.climate.set(climate);
+    } catch {
+      if (farmId === this.selectedFarmId()) this.climateError.set('The past years are not available right now.');
     }
   }
 

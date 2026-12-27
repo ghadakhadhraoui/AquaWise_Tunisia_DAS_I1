@@ -28,7 +28,15 @@ class WaterPlanForecastTest {
 
     @BeforeEach
     void prepare() {
-        service = new WaterPlanService(farm, new ForecastEt0(ms2), plans, rabbit, JsonMapper.builder().build());
+        var events = mock(PlanEventRepository.class);
+        when(events.save(any())).thenAnswer(call -> {
+            PlanEvent event = call.getArgument(0);
+            when(events.findById(event.eventId)).thenReturn(java.util.Optional.of(event));
+            return event;
+        });
+        var outbox = new PlanOutbox(events, rabbit, JsonMapper.builder().build(),
+                new org.springframework.transaction.support.TransactionTemplate(mock(org.springframework.transaction.PlatformTransactionManager.class)));
+        service = new WaterPlanService(farm, new ForecastEt0(ms2), plans, outbox);
         ownPlot(LAT, LON);
         when(plans.save(any())).thenAnswer(call -> {
             WaterPlan plan = call.getArgument(0);
@@ -59,6 +67,13 @@ class WaterPlanForecastTest {
     }
 
     @Test
+    void aStoppedRabbitMqDoesNotLoseThePlan() {
+        doThrow(new org.springframework.amqp.AmqpConnectException(new java.net.ConnectException())).when(rabbit).send(any(String.class), any(String.class), any(org.springframework.amqp.core.Message.class));
+        assertThat(service.create(input(6.0), "Bearer test").id).isNotNull();
+        verify(plans).save(any());
+    }
+
+    @Test
     void neverInventsAMissingEt0() {
         forecast(new ForecastClient.Day(DAY, null));
         assertRejected("503");
@@ -86,7 +101,7 @@ class WaterPlanForecastTest {
     }
 
     private void forecast(ForecastClient.Day day) {
-        when(ms2.daily(LAT, LON, DAY.toString(), DAY.toString()))
+        when(ms2.daily(LAT, LON, DAY.toString(), DAY.toString(), "Bearer test"))
                 .thenReturn(new ForecastClient.Weather("Open-Meteo", false, false, List.of(day)));
     }
 

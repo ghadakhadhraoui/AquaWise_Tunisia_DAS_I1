@@ -139,6 +139,35 @@ public class PlotService {
     }
 
     // =====================================
+    // ARCHIVE OR RESTORE
+    // =====================================
+
+    @Transactional
+    public PlotResponse setArchived(
+            UUID plotId,
+            Boolean archived,
+            String ownerSub) {
+
+        Plot plot = getOwnedPlot(plotId, ownerSub);
+
+        if (archived == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "archived must be true or false"
+            );
+        }
+
+        // A restored plot uses its land again, so the farm must still have room.
+        if (plot.isArchived() && !archived) {
+            validateFarmArea(plot.getFarm(), plot.getAreaM2());
+        }
+
+        plot.setArchived(archived);
+
+        return toResponse(plotRepository.save(plot));
+    }
+
+    // =====================================
     // OWNERSHIP AUTHORIZATION
     // =====================================
 
@@ -313,6 +342,7 @@ public class PlotService {
         BigDecimal existingArea = plotRepository
                 .findAllByFarm_PublicId(farm.getPublicId())
                 .stream()
+                .filter(plot -> !plot.isArchived())
                 .map(Plot::getAreaM2)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
@@ -365,7 +395,7 @@ public class PlotService {
                 plot.getEfficiencyKind(),
                 plot.getFlowLps(),
                 plot.isArchived(),
-                true
+                false
         );
     }
 }

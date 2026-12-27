@@ -7,7 +7,8 @@ import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.server.ResponseStatusException;
 import tn.aquawise.environment.DailyWeather;
 import tn.aquawise.environment.DailyWeatherService;
-import tn.aquawise.environment.DemoFarmService;
+import tn.aquawise.environment.CurrentUser;
+import tn.aquawise.environment.FarmDirectory;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -21,12 +22,12 @@ public class ForecastAlertService {
     private final ForecastAlertRepository alerts;
     private final NotificationRepository notifications;
     private final DailyWeatherService weather;
-    private final DemoFarmService farms;
+    private final FarmDirectory farms;
     private final TransactionTemplate transaction;
     private final AlertEngine engine = new AlertEngine();
 
     public ForecastAlertService(ForecastAlertRepository alerts, NotificationRepository notifications,
-                                DailyWeatherService weather, DemoFarmService farms, TransactionTemplate transaction) {
+                                DailyWeatherService weather, FarmDirectory farms, TransactionTemplate transaction) {
         this.alerts = alerts;
         this.notifications = notifications;
         this.weather = weather;
@@ -46,7 +47,7 @@ public class ForecastAlertService {
 
     public List<ForecastAlert> list(UUID farmId) {
         farms.findById(farmId);
-        return alerts.findByFarmIdOrderByCreatedAtDesc(farmId);
+        return alerts.findByFarmIdAndOwnerSubOrderByCreatedAtDesc(farmId, CurrentUser.id());
     }
 
     public ForecastAlert get(UUID farmId, UUID id) {
@@ -59,6 +60,7 @@ public class ForecastAlertService {
         AlertEngine.validateThreshold(request.type(), request.threshold());
         ForecastAlert alert = new ForecastAlert();
         alert.farmId = farmId;
+        alert.ownerSub = CurrentUser.id();
         apply(alert, request);
         return alerts.save(alert);
     }
@@ -90,7 +92,7 @@ public class ForecastAlertService {
     }
 
     private static ForecastAlert ofFarm(Optional<ForecastAlert> found, UUID farmId) {
-        return found.filter(alert -> alert.farmId.equals(farmId))
+        return found.filter(alert -> alert.farmId.equals(farmId) && CurrentUser.id().equals(alert.ownerSub))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Forecast alert not found"));
     }
 
@@ -104,12 +106,16 @@ public class ForecastAlertService {
     }
 
     /** Creates one notification when a risk appears, and none again until that risk has gone. */
-    public Report check(UUID farmId) {
+    public Report check(UUID farmId) { return check(farmId, CurrentUser.id()); }
+
+    /** Without an owner: the hourly check, for every farmer of this place. */
+    private Report check(UUID farmId, String owner) {
         DailyWeather forecast = forecast(farmId); // Called before the transaction: it can take seconds.
         return transaction.execute(status -> {
             int created = 0;
             List<Result> results = new ArrayList<>();
             for (ForecastAlert alert : alerts.lockByFarm(farmId)) {
+                if (owner != null && !owner.equals(alert.ownerSub)) continue;
                 Result result = evaluate(alert, forecast);
                 results.add(result);
                 if (result.status() == Status.RISK && !alert.notified) {
@@ -128,9 +134,12 @@ public class ForecastAlertService {
 
     /** Used by the hourly check. */
     public void checkAllFarms() {
-        for (var farm : farms.findAll()) {
-            if (alerts.existsByFarmIdAndEnabledTrue(farm.id())) check(farm.id());
+        RuntimeException failure = null;
+        for (UUID farmId : alerts.farmsWithEnabledAlerts()) {
+            try { check(farmId, null); }
+            catch (RuntimeException error) { failure = error; } // The other farms are still checked.
         }
+        if (failure != null) throw failure;
     }
 
     private DailyWeather forecast(UUID farmId) {
@@ -176,6 +185,7 @@ public class ForecastAlertService {
         Notification notification = new Notification();
         notification.alertId = UUID.randomUUID(); // Each notice is its own event; there is no EnvironmentalAlert row.
         notification.farmId = farm.id();
+        notification.ownerSub = alert.ownerSub;
         notification.plotId = farm.plotId();
         notification.title = alert.name;
         notification.message = farm.name() + ": " + (forecast.demoData() ? "simulated forecast, " : "") + risk

@@ -6,7 +6,6 @@ import jakarta.validation.constraints.*;
 import java.time.*;
 import java.util.*;
 import org.springframework.amqp.core.*;
-import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.context.annotation.Bean;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -15,7 +14,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 import tn.aquawise.waterdemand.calculator.WaterDemandCalculator;
-import tools.jackson.databind.json.JsonMapper;
 
 @FeignClient(name="ms1-farm-plot")
 interface PlanFarmClient {
@@ -45,12 +43,11 @@ class WaterPlanService {
     private final PlanFarmClient farm;
     private final ForecastEt0 forecast;
     private final WaterPlanRepository plans;
-    private final RabbitTemplate rabbit;
-    private final JsonMapper json;
+    private final PlanOutbox outbox;
     private final WaterDemandCalculator calculator = new WaterDemandCalculator();
 
-    WaterPlanService(PlanFarmClient farm, ForecastEt0 forecast, WaterPlanRepository plans, RabbitTemplate rabbit, JsonMapper json) {
-        this.farm = farm; this.forecast = forecast; this.plans = plans; this.rabbit = rabbit; this.json = json;
+    WaterPlanService(PlanFarmClient farm, ForecastEt0 forecast, WaterPlanRepository plans, PlanOutbox outbox) {
+        this.farm = farm; this.forecast = forecast; this.plans = plans; this.outbox = outbox;
     }
     @Bean static TopicExchange events() { return new TopicExchange("aquawise.events"); }
     /** Without et0, MS4 asks MS2 for the forecast at the plot's coordinates. */
@@ -77,7 +74,7 @@ class WaterPlanService {
             plan.et0Mm = input.et0();
             plan.et0Source = "MANUAL";
         } else {
-            var weather = forecast.find(access.latitude(), access.longitude(), input.date());
+            var weather = forecast.find(access.latitude(), access.longitude(), input.date(), token);
             plan.et0Mm = weather.et0Mm();
             plan.et0Source = weather.provider();
             plan.staleWeather = weather.stale();
@@ -86,13 +83,12 @@ class WaterPlanService {
         double etc = calculator.calculateETc(plan.et0Mm, input.kc());
         plan.cropUseM3 = calculator.calculateCropUse(etc, access.areaM2());
         plan.grossM3 = calculator.calculateGrossVolume(plan.cropUseM3, input.efficiency());
-        plans.save(plan);
-        Map<String,Object> event = Map.of("eventId", UUID.randomUUID(), "eventType", "WaterPlanCreated",
-            "schemaVersion", 1, "planId", plan.id, "revision", 1, "plotId", plan.plotId,
-            "occurredAt", Instant.now().toString(), "ownerSub", access.ownerSub(), "farmId", access.farmId(),
-            "days", List.of(Map.of("date", plan.date, "grossM3", plan.grossM3, "cropUseM3", plan.cropUseM3)));
-        rabbit.send("aquawise.events", "water.plan.created", MessageBuilder
-            .withBody(json.writeValueAsBytes(event)).setContentType("application/json").build());
+        UUID event = outbox.inTransaction(() -> {
+            plans.save(plan);
+            return outbox.add(new PlanOutbox.Plan(plan.id, 1, plan.plotId, access.farmId(), null, access.ownerSub(),
+                List.of(new PlanOutbox.Day(plan.date, java.math.BigDecimal.valueOf(plan.cropUseM3), java.math.BigDecimal.valueOf(plan.grossM3)))));
+        });
+        outbox.send(event);
         return plan;
     }
 }

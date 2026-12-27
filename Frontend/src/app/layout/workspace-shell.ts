@@ -11,6 +11,7 @@ import { Icon, IconName } from '../shared/icon';
 interface Destination { path: string; label: string; icon: IconName }
 const FARMER: Destination[] = [
   { path: '/live', label: 'Live irrigation', icon: 'water' },
+  { path: '/season-supply', label: 'Season & Supply', icon: 'crop' },
   { path: '/overview', label: 'Overview', icon: 'overview' },
   { path: '/my-farm', label: 'My Farm', icon: 'farm' },
   { path: '/weather-soil', label: 'Weather & Soil', icon: 'weather' },
@@ -44,7 +45,7 @@ export class WorkspaceShell {
     map(event => event.urlAfterRedirects.split(/[?#]/)[0]),
   ), { initialValue: this.router.url });
   readonly page = computed(() => [...this.farmer, ...this.other].find(route => route.path === this.url())?.label ?? 'Overview');
-  readonly live = computed(() => ['/live', '/leaf-check'].includes(this.url()));
+  readonly live = computed(() => ['/live', '/season-supply', '/leaf-check'].includes(this.url()));
   readonly technical = computed(() => this.page() === 'System Monitor');
   readonly trigger = viewChild<ElementRef<HTMLButtonElement>>('openMenu');
   readonly closeButton = viewChild<ElementRef<HTMLButtonElement>>('closeMenu');

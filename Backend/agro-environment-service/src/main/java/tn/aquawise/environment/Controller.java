@@ -18,13 +18,16 @@ import java.util.UUID;
 
 @RestController
 public class Controller {
-    private final EnvironmentService environmentService;
-    private final DemoFarmService farms;
+    private final PlotEnvironment environments;
+    private final tn.aquawise.environment.alerts.OwnerBackfill backfill;
+    private final FarmDirectory farms;
     private final DiscoveryClient discovery;
     private final RestClient helloClient;
 
-    public Controller(EnvironmentService environmentService, DemoFarmService farms, DiscoveryClient discovery) {
-        this.environmentService = environmentService;
+    public Controller(PlotEnvironment environments, FarmDirectory farms, DiscoveryClient discovery,
+                      tn.aquawise.environment.alerts.OwnerBackfill backfill) {
+        this.environments = environments;
+        this.backfill = backfill;
         this.farms = farms;
         this.discovery = discovery;
         var requestFactory = new SimpleClientHttpRequestFactory();
@@ -69,23 +72,26 @@ public class Controller {
         }
     }
 
-    @Operation(tags = {"Environment"}, summary = "Get demonstration environmental information for a plot",
-            description = "Returns labelled synthetic fixtures, not live or measured environmental data.",
+    @Operation(tags = {"Environment"}, summary = "Get weather, climate and soil of a plot, with sources",
+            description = "Demonstration plots return labelled fixtures. For an MS1 plot, MS1 checks the owner, Open-Meteo gives the weather and unknown soil stays null.",
             servers = @Server(url = "/ms2"))
     @GetMapping("/api/v1/environment/plots/{id}")
     public EnvironmentService.EnvironmentResponse environment(
-            @Parameter(description = "Demonstration plot UUID",
+            @Parameter(description = "MS1 plot UUID, or a demonstration plot",
                     example = "11111111-1111-4111-8111-111111111111") @PathVariable("id") UUID id) {
-        return environmentService.findByPlotId(id);
+        return environments.find(id);
     }
 
-    @Operation(tags = {"Farms"}, summary = "List temporary demonstration farm references", servers = @Server(url = "/ms2"))
+    @Operation(tags = {"Farms"}, summary = "List the demonstration farms and your own MS1 plots", servers = @Server(url = "/ms2"))
     @GetMapping("/api/v1/environment/farms")
-    public java.util.List<DemoFarmService.FarmReference> farms() { return farms.findAll(); }
+    public java.util.List<FarmDirectory.FarmReference> farms() {
+        backfill.claimFor(CurrentUser.id());
+        return farms.findAll();
+    }
 
-    @Operation(tags = {"Environment"}, summary = "Get synthetic weather, climate and soil for a demonstration farm", servers = @Server(url = "/ms2"))
+    @Operation(tags = {"Environment"}, summary = "Get weather, climate and soil for one farm or plot of the list", servers = @Server(url = "/ms2"))
     @GetMapping("/api/v1/environment/farms/{farmId}/weather")
     public EnvironmentService.EnvironmentResponse farmWeather(@PathVariable UUID farmId) {
-        return environmentService.findByPlotId(farms.findById(farmId).plotId());
+        return environments.find(farms.findById(farmId).plotId());
     }
 }

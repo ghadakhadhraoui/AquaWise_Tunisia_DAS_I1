@@ -115,7 +115,8 @@ public class InternalAccessService {
                 plot.getAreaM2(),
                 latitude,
                 longitude,
-                locationSource
+                locationSource,
+                plot.isArchived()
         );
     }
 

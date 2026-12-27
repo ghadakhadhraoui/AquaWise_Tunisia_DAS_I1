@@ -10,6 +10,8 @@ import java.util.UUID;
 @Table(name = "forecast_alert")
 public class ForecastAlert {
     @Id @GeneratedValue(strategy = GenerationType.UUID) public UUID id;
+    /** User ID from the Keycloak token. Other farmers never see this row. */
+    @com.fasterxml.jackson.annotation.JsonIgnore public String ownerSub;
     @Column(nullable = false) public UUID farmId;
     @Column(nullable = false, length = 80) public String name;
     @Enumerated(EnumType.STRING)

@@ -20,9 +20,9 @@ import java.util.UUID;
 @RestController
 public class DailyWeatherController {
     private final DailyWeatherService service;
-    private final DemoFarmService farms;
+    private final FarmDirectory farms;
 
-    public DailyWeatherController(DailyWeatherService service, DemoFarmService farms) {
+    public DailyWeatherController(DailyWeatherService service, FarmDirectory farms) {
         this.service = service;
         this.farms = farms;
     }

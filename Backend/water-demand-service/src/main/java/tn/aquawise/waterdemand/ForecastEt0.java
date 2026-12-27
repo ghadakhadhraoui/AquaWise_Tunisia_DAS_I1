@@ -17,7 +17,8 @@ interface ForecastClient {
 
     @GetMapping("/internal/weather/daily")
     Weather daily(@RequestParam("lat") BigDecimal latitude, @RequestParam("lon") BigDecimal longitude,
-                  @RequestParam("from") String from, @RequestParam("to") String to);
+                  @RequestParam("from") String from, @RequestParam("to") String to,
+                  @RequestHeader("Authorization") String token);
 }
 
 /** Gets the reference evapotranspiration (ET0) of one day from MS2. A missing value is never replaced by zero. */
@@ -29,11 +30,11 @@ class ForecastEt0 {
 
     ForecastEt0(ForecastClient forecasts) { this.forecasts = forecasts; }
 
-    Value find(BigDecimal latitude, BigDecimal longitude, LocalDate date) {
+    Value find(BigDecimal latitude, BigDecimal longitude, LocalDate date, String token) {
         if (latitude == null || longitude == null)
             throw new ResponseStatusException(HttpStatus.CONFLICT, "This plot has no coordinates. Enter ET0 yourself.");
         ForecastClient.Weather weather;
-        try { weather = forecasts.daily(latitude, longitude, date.toString(), date.toString()); }
+        try { weather = forecasts.daily(latitude, longitude, date.toString(), date.toString(), token); }
         catch (FeignException e) {
             if (e.status() == 400)
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "MS2 has no forecast for this date. Enter ET0 yourself.");

@@ -28,6 +28,27 @@ class CropProfile {
     @Id @GeneratedValue(strategy=GenerationType.IDENTITY) Long id;
     @Column(nullable=false,unique=true) String name;
     @Column(nullable=false) String source;
+    /** Season data. Null for a crop added by hand: its daily Kc is then unknown, never guessed. */
+    @Column(unique=true) String code;
+    String plantingMonths;
+    Integer stageIniDays;
+    Integer stageDevDays;
+    Integer stageMidDays;
+    Integer stageLateDays;
+    @Column(precision=6,scale=3) BigDecimal kcIni;
+    @Column(precision=6,scale=3) BigDecimal kcMid;
+    @Column(precision=6,scale=3) BigDecimal kcEnd;
+    BigDecimal tempOptMinC;
+    BigDecimal tempOptMaxC;
+    BigDecimal tempAbsMinC;
+    BigDecimal tempAbsMaxC;
+    BigDecimal phMin;
+    BigDecimal phMax;
+    String sourceStages;
+    String sourceKc;
+    String sourceEcology;
+    @Column(length=500) String localNote;
+    Integer version;
     protected CropProfile(){}
     CropProfile(String name,String source){this.name=name;this.source=source;}
 }
@@ -48,6 +69,10 @@ class CropAssessment {
     @Column(nullable=false) String ownerSub;
     @Column(nullable=false) String status;
     @Column(nullable=false,length=1000) String reason;
+    LocalDate plantingDate;
+    Integer profileVersion;
+    @ElementCollection(fetch=FetchType.EAGER) @CollectionTable(name="crop_assessment_checks") @OrderColumn
+    List<SuitabilityCheck> checks=new ArrayList<>();
     protected CropAssessment(){}
     CropAssessment(Long cropId,UUID plotId,String ownerSub,String status,String reason){this.cropId=cropId;this.plotId=plotId;this.ownerSub=ownerSub;this.status=status;this.reason=reason;}
 }
@@ -59,29 +84,27 @@ class Planting {
     @Column(nullable=false) Long cropId;
     @Column(nullable=false) String ownerSub;
     @Column(nullable=false) LocalDate plantedOn;
+    /** The identifier that MS4 and MS5 use. */
+    @Column(unique=true) UUID publicId;
+    UUID farmId;
+    /** ACTIVE, then HARVESTED or ABANDONED. */
+    String status;
+    Integer profileVersion;
+    /** Same as plotId while ACTIVE, then null: the database refuses two active plantings on one plot. */
+    @com.fasterxml.jackson.annotation.JsonIgnore @Column(unique=true) UUID activePlotId;
     protected Planting(){}
-    Planting(UUID plotId,Long cropId,String ownerSub,LocalDate plantedOn){this.plotId=plotId;this.cropId=cropId;this.ownerSub=ownerSub;this.plantedOn=plantedOn;}
+    Planting(UUID plotId,UUID farmId,CropProfile crop,String ownerSub,LocalDate plantedOn){this.plotId=plotId;this.farmId=farmId;this.cropId=crop.id;this.profileVersion=crop.version;this.ownerSub=ownerSub;this.plantedOn=plantedOn;this.publicId=UUID.randomUUID();this.status="ACTIVE";this.activePlotId=plotId;}
 }
-interface CropRepository extends JpaRepository<CropProfile,Long>{}
+interface CropRepository extends JpaRepository<CropProfile,Long>{Optional<CropProfile> findByCode(String code);Optional<CropProfile> findByNameIgnoreCase(String name);}
 interface KcRepository extends JpaRepository<KcStage,Long>{List<KcStage> findAllByCropIdOrderById(Long cropId);Optional<KcStage> findByCropIdAndStageIgnoreCase(Long cropId,String stage);}
 interface AssessmentRepository extends JpaRepository<CropAssessment,Long>{List<CropAssessment> findAllByPlotIdAndOwnerSubOrderByIdDesc(UUID plotId,String ownerSub);}
-interface PlantingRepository extends JpaRepository<Planting,Long>{List<Planting> findAllByPlotIdAndOwnerSubOrderByPlantedOnDesc(UUID plotId,String ownerSub);Optional<Planting> findFirstByPlotIdAndOwnerSubOrderByPlantedOnDesc(UUID plotId,String ownerSub);}
-record SuitabilityResult(String status,String reason){}
-final class SuitabilityRules {
-    private SuitabilityRules(){}
-    static SuitabilityResult assess(boolean verifiedRuleset,boolean completeEvidence){
-        if(!verifiedRuleset)return new SuitabilityResult("UNKNOWN","A verified crop-suitability rule set is not configured; no scientific suitability claim is made.");
-        if(!completeEvidence)return new SuitabilityResult("UNKNOWN","Required environmental and planting evidence is incomplete.");
-        return new SuitabilityResult("WARNING","Rules are marked verified, but no crop-specific assessment result was supplied.");
-    }
-}
-
+interface PlantingRepository extends JpaRepository<Planting,Long>{List<Planting> findAllByPlotIdAndOwnerSubOrderByPlantedOnDesc(UUID plotId,String ownerSub);Optional<Planting> findFirstByPlotIdAndOwnerSubOrderByPlantedOnDesc(UUID plotId,String ownerSub);Optional<Planting> findByPublicId(UUID publicId);List<Planting> findByPublicIdIsNull();boolean existsByActivePlotId(UUID plotId);}
 @io.swagger.v3.oas.annotations.tags.Tag(name="Crop Suitability",description="Catalogue, Kc stages, owner-scoped plantings, and assessments")
 @io.swagger.v3.oas.annotations.responses.ApiResponses(value={@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode="400",description="Required fields or validation rules were not satisfied"),@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode="401",description="A valid Keycloak bearer token is required"),@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode="404",description="Crop, stage, or owner plot was not found"),@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode="503",description="MS1 ownership lookup is unavailable"),@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode="500",description="Unexpected service or persistence failure")})
 @RestController @RequestMapping("/api/v1")
 class CropController {
-    private final CropRepository crops;private final KcRepository kc;private final AssessmentRepository assessments;private final PlantingRepository plantings;private final CropFarmClient farm;
-    CropController(CropRepository crops,KcRepository kc,AssessmentRepository assessments,PlantingRepository plantings,CropFarmClient farm){this.crops=crops;this.kc=kc;this.assessments=assessments;this.plantings=plantings;this.farm=farm;}
+    private final CropRepository crops;private final KcRepository kc;private final AssessmentRepository assessments;private final PlantingRepository plantings;private final CropFarmClient farm;private final SuitabilityChecks checks;
+    CropController(CropRepository crops,KcRepository kc,AssessmentRepository assessments,PlantingRepository plantings,CropFarmClient farm,SuitabilityChecks checks){this.checks=checks;this.crops=crops;this.kc=kc;this.assessments=assessments;this.plantings=plantings;this.farm=farm;}
     @ExceptionHandler(feign.FeignException.class)
     org.springframework.http.ResponseEntity<Void> ownershipFailure(feign.FeignException e) {
         return org.springframework.http.ResponseEntity.status(switch(e.status()) {
@@ -91,20 +114,66 @@ class CropController {
     }
     record CropInput(@NotBlank String name,@NotNull String source){}
     record KcInput(@NotBlank String stage,@NotNull @DecimalMin("0") BigDecimal kc){}
-    record AssessInput(@NotNull UUID plotId,@NotNull Long cropId){}
+    record AssessInput(@NotNull UUID plotId,@NotNull Long cropId,LocalDate plantingDate){}
+    record StatusInput(@NotNull @Pattern(regexp="HARVESTED|ABANDONED") String status){}
     record PlantInput(@NotNull UUID plotId,@NotNull Long cropId,@NotNull LocalDate plantedOn){}
     record KcView(Long id,Long cropId,String stage,BigDecimal kc){}
-    record CropView(Long id,String name,String source,List<KcView> kcStages){}
-    record AssessmentView(Long id,Long cropId,UUID plotId,String status,String reason){}
+    record CropView(Long id,String name,String source,List<KcView> kcStages,String code,String plantingMonths,Integer seasonDays,String localNote){}
+    record AssessmentView(Long id,Long cropId,UUID plotId,String status,String reason,LocalDate plantingDate,Integer profileVersion,List<SuitabilityCheck> checks,String note){}
+    static final java.time.ZoneId TUNIS=java.time.ZoneId.of("Africa/Tunis");
+    static org.springframework.web.server.ResponseStatusException error(HttpStatus status,String message){return new org.springframework.web.server.ResponseStatusException(status,message);}
+    static Planting owned(PlantingRepository plantings,UUID id,Jwt jwt){
+        var p=plantings.findByPublicId(id).orElseThrow(()->error(HttpStatus.NOT_FOUND,"Planting not found"));
+        if(!p.ownerSub.equals(jwt.getSubject()))throw error(HttpStatus.FORBIDDEN,"This planting belongs to another user.");
+        return p;
+    }
+    private CropProfile crop(Long id){return crops.findById(id).orElseThrow(()->error(HttpStatus.NOT_FOUND,"Crop not found"));}
+    private static BigDecimal decimal(Object value){return value==null?null:new BigDecimal(value.toString());}
+    private CropView cropView(CropProfile c){return new CropView(c.id,c.name,c.source,kc.findAllByCropIdOrderById(c.id).stream().map(CropController::kcView).toList(),c.code,c.plantingMonths,CropSeason.hasSeason(c)?CropSeason.length(c):null,c.localNote);}
+    private static AssessmentView assessmentView(CropAssessment a){return new AssessmentView(a.id,a.cropId,a.plotId,a.status,a.reason,a.plantingDate,a.profileVersion,a.checks,"These checks are a first screen. They are not advice from an agronomist.");}
     private static KcView kcView(KcStage row){return new KcView(row.id,row.cropId,row.stage,row.kc);}
-    @GetMapping("/crops") List<CropView> catalogue(){return crops.findAll().stream().map(c->new CropView(c.id,c.name,c.source,kc.findAllByCropIdOrderById(c.id).stream().map(CropController::kcView).toList())).toList();}
-    @PostMapping("/crops") @ResponseStatus(HttpStatus.CREATED) CropView createCrop(@Valid @RequestBody CropInput in){var c=crops.save(new CropProfile(in.name(),in.source()));return new CropView(c.id,c.name,c.source,List.of());}
+    @GetMapping("/crops") List<CropView> catalogue(){return crops.findAll().stream().map(c->cropView(c)).toList();}
+    @PostMapping("/crops") @ResponseStatus(HttpStatus.CREATED) CropView createCrop(@Valid @RequestBody CropInput in){var c=crops.save(new CropProfile(in.name(),in.source()));return cropView(c);}
     @PostMapping("/crops/{id}/kc-stages") @ResponseStatus(HttpStatus.CREATED) KcView addStage(@PathVariable Long id,@Valid @RequestBody KcInput in){if(!crops.existsById(id))throw new org.springframework.web.server.ResponseStatusException(HttpStatus.NOT_FOUND,"Crop not found");return kcView(kc.save(new KcStage(id,in.stage(),in.kc())));}
     @GetMapping("/crops/{id}/kc-stages/{stage}") KcView getStage(@PathVariable Long id,@PathVariable String stage){return kcView(kc.findByCropIdAndStageIgnoreCase(id,stage).orElseThrow(()->new org.springframework.web.server.ResponseStatusException(HttpStatus.NOT_FOUND,"Kc stage not found")));}
-    @PostMapping("/crop-assessments") @ResponseStatus(HttpStatus.CREATED) AssessmentView assess(@Valid @RequestBody AssessInput in,@AuthenticationPrincipal Jwt jwt){farm.ownedPlot(in.plotId());if(!crops.existsById(in.cropId()))throw new org.springframework.web.server.ResponseStatusException(HttpStatus.NOT_FOUND,"Crop not found");SuitabilityResult result=SuitabilityRules.assess(false,false);var a=assessments.save(new CropAssessment(in.cropId(),in.plotId(),jwt.getSubject(),result.status(),result.reason()));return new AssessmentView(a.id,a.cropId,a.plotId,a.status,a.reason);}
-    @GetMapping("/crop-assessments/plots/{plotId}") List<AssessmentView> assessments(@PathVariable UUID plotId,@AuthenticationPrincipal Jwt jwt){return assessments.findAllByPlotIdAndOwnerSubOrderByIdDesc(plotId,jwt.getSubject()).stream().map(a->new AssessmentView(a.id,a.cropId,a.plotId,a.status,a.reason)).toList();}
-    @PostMapping("/plantings") @ResponseStatus(HttpStatus.CREATED) Planting planting(@Valid @RequestBody PlantInput in,@AuthenticationPrincipal Jwt jwt){farm.ownedPlot(in.plotId());if(!crops.existsById(in.cropId()))throw new org.springframework.web.server.ResponseStatusException(HttpStatus.NOT_FOUND,"Crop not found");return plantings.save(new Planting(in.plotId(),in.cropId(),jwt.getSubject(),in.plantedOn()));}
-    @GetMapping("/plantings/plots/{plotId}") List<Planting> plantingHistory(@PathVariable UUID plotId,@AuthenticationPrincipal Jwt jwt){return plantings.findAllByPlotIdAndOwnerSubOrderByPlantedOnDesc(plotId,jwt.getSubject());}
+    /** Three explained checks. A warning is not a ban, and there is no score or "best crop". */
+    @PostMapping("/crop-assessments") @ResponseStatus(HttpStatus.CREATED) AssessmentView assess(@Valid @RequestBody AssessInput in,@AuthenticationPrincipal Jwt jwt){
+        var plot=farm.ownedPlot(in.plotId());
+        var crop=crop(in.cropId());
+        LocalDate date=in.plantingDate()==null?LocalDate.now(TUNIS):in.plantingDate();
+        List<SuitabilityCheck> results=checks.run(crop,date,in.plotId(),decimal(plot.get("latitude")),decimal(plot.get("longitude")));
+        String reason=results.stream().map(c->c.name+" "+c.result+": "+c.reason).collect(java.util.stream.Collectors.joining(" | "));
+        var a=new CropAssessment(in.cropId(),in.plotId(),jwt.getSubject(),SuitabilityChecks.summary(results),reason.length()>1000?reason.substring(0,1000):reason);
+        a.plantingDate=date;a.profileVersion=crop.version;a.checks.addAll(results);
+        return assessmentView(assessments.save(a));
+    }
+    @GetMapping("/crop-assessments/plots/{plotId}") List<AssessmentView> assessments(@PathVariable UUID plotId,@AuthenticationPrincipal Jwt jwt){return assessments.findAllByPlotIdAndOwnerSubOrderByIdDesc(plotId,jwt.getSubject()).stream().map(CropController::assessmentView).toList();}
+    @PostMapping("/plantings") @ResponseStatus(HttpStatus.CREATED) Planting planting(@Valid @RequestBody PlantInput in,@AuthenticationPrincipal Jwt jwt){
+        var plot=farm.ownedPlot(in.plotId());
+        var crop=crop(in.cropId());
+        if(Boolean.TRUE.equals(plot.get("archived")))throw error(HttpStatus.CONFLICT,"This plot is archived.");
+        if(plantings.existsByActivePlotId(in.plotId()))throw error(HttpStatus.CONFLICT,"This plot already has an active planting. Close it first.");
+        UUID farmId=plot.get("farmId")==null?null:UUID.fromString(plot.get("farmId").toString());
+        try{return plantings.saveAndFlush(new Planting(in.plotId(),farmId,crop,jwt.getSubject(),in.plantedOn()));}
+        catch(org.springframework.dao.DataIntegrityViolationException e){throw error(HttpStatus.CONFLICT,"This plot already has an active planting.");}
+    }
+    @GetMapping("/plantings") List<Planting> plantingsOf(@RequestParam UUID plotId,@AuthenticationPrincipal Jwt jwt){return plantingHistory(plotId,jwt);}
+    /** Only forward: a closed planting stays closed. */
+    @PatchMapping("/plantings/{id}/status") Planting close(@PathVariable UUID id,@Valid @RequestBody StatusInput in,@AuthenticationPrincipal Jwt jwt){
+        var p=owned(plantings,id,jwt);
+        if(!"ACTIVE".equals(p.status))throw error(HttpStatus.CONFLICT,"This planting is already closed.");
+        p.status=in.status();p.activePlotId=null;
+        return plantings.save(p);
+    }
+    @GetMapping("/plantings/plots/{plotId}") List<Planting> plantingHistory(@PathVariable UUID plotId,@AuthenticationPrincipal Jwt jwt){
+        var found=plantings.findAllByPlotIdAndOwnerSubOrderByPlantedOnDesc(plotId,jwt.getSubject());
+        var old=found.stream().filter(p->p.farmId==null).toList(); // Saved before the farm was kept: ask MS1 once
+        if(!old.isEmpty()){
+            Object farmId=farm.ownedPlot(plotId).get("farmId");
+            if(farmId!=null){old.forEach(p->p.farmId=UUID.fromString(farmId.toString()));plantings.saveAll(old);}
+        }
+        return found;
+    }
     @GetMapping("/crops/plots/{plotId}/active") Map<String,Object> active(@PathVariable UUID plotId,@RequestParam String stage,@AuthenticationPrincipal Jwt jwt){var p=plantings.findFirstByPlotIdAndOwnerSubOrderByPlantedOnDesc(plotId,jwt.getSubject()).orElseThrow(()->new org.springframework.web.server.ResponseStatusException(HttpStatus.NOT_FOUND,"No planting recorded for this plot"));var c=crops.findById(p.cropId).orElseThrow();var k=kc.findByCropIdAndStageIgnoreCase(c.id,stage).orElseThrow(()->new org.springframework.web.server.ResponseStatusException(HttpStatus.NOT_FOUND,"Kc stage not found"));return Map.of("plotId",plotId,"cropId",c.id,"cropName",c.name,"plantedOn",p.plantedOn,"stage",k.stage,"kc",k.kc,"source",c.source);}
 }
 

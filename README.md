@@ -2,7 +2,7 @@
 
 AquaWise Tunisia is an academic microservices project focused on irrigation management for Tunisian farms. The proposed platform helps farmers describe their plots, understand environmental conditions, select suitable crops, estimate water demand and compare irrigation plans with recorded use.
 
-The current prototype demonstrates the technical foundation: **six independent Spring Boot applications, Eureka service discovery and an Angular dashboard**. Each service returns its own Hello message. The agricultural workflows remain design work for later implementation.
+The project runs **six independent Spring Boot services** behind an API Gateway, with Keycloak login, one MySQL database per service, RabbitMQ events, a Config Server, Eureka discovery, a small Python service and an Angular site.
 
 ## Team
 
@@ -17,84 +17,75 @@ The current prototype demonstrates the technical foundation: **six independent S
 
 **Professor:** Badia Bouhdid (Badi3a).
 
-The responsibilities above describe the intended business modules. The implemented endpoint in each module is currently `GET /hello`.
-
 ## Technology Stack
 
 | Layer | Technology | Current use |
 | --- | --- | --- |
-| Language | Java 17 | Six microservices and the discovery server |
+| Language | Java 17 | Services, Gateway, Config Server and Eureka |
 | Backend framework | Spring Boot 4.0.9 | Independent HTTP applications |
 | Service discovery | Spring Cloud 2025.1.4 / Netflix Eureka | Registry and service registration |
-| Frontend | Angular 21 and TypeScript | Hello responses and service status |
+| Shared settings | Spring Cloud Config | Read by the six services in Docker |
+| Entry point | Spring Cloud Gateway | Routes, token check and farmer role |
+| Login | Keycloak 26 | Every farmer sees only his own data |
+| Calls between services | OpenFeign | Synchronous questions, with the farmer's token |
+| Events | RabbitMQ 4 | Plans of MS4 and records of MS6 |
+| Databases | MySQL 8 | One database per service |
+| Leaf photos | Python 3 / FastAPI | Measures colours; it has no disease model |
+| Frontend | Angular 21 and TypeScript | Farmer pages and service status |
 | Frontend tooling | Node.js 24 and npm | Dependency installation, development server and build |
 | Java build | Maven Wrapper 3.9.11 | Build and test without a separate Maven installation |
 | Health checks | Spring Boot Actuator | `/actuator/health` |
-| Tests | JUnit, Spring Boot Test and AssertJ | Existing application health tests |
+| Tests | JUnit, Spring Boot Test and AssertJ | Business rules, HTTP and events |
 
-The current demonstration does not require MySQL, Keycloak, RabbitMQ, an API Gateway, a Config Server or Python.
+## Run Everything with Docker
 
-## Current Features
+Docker Desktop is enough: no Java, Node or MySQL installation is needed.
 
-- Six separately runnable Spring Boot microservices on ports **8081-8086**.
-- A public `GET /hello` endpoint in every service, returning `Hello from MS1` through `Hello from MS6`.
-- Eureka Discovery Server on port **8761**, showing registered services.
-- Angular status page on port **4200**, displaying the real response from each backend.
-- ONLINE/OFFLINE status and a refresh action in the existing Angular page.
-- Health endpoints and existing automated application health tests.
+```cmd
+docker compose -f Backend/docker-compose.yml up --build -d
+```
 
-A successful Hello response proves that the application is running and serving HTTP requests. It does not demonstrate a business API, database operation or inter-service business workflow.
+Open **http://localhost:4200/**. The demo accounts are in `Documentation/aquawise-realm.json`.
 
-## Planned Business Features
+| Address | What it is |
+| --- | --- |
+| http://localhost:4200 | Site |
+| http://localhost:18080/ms1/swagger-ui/index.html | Swagger of MS1 through the Gateway (same path for ms2 to ms6) |
+| http://localhost:8761 | Eureka |
+| http://localhost:15672 | RabbitMQ |
 
-**Everything in this section is proposed and NOT IMPLEMENTED.** The classes shown in UML diagrams are design models, not existing Java entities or database tables.
+## What Works
 
-### MS1 - Farm & Plot Management
+| Module | Rules |
+| --- | --- |
+| MS1 | Farms and plots of one owner, irrigation efficiency, archived plots, access check for the other services |
+| MS2 | Open-Meteo forecast and weather now, low / typical / high month from ten past years, weather conditions, forecast alerts, notifications |
+| MS3 | Crop catalogue, three explained checks (planting window, season temperature, soil pH), one active planting per plot, daily Kc |
+| MS4 | Daily plan, 7-day plan with revisions, season scenarios for MS5, events sent again when RabbitMQ was stopped |
+| MS5 | Water sources, deliveries and lateness, basin readings, how long the basin lasts, season scenarios |
+| MS6 | Irrigation journal, comparison with the plan, the farmer's note and the weather as context, leaf photos |
 
-- Register farms and their plots.
-- Store plot area, coordinates and irrigation settings.
-- Associate each farm and plot with its owner.
-- Provide ownership and location information to other services.
+The page **Season & Supply** of the site follows one plot through MS1, MS3, MS4 and MS5.
 
-### MS2 - Agro-Environment
+### Calls
 
-- Retrieve weather forecasts and historical climate information.
-- Obtain soil information from a selected dataset using plot coordinates.
-- Retain data sources, timestamps, missing values and uncertainty.
-- Let farmers define high-temperature, heavy-rainfall and prolonged forecast dry-weather alert rules.
-- Evaluate forecasts against these rules and expose private environmental notifications.
+| From | To | Why |
+| --- | --- | --- |
+| MS2, MS3, MS4, MS5, MS6 | MS1 | Does this land belong to the farmer? |
+| MS3 | MS2 | Past temperatures of the season |
+| MS4 | MS3, MS2 | Daily Kc, ET0 and climate |
+| MS5 | MS4 | Season scenarios |
+| MS6 | MS2, Python | Weather of a past day, leaf photo |
+| MS4 → RabbitMQ | MS5, MS6 | `water.plan.created`, `water.plan.revised` |
+| MS6 → RabbitMQ | MS5 | `irrigation.recorded`, `irrigation.deleted` |
 
-Soil values are intended to come from a dataset, **not manual farmer submission**. No dataset has been selected or integrated. The planned alert rules, evaluation process, persistence and Angular notification controls are not implemented.
+### Known Limits
 
-### MS3 - Crop Suitability & Seasons
-
-- Maintain crop reference information.
-- Compare candidate crops with available environmental context.
-- Explain suitability checks and show UNKNOWN when required information is missing.
-- Record the farmer's planting selection.
-
-### MS4 - Water Demand Estimates
-
-- Estimate daily and weekly reference crop-water demand.
-- Use explicit units, crop references and environmental inputs.
-- Provide seasonal estimates based on historical climate scenarios.
-- Keep the calculation method and input provenance identifiable.
-
-### MS5 - Seasonal Water Budget & Supply
-
-- Record declared water sources and expected deliveries.
-- Compare available supply with seasonal demand scenarios.
-- Support storage readings where applicable.
-- Use MS4 estimates rather than duplicate water-demand calculations.
-
-### MS6 - Irrigation Journal & Analytics
-
-- Record declared irrigation events.
-- Compare recorded quantities with planned quantities.
-- Highlight differences with available context.
-- Optionally request leaf-image screening from a future Python component, subject to scope confirmation.
-
-Gateway routing, authentication, business databases, messaging and Python screening appear in the proposed architecture only. They are not needed for the current Hello evaluation.
+- No soil dataset is selected: soil pH is `UNKNOWN` for a real plot.
+- The leaf check measures visible colours. It never names a disease.
+- Forecast rain is shown, not subtracted from the water plan.
+- The pages marked "Demo data" in the site use sample data kept in the browser.
+- The crop data are FAO-56 reference values. They were not checked for Tunisia.
 
 ## Setup
 
@@ -143,7 +134,7 @@ These `set` commands apply to the current CMD window. Repeat them in new termina
 mvnw.cmd clean verify
 ```
 
-The root build includes the six services and Eureka. Existing service tests check health on random ports with discovery disabled, so Eureka does not have to be running for those tests.
+The root build includes the six services, the Gateway, Eureka and the Config Server. The tests use an in-memory database and need no running service.
 
 Stop running application JARs before a clean build to avoid Windows file locks.
 
@@ -156,12 +147,14 @@ Use a separate terminal for each application. Keep every terminal open while dem
 From the project root:
 
 ```cmd
-mvnw.cmd -f Infrastructure/eureka-server/pom.xml spring-boot:run
+mvnw.cmd -f Backend/eureka-server/pom.xml spring-boot:run
 ```
 
 Open **http://localhost:8761/**. This is the service registry; it lists services that register with it.
 
 ### 2. Start the Six Microservices
+
+Each service needs its MySQL database, and the full workflow also needs Keycloak and RabbitMQ. For the whole project, prefer Docker.
 
 Run **one command per terminal**, all from the project root:
 
@@ -194,7 +187,7 @@ npm ci
 npm start
 ```
 
-Open **http://localhost:4200/**. The development proxy forwards requests to the six backend services. The page displays their real Hello responses or OFFLINE when a service is unavailable. It does not display business notifications or screening results.
+Open **http://localhost:4200/**. The development proxy forwards requests to the six backend services.
 
 ### 4. Stop the Applications
 
@@ -219,15 +212,7 @@ Every backend also exposes `/actuator/health` on its own port, for example http:
 
 ## Architecture
 
-The current demonstration has three parts:
-
-- **Spring Boot services:** independent projects, each with an application class, controller, configuration and test.
-- **Eureka:** maintains the registry of running services. It does not implement the agricultural workflows or proxy the Angular requests.
-- **Angular:** requests the six Hello endpoints through its development proxy and displays their responses.
-
-There are no implemented business entities, repositories, database migrations or authenticated business workflows in the current submission.
-
-The design documents describe future service boundaries, REST calls and asynchronous events. These proposed interactions should be explained separately from the running prototype.
+The Angular site only talks to the Gateway. The Gateway finds the services in Eureka and refuses requests without a farmer token. The addresses under `/internal` are for the services only.
 
 ## Project Structure
 
@@ -240,9 +225,11 @@ AquaWise_Tunisia/
     water-demand-service/
     water-budget-service/
     irrigation-journal-service/
-
-  Infrastructure/
+    api-gateway/
     eureka-server/
+    config-server/
+    leaf-screening/
+    docker-compose.yml
 
   Frontend/
     src/
@@ -266,7 +253,7 @@ AquaWise_Tunisia/
   README.md
 ```
 
-Each Spring Boot service retains its own `pom.xml`, `src/main/java`, `src/main/resources` and `src/test/java`. The root `pom.xml` groups the seven Java projects for building and testing.
+Each Spring Boot service retains its own `pom.xml`, `src/main/java`, `src/main/resources` and `src/test/java`. The root `pom.xml` groups the nine Java projects for building and testing.
 
 ## Academic Documentation
 
@@ -284,7 +271,7 @@ Each Spring Boot service retains its own `pom.xml`, `src/main/java`, `src/main/r
 | MS5 API | [water-budget-service.md](Documentation/API-Contracts/water-budget-service.md) |
 | MS6 API | [irrigation-journal-service.md](Documentation/API-Contracts/irrigation-journal-service.md) |
 | Event and shared data conventions | [events.md](Documentation/API-Contracts/events.md) |
-| Planned optional Python contract | [shared-leaf-screening.md](Documentation/API-Contracts/shared-leaf-screening.md) |
+| Python leaf service contract | [shared-leaf-screening.md](Documentation/API-Contracts/shared-leaf-screening.md) |
 | Updated MS2 handbook | [02_MS2_Agro_Environment_Student_Handbook.md](Documentation/References/02_MS2_Agro_Environment_Student_Handbook.md) |
 | Team allocation | [TEAM-PLAN.md](Documentation/TEAM-PLAN.md) |
 
@@ -312,8 +299,6 @@ Check the Angular production build from `Frontend`:
 npm run build
 ```
 
-To demonstrate the prototype, start the applications, open the six Hello URLs, check the six Eureka registrations and refresh the Angular status page. These checks do not verify the planned business APIs.
-
 ## Common Issues
 
 | Issue | What to check |
@@ -334,5 +319,5 @@ To demonstrate the prototype, start the applications, open the six Hello URLs, c
 - Preserve teammates' work and existing branches.
 - Keep credentials, dependency folders and generated build output out of Git.
 - Label planned interfaces, sample data and missing integrations honestly.
-- Do not claim measured water savings, real soil measurements or completed alerts from the Hello demonstration.
+- Do not claim measured water savings or real soil measurements.
 - Obtain explicit approval before committing or pushing changes.

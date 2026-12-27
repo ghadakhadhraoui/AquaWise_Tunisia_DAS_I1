@@ -11,6 +11,8 @@ public class EnvironmentalAlert {
     public enum Status { ACTIVE, ACKNOWLEDGED, RESOLVED }
 
     @Id @GeneratedValue(strategy = GenerationType.UUID) public UUID id;
+    /** User ID from the Keycloak token. Other farmers never see this row. */
+    @com.fasterxml.jackson.annotation.JsonIgnore public String ownerSub;
     @Column(nullable = false) public UUID plotId;
     public UUID farmId;
     // Snapshot identifiers, not a cascading relationship: deleting a rule preserves history.

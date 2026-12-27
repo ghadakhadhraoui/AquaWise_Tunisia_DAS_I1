@@ -19,15 +19,20 @@ import java.util.UUID;
 public class AnalyticsService {
     private final IrrigationRecordService records;
     private final PlanDayCopyRepository plans;
+    private final PlotAccessService access;
+    private final org.springframework.beans.factory.ObjectProvider<WeatherClient> weather;
     private final BigDecimal thresholdPercent;
     private final BigDecimal thresholdM3;
 
     // Spring injects dependencies. @Value reads configurable limits, with defaults.
     public AnalyticsService(IrrigationRecordService records, PlanDayCopyRepository plans,
+            PlotAccessService access, org.springframework.beans.factory.ObjectProvider<WeatherClient> weather,
             @Value("${journal.threshold-percent:30}") BigDecimal thresholdPercent,
             @Value("${journal.threshold-m3:5}") BigDecimal thresholdM3) {
         this.records = records;
         this.plans = plans;
+        this.access = access;
+        this.weather = weather;
         this.thresholdPercent = thresholdPercent;
         this.thresholdM3 = thresholdM3;
     }
@@ -78,7 +83,42 @@ public class AnalyticsService {
             compare(day);
             result.days.add(day);
         }
+        addContext(result, recordList);
         return result;
+    }
+
+    // Step 4: for the flagged days, show the farmer's notes and the weather of MS2.
+    private void addContext(AnalyticsResponse result, List<IrrigationRecord> recordList) {
+        List<AnalyticsResponse.Day> flagged = result.days.stream().filter(day -> day.flag != null).toList();
+        if (flagged.isEmpty()) return;
+        for (AnalyticsResponse.Day day : flagged) {
+            day.context = new AnalyticsResponse.Context();
+            String notes = recordList.stream().filter(record -> record.getDate().equals(day.date) && record.getNote() != null
+                    && !record.getNote().isBlank()).map(IrrigationRecord::getNote).collect(java.util.stream.Collectors.joining("; "));
+            if (!notes.isEmpty()) day.context.farmerNote = notes;
+        }
+        // MS2 knows the last 90 days before today.
+        LocalDate today = LocalDate.now(ZoneId.of("Africa/Tunis"));
+        List<LocalDate> past = flagged.stream().map(day -> day.date).filter(date -> date.isBefore(today) && !date.isBefore(today.minusDays(90))).toList();
+        WeatherClient client = weather.getIfAvailable();
+        if (past.isEmpty() || client == null) return;
+        try {
+            FarmPlotClient.PlotAccess plot = access.check(result.plotId);
+            if (plot == null || plot.latitude() == null || plot.longitude() == null) return;
+            WeatherClient.Weather answer = client.daily(plot.latitude(), plot.longitude(),
+                    past.get(0).toString(), past.get(past.size() - 1).toString(), PlotAccessService.bearer());
+            for (AnalyticsResponse.Day day : flagged) for (WeatherClient.Day found : answer.days()) if (found.date().equals(day.date)) {
+                day.context.weather = new AnalyticsResponse.Weather();
+                day.context.weather.et0Mm = found.et0Mm();
+                day.context.weather.rainMm = found.rainMm();
+                day.context.weather.dataKind = found.dataKind();
+                day.context.weather.provider = answer.provider();
+                day.context.weather.demoData = answer.demoData();
+            }
+        } catch (RuntimeException error) {
+            // The weather is optional: without MS2 the comparison is still complete.
+            org.slf4j.LoggerFactory.getLogger(AnalyticsService.class).warn("Analytics without weather: {}", error.getMessage());
+        }
     }
 
     // Handle missing data before arithmetic so unknown amounts never become zero.

@@ -36,5 +36,22 @@ public class AnalyticsResponse {
         public String flag;
         // Comparing amounts cannot tell us why irrigation differed from a plan.
         public String cause = "UNKNOWN";
+        // For a flagged day only: what the farmer wrote and the weather. It is context, not the cause.
+        @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+        public Context context;
+    }
+
+    public static class Context {
+        public String farmerNote;
+        // Null when MS2 did not answer, or when the day is not in the past.
+        public Weather weather;
+    }
+
+    public static class Weather {
+        public BigDecimal et0Mm;
+        public BigDecimal rainMm;
+        public String dataKind;
+        public String provider;
+        public boolean demoData;
     }
 }

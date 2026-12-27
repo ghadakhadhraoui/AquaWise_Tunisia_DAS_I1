@@ -19,7 +19,8 @@ public record PlotAccessResponse(
 
         BigDecimal longitude,
 
-        String locationSource
+        String locationSource,
+        boolean archived
 
 ) {
 }

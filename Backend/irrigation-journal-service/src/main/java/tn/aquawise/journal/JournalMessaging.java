@@ -15,6 +15,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 @Configuration
 @EnableRabbit
+@org.springframework.scheduling.annotation.EnableScheduling
 @Profile("!test")
 class JournalRabbitSetup {
     @Bean
@@ -34,7 +35,13 @@ public class JournalMessaging {
     private final PlanDayCopyRepository plans;
     private final ProcessedPlanEventRepository processed;
     private final JsonMapper json = JsonMapper.builder().disable(tools.jackson.databind.DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES).build();
-    public JournalMessaging(RabbitTemplate rabbit, PlanDayCopyRepository plans, ProcessedPlanEventRepository processed) {
+    private final JournalEventRepository outbox;
+    private final org.springframework.transaction.support.TransactionTemplate newTransaction;
+    JournalMessaging(RabbitTemplate rabbit, PlanDayCopyRepository plans, ProcessedPlanEventRepository processed,
+                     JournalEventRepository outbox, org.springframework.transaction.PlatformTransactionManager transactions) {
+        this.outbox = outbox;
+        this.newTransaction = new org.springframework.transaction.support.TransactionTemplate(transactions);
+        this.newTransaction.setPropagationBehavior(org.springframework.transaction.TransactionDefinition.PROPAGATION_REQUIRES_NEW);
         this.rabbit = rabbit; this.plans = plans; this.processed = processed;
     }
     public record Day(LocalDate date, BigDecimal cropUseM3, BigDecimal grossM3) {}
@@ -58,6 +65,10 @@ public class JournalMessaging {
         }
         if (processed.existsById(event.eventId())) return;
         if (!processed.existsByPlanIdAndRevisionGreaterThanEqual(event.planId(), event.revision())) {
+            // A shorter revision removes the days that the plan no longer has.
+            Set<LocalDate> dates = new HashSet<>();
+            event.days().forEach(day -> dates.add(day.date()));
+            plans.findByPlanId(event.planId()).stream().filter(old -> !dates.contains(old.getDate())).forEach(plans::delete);
             for (Day day : event.days()) {
                 PlanDayCopy plan = plans.findByPlotIdAndDate(event.plotId(), day.date()).orElseGet(PlanDayCopy::new);
                 plan.setPlanId(event.planId()); plan.setRevision(event.revision());
@@ -69,21 +80,43 @@ public class JournalMessaging {
         processed.save(new ProcessedPlanEvent(event.eventId(), event.planId(), event.revision()));
     }
 
+    /** In the transaction of the record: both are saved, or none. */
+    @org.springframework.context.event.EventListener
+    public void save(IrrigationSaved saved) {
+        Map<String, Object> body = new LinkedHashMap<>();
+        var event = new JournalEvent();
+        event.eventId = UUID.randomUUID();
+        body.put("eventId", event.eventId);
+        body.put("eventType", saved.deleted() ? "IrrigationDeleted" : "IrrigationRecorded"); body.put("schemaVersion", 1);
+        body.put("occurredAt", Instant.now().toString()); body.put("producer", "ms6-irrigation-journal");
+        body.put("recordId", saved.recordId()); body.put("ownerSub", saved.ownerSub());
+        body.put("farmId", saved.farmId()); body.put("plotId", saved.plotId());
+        body.put("date", saved.date()); body.put("volumeM3", saved.volumeM3());
+        body.put("volumeKind", saved.volumeKind());
+        event.routingKey = saved.deleted() ? "irrigation.deleted" : "irrigation.recorded";
+        event.body = json.writeValueAsString(body);
+        event.createdAt = Instant.now();
+        outbox.save(event);
+    }
+
+    /** After the commit. A stopped RabbitMQ never blocks the farmer. */
     @TransactionalEventListener
-    public void publish(IrrigationSaved saved) {
-        Map<String, Object> event = new LinkedHashMap<>();
-        event.put("eventId", saved.recordId().toString());
-        event.put("eventType", "IrrigationRecorded"); event.put("schemaVersion", 1);
-        event.put("occurredAt", Instant.now().toString()); event.put("producer", "ms6-irrigation-journal");
-        event.put("recordId", saved.recordId().toString()); event.put("ownerSub", saved.ownerSub());
-        event.put("farmId", saved.farmId().toString()); event.put("plotId", saved.plotId().toString());
-        event.put("date", saved.date().toString()); event.put("volumeM3", saved.volumeM3());
-        event.put("volumeKind", saved.volumeKind());
-        try {
-            rabbit.send("aquawise.events", "irrigation.recorded", MessageBuilder
-                    .withBody(json.writeValueAsBytes(event)).setContentType("application/json").build());
-        } catch (RuntimeException ex) {
-            LoggerFactory.getLogger(JournalMessaging.class).error("Record saved but RabbitMQ publish failed: {}", saved.recordId(), ex);
-        }
+    public void publish(IrrigationSaved saved) { sendWaiting(); }
+
+    /** Sends the waiting events, oldest first. A crash can send one twice; consumers drop a known eventId. */
+    @org.springframework.scheduling.annotation.Scheduled(initialDelay = 20_000, fixedDelay = 20_000)
+    public synchronized void sendWaiting() {
+        newTransaction.executeWithoutResult(status -> {
+            for (JournalEvent event : outbox.findTop50ByPublishedFalseOrderByCreatedAt()) {
+                try {
+                    rabbit.send("aquawise.events", event.routingKey, MessageBuilder
+                            .withBody(event.body.getBytes(java.nio.charset.StandardCharsets.UTF_8)).setContentType("application/json").build());
+                } catch (org.springframework.amqp.AmqpException ex) {
+                    LoggerFactory.getLogger(JournalMessaging.class).warn("Record saved, event {} waits for RabbitMQ: {}", event.eventId, ex.getMessage());
+                    return;
+                }
+                event.published = true;
+            }
+        });
     }
 }

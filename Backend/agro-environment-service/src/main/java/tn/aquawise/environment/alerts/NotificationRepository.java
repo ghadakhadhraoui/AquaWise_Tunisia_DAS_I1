@@ -5,6 +5,4 @@ import java.util.*;
 
 public interface NotificationRepository extends JpaRepository<Notification, UUID> {
     List<Notification> findByPlotIdOrderByCreatedAtDesc(UUID plotId);
-    long countByPlotIdAndReadFalse(UUID plotId);
-    long countByReadFalse();
 }

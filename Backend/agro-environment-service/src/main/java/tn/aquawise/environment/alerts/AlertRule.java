@@ -19,6 +19,8 @@ public class AlertRule {
 
     @Id @GeneratedValue(strategy = GenerationType.UUID)
     public UUID id;
+    /** User ID from the Keycloak token. Other farmers never see this row. */
+    @com.fasterxml.jackson.annotation.JsonIgnore public String ownerSub;
     public UUID farmId;
     @Column(nullable = false) public UUID plotId;
     @Column(nullable = false, length = 80) public String name;
