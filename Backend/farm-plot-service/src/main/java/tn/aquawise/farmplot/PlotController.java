@@ -1,62 +1,85 @@
 package tn.aquawise.farmplot;
 
-import jakarta.persistence.*;
-import jakarta.validation.Valid;
-import jakarta.validation.constraints.*;
-import java.security.Principal;
-import java.util.*;
-import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
+
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.server.ResponseStatusException;
-import tn.aquawise.farmplot.entity.Farm;
-import tn.aquawise.farmplot.service.FarmService;
 
-@Entity
-class Plot {
-    @Id @GeneratedValue(strategy = GenerationType.UUID) public UUID id;
-    @ManyToOne(optional = false) Farm farm;
-    public String name;
-    public double areaM2;
-}
+import tn.aquawise.farmplot.dto.IrrigationSetupRequest;
+import tn.aquawise.farmplot.dto.PlotRequest;
+import tn.aquawise.farmplot.dto.PlotResponse;
+import tn.aquawise.farmplot.service.PlotService;
 
-interface PlotRepository extends JpaRepository<Plot, UUID> {
-    List<Plot> findAllByFarmOwnerSub(String owner);
-}
+import java.util.List;
+import java.util.UUID;
 
 @RestController
-class PlotController {
-    private final PlotRepository plots;
-    private final FarmService farms;
-    PlotController(PlotRepository plots, FarmService farms) {
-        this.plots = plots;
-        this.farms = farms;
-    }
-    record CreatePlot(@NotNull Long farmId, @NotBlank @Size(max=100) String name, @Positive double areaM2) {}
-    record Access(UUID plotId, UUID farmId, String ownerSub, boolean allowed, double areaM2) {}
+@RequestMapping("/api/v1")
+public class PlotController {
 
-    @PostMapping("/api/v1/plots")
-    @ResponseStatus(HttpStatus.CREATED)
-    Plot create(@Valid @RequestBody CreatePlot input) {
-        Farm farm = farms.getFarmById(input.farmId());
-        if (input.areaM2() / 10000 > farm.getAreaHectares())
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Plot exceeds farm area");
-        Plot plot = new Plot();
-        plot.farm = farm;
-        plot.name = input.name();
-        plot.areaM2 = input.areaM2();
-        return plots.save(plot);
+    private final PlotService plotService;
+
+    public PlotController(PlotService plotService) {
+        this.plotService = plotService;
     }
 
-    @GetMapping("/api/v1/plots")
-    List<Plot> mine(Principal caller) { return plots.findAllByFarmOwnerSub(caller.getName()); }
+    // Create a plot inside an owned farm
 
-    @io.swagger.v3.oas.annotations.Hidden
-    @GetMapping("/internal/plots/{id}/access")
-    Access access(@PathVariable UUID id, Principal caller) {
-        Plot plot = plots.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        String owner = plot.farm.getOwnerSub();
-        if (!caller.getName().equals(owner)) throw new ResponseStatusException(HttpStatus.FORBIDDEN);
-        return new Access(id, plot.farm.getFarmUuid(), owner, true, plot.areaM2);
+    @PostMapping("/farms/{farmId}/plots")
+    public ResponseEntity<PlotResponse> createPlot(
+            @PathVariable("farmId") UUID farmId,
+            @RequestBody PlotRequest request,
+            @AuthenticationPrincipal Jwt jwt) {
+
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(plotService.createPlot(
+                        farmId,
+                        request,
+                        jwt.getSubject()
+                ));
+    }
+
+    // Retrieve an owned plot by UUID
+
+    @GetMapping("/plots/{plotId}")
+    public PlotResponse getPlotById(
+            @PathVariable("plotId") UUID plotId,
+            @AuthenticationPrincipal Jwt jwt) {
+
+        return plotService.getPlotById(
+                plotId,
+                jwt.getSubject()
+        );
+    }
+
+    // Retrieve all plots belonging to an owned farm
+
+    @GetMapping("/farms/{farmId}/plots")
+    public List<PlotResponse> getPlotsByFarm(
+            @PathVariable("farmId") UUID farmId,
+            @AuthenticationPrincipal Jwt jwt) {
+
+        return plotService.getPlotsByFarm(
+                farmId,
+                jwt.getSubject()
+        );
+    }
+
+    // Update irrigation settings of an owned plot
+
+    @PutMapping("/plots/{plotId}/irrigation-setup")
+    public PlotResponse updateIrrigationSetup(
+            @PathVariable("plotId") UUID plotId,
+            @RequestBody IrrigationSetupRequest request,
+            @AuthenticationPrincipal Jwt jwt) {
+
+        return plotService.updateIrrigationSetup(
+                plotId,
+                request,
+                jwt.getSubject()
+        );
     }
 }

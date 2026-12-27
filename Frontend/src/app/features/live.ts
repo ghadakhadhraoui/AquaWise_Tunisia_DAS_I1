@@ -72,7 +72,9 @@ export class LivePage {
   }
 
   private async loadPlots() {
-    const plots = await firstValueFrom(this.http.get<Plot[]>('/api/ms1/api/v1/plots'));
+    const farms = await firstValueFrom(this.http.get<{id:string}[]>('/api/ms1/api/v1/farms'));
+    const plots = (await Promise.all(farms.map(farm =>
+      firstValueFrom(this.http.get<Plot[]>(`/api/ms1/api/v1/farms/${farm.id}/plots`))))).flat();
     this.plots.set(plots);
     this.plotId ||= plots[0]?.id ?? '';
     if (this.plotId) await this.refresh();
@@ -80,11 +82,11 @@ export class LivePage {
 
   createPlot() {
     this.run(async () => {
-      const farm = await firstValueFrom(this.http.post<{id:number}>('/api/ms1/farms', {
-        name: this.name + ' farm', location: 'Kairouan', areaHectares: this.area / 10000
+      const farm = await firstValueFrom(this.http.post<{id:string}>('/api/ms1/api/v1/farms', {
+        name: this.name + ' farm', latitude: 35.6781, longitude: 10.0963, areaM2: this.area
       }));
-      const plot = await firstValueFrom(this.http.post<Plot>('/api/ms1/api/v1/plots', {
-        name: this.name, areaM2: this.area, farmId: farm.id
+      const plot = await firstValueFrom(this.http.post<Plot>(`/api/ms1/api/v1/farms/${farm.id}/plots`, {
+        name: this.name, areaM2: this.area
       }));
       this.plotId = plot.id;
       this.volume = 60;
