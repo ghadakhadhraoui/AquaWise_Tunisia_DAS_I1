@@ -29,8 +29,12 @@ public class FarmDirectory {
 
     private final FarmPlotClient ms1;
     private final PlotReferenceRepository saved;
+    private final org.springframework.transaction.support.TransactionTemplate newTransaction;
 
-    FarmDirectory(FarmPlotClient ms1, PlotReferenceRepository saved) {
+    FarmDirectory(FarmPlotClient ms1, PlotReferenceRepository saved,
+                  org.springframework.transaction.PlatformTransactionManager transactions) {
+        this.newTransaction = new org.springframework.transaction.support.TransactionTemplate(transactions);
+        this.newTransaction.setPropagationBehavior(org.springframework.transaction.TransactionDefinition.PROPAGATION_REQUIRES_NEW);
         this.ms1 = ms1;
         this.saved = saved;
     }
@@ -102,7 +106,11 @@ public class FarmDirectory {
         row.name = plot.name();
         row.latitude = plot.latitude();
         row.longitude = plot.longitude();
-        saved.save(row);
+        try {
+            newTransaction.executeWithoutResult(status -> saved.save(row));
+        } catch (org.springframework.dao.DataIntegrityViolationException error) {
+            // The page asks for the weather and the forecast together: the other request saved this plot first.
+        }
     }
 
     private static boolean same(BigDecimal left, BigDecimal right) {

@@ -5,3 +5,21 @@
 .aw-climate th, .aw-climate td { padding: 7px 22px; border-top: 1px solid #bfd5e0; text-align: right; }
 .aw-climate th:first-child { text-align: left; }
 .aw-climate thead th { border-top: 0; }
+
+/* Same menu as the other pages (layout/workspace-shell.html): same list, same place, same look. */
+.aw-sidebar { width: 226px; padding: 28px 15px 14px; font: 16px/24px "Segoe UI", Aptos, Arial, sans-serif; }
+.aw-body { margin-left: 226px; }
+.aw-brand { gap: 11px; height: 43px; margin: 4px 10px 38px; font-size: 22px; font-weight: 900; line-height: 22px; }
+.aw-brand img { flex: none; width: 42px; height: 42px; border: 2px solid #071f35; border-radius: 13px; box-shadow: 3px 3px 0 #071f35; }
+.aw-brand small { margin-top: 5px; font-size: 10px; font-weight: 600; letter-spacing: 2px; line-height: 16px; }
+.aw-nav-caption { margin: 0 13px 12px; font-size: 11px; font-weight: 750; line-height: 16.5px; }
+.aw-nav-caption.aw-nav-technical { margin-top: 22px; }
+.aw-sidebar nav { display: block; }
+.aw-sidebar .aw-nav-item { box-sizing: border-box; gap: 14px; min-height: 0; height: 44.9px; margin: 0 0 3px; padding: 12px 14px; border: 2px solid transparent; font-size: 14px !important; line-height: 21px; text-decoration: none; }
+.aw-sidebar .aw-nav-item.is-active { border-color: #071f35; background: #06c7b8; font-weight: 700 !important; }
+.aw-sidebar .aw-nav-item aw-icon { display: grid; flex: none; }
+.aw-sidebar-footer { display: block; margin-top: auto; padding-top: 10px; border-top: 0; }
+.aw-side-account { display: flex; align-items: center; gap: 12px; padding: 18px 6px 0; border-top: 1px solid #759cab; color: #123e53; text-decoration: none; }
+.aw-side-account b { display: grid; flex: none; place-items: center; width: 37px; height: 37px; border: 1.5px solid #071f35; border-radius: 50%; background: #b9e8d3; color: #071f35; }
+.aw-side-account small { display: block; margin: 0; font-size: 12px; line-height: 18px; }
+@media (max-width: 760px) { .aw-body { margin-left: 0; } }

@@ -19,12 +19,15 @@ public class PlotEnvironment {
     private final FarmDirectory farms;
     private final OpenMeteoClient provider;
     private final ClimateService climate;
+    private final SoilService soils;
 
-    PlotEnvironment(EnvironmentService fixtures, FarmDirectory farms, OpenMeteoClient provider, ClimateService climate) {
+    PlotEnvironment(EnvironmentService fixtures, FarmDirectory farms, OpenMeteoClient provider, ClimateService climate,
+                    SoilService soils) {
         this.fixtures = fixtures;
         this.farms = farms;
         this.provider = provider;
         this.climate = climate;
+        this.soils = soils;
     }
 
     public EnvironmentService.EnvironmentResponse find(UUID plotId) {
@@ -46,10 +49,10 @@ public class PlotEnvironment {
                 now.current().temperatureC(), first(today.temperatureC()), first(today.rainMm()),
                 now.current().windSpeedKmh(), now.current().humidityPercent(), date);
         return new EnvironmentService.EnvironmentResponse(place.plotId(), false,
-                "Open-Meteo model values for a grid of several kilometres, not measurements on the plot. "
-                        + "No soil dataset is selected, so soil values are unknown.",
+                "Weather from Open-Meteo and soil from ISRIC SoilGrids: estimates of models, not measurements on the plot. "
+                        + "Only a laboratory can measure your soil.",
                 weather, climate,
-                new SoilObservation(place.plotId(), null, null, "NO_SOIL_DATASET_SELECTED", null));
+                soils.find(place.plotId(), place.latitude(), place.longitude()));
     }
 
     /** The weather stays useful when the archive is slow or down. */

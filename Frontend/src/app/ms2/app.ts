@@ -1,4 +1,6 @@
-import { token } from '../core/login';
+import { token, account } from '../core/login';
+import { MENU, WEATHER_ALERTS } from '../layout/menu';
+import { Icon } from '../shared/icon';
 import { Component, HostListener, OnInit, signal } from '@angular/core';
 import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -44,7 +46,8 @@ interface PlotEnvironment {
     temperatureC: number | null; dailyMaximumTemperatureC: number | null; dailyRainMm: number | null;
     windSpeedKmh: number | null; humidityPercent: number | null; weatherDate: string | null };
   climateSummary: { month: number; rainMm: number | null; source: string; sourceTimestamp: string | null };
-  soilObservation: { texture: string | null; pH: number | null; source: string; sourceTimestamp: string | null };
+  soilObservation: { texture: string | null; pH: number | null; source: string; sourceTimestamp: string | null;
+    clayPercent: number | null; sandPercent: number | null; dataKind: string };
 }
 
 interface ServiceConnection { caller: string; target: string; targetUrl: string; response: string; }
@@ -66,7 +69,7 @@ interface FarmForecast {
 
 @Component({
   selector: 'app-root',
-  imports: [DatePipe, FormsModule, NgTemplateOutlet],
+  imports: [DatePipe, FormsModule, Icon, NgTemplateOutlet],
   templateUrl: './app.html',
   styleUrl: './app.css'
 })
@@ -79,14 +82,9 @@ export class App implements OnInit {
   readonly ruleValidation = signal('');
   private focusReturn: HTMLElement | null = null;
   private toastTimer: ReturnType<typeof setTimeout> | undefined;
-  readonly navigation = [
-    { id: 'farms', label: 'My Farms', icon: 'field' },
-    { id: 'overview', label: 'Environment', icon: 'leaf' },
-    { id: 'crops', label: 'Crops', icon: 'sprout' },
-    { id: 'water', label: 'Water Management', icon: 'drop' },
-    { id: 'journal', label: 'Irrigation Journal', icon: 'journal' },
-    { id: 'notifications', label: 'Notifications', icon: 'bell' },
-  ];
+  readonly menu = MENU;
+  readonly weather = WEATHER_ALERTS;
+  readonly account = account;
   readonly modules = [
     { id: 1, title: 'Farm & Plot', description: 'Every farm begins with a sense of place. Organize plots and their irrigation context.', icon: 'field', path: '/live', action: 'Open live irrigation', badge: 'Available' },
     { id: 2, title: 'Agro-Environment', description: 'A clearer view of your plot. Explore weather, climate and soil in one workspace.', icon: 'leaf', path: '/ms2-environment', action: 'Open environment workspace', badge: 'Available' },

@@ -12,7 +12,7 @@
         <aw-icon [name]="item.icon" />{{ item.label }}
       </a>
     }
-    <a class="nav" href="/ms2-environment#rules"><aw-icon name="bell" />Weather alerts</a>
+    <a class="nav" [href]="weather.path"><aw-icon [name]="weather.icon" />{{ weather.label }}</a>
     <div class="group tech-group">TECHNICAL</div>
     <a class="nav" routerLink="/technical/system-monitor" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="close(false)">
       <aw-icon name="monitor" />System Monitor

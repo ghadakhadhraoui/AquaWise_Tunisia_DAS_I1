@@ -59,7 +59,7 @@ Open **http://localhost:4200/**. The demo accounts are in `Documentation/aquawis
 | Module | Rules |
 | --- | --- |
 | MS1 | Farms and plots of one owner, irrigation efficiency, archived plots, access check for the other services |
-| MS2 | Open-Meteo forecast and weather now, low / typical / high month from ten past years, weather conditions, forecast alerts, notifications |
+| MS2 | Open-Meteo forecast and weather now, low / typical / high month from ten past years, soil pH and texture from SoilGrids, weather conditions, forecast alerts, notifications |
 | MS3 | Crop catalogue, three explained checks (planting window, season temperature, soil pH), one active planting per plot, daily Kc |
 | MS4 | Daily plan, 7-day plan with revisions, season scenarios for MS5, events sent again when RabbitMQ was stopped |
 | MS5 | Water sources, deliveries and lateness, basin readings, how long the basin lasts, season scenarios |
@@ -81,7 +81,7 @@ The page **Season & Supply** of the site follows one plot through MS1, MS3, MS4 
 
 ### Known Limits
 
-- No soil dataset is selected: soil pH is `UNKNOWN` for a real plot.
+- Soil pH and texture are estimates of a 250 m map (SoilGrids 2.0, ISRIC, CC BY 4.0), not measurements. Without the map server, or farther than 5 km from mapped soil, they are `UNKNOWN`.
 - The leaf check measures visible colours. It never names a disease.
 - Forecast rain is shown, not subtracted from the water plan.
 - The pages marked "Demo data" in the site use sample data kept in the browser.

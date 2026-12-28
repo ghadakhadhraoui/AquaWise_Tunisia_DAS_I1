@@ -55,6 +55,7 @@ class RealPlotTest {
         String url = "http://127.0.0.1:" + openMeteo.getAddress().getPort();
         properties.add("ms2.weather.open-meteo-url", () -> url);
         properties.add("ms2.climate.archive-url", () -> url);
+        properties.add("ms2.soil.url", () -> "http://127.0.0.1:1"); // The soil map is stopped: see SoilGridsTest
     }
 
     /** Every day: 36 C, no rain, ET0 5 mm. In the archive, July of year Y has 5 mm plus 0.1 mm per year since the first. */
@@ -84,6 +85,7 @@ class RealPlotTest {
     @Autowired DailyWeatherService weather;
     @Autowired WeatherSnapshotRepository snapshots;
     @Autowired ClimateService climate;
+    @Autowired PlotReferenceRepository references;
     @Autowired OwnerBackfill backfill;
     @Autowired AlertRuleRepository rules;
 
@@ -125,7 +127,17 @@ class RealPlotTest {
         assertThat(found.weatherSnapshot().provider()).isEqualTo("Open-Meteo");
         assertThat(found.soilObservation().pH()).isNull();
         assertThat(found.soilObservation().texture()).isNull();
+        assertThat(found.soilObservation().dataKind()).isEqualTo("UNKNOWN");
         assertThat(found.climateSummary().source()).startsWith("Open-Meteo archive");
+    }
+
+    @Test
+    void twoFirstRequestsTogetherBothGetTheirAnswer() {
+        references.deleteAll();
+        Runnable request = () -> { login("ahmed"); farms.findByPlotId(PLOT); SecurityContextHolder.clearContext(); };
+        java.util.stream.IntStream.range(0, 8).mapToObj(i -> java.util.concurrent.CompletableFuture.runAsync(request)).toList()
+                .forEach(java.util.concurrent.CompletableFuture::join);
+        assertThat(references.count()).isEqualTo(1);
     }
 
     @Test
