@@ -141,4 +141,18 @@ class CropRulesTest {
     private static void assertRejected(String status, org.assertj.core.api.ThrowableAssert.ThrowingCallable call) {
         assertThatThrownBy(call).isInstanceOf(ResponseStatusException.class).hasMessageContaining(status);
     }
+    @Test
+    void searchAndDailyCoefficientUseTheSharedSeasonAndOwnedActivePlanting() {
+        var page = api.search("tomato", 0, 20);
+        assertThat(page.getContent()).extracting(CropController.CropView::id).contains(tomato.id);
+        assertThat(api.stages(tomato.id)).isEqualTo(api.detail(tomato.id).kcStages());
+        var today = LocalDate.now(java.time.ZoneId.of("Africa/Tunis"));
+        var p = api.planting(new CropController.PlantInput(plot, tomato.id, today), AHMED);
+        var daily = api.dailyKc(plot, AHMED);
+        assertThat(daily.kc()).isEqualByComparingTo(tomato.kcIni);
+        assertThat(api.current(plot, BigDecimal.TEN, AHMED).get("et")).isEqualTo(daily.kc().multiply(BigDecimal.TEN));
+        assertThatThrownBy(() -> api.dailyKc(plot, SALMA)).isInstanceOf(ResponseStatusException.class);
+        api.close(p.publicId, new CropController.StatusInput("HARVESTED"), AHMED);
+        assertThatThrownBy(() -> api.dailyKc(plot, AHMED)).isInstanceOf(ResponseStatusException.class);
+    }
 }

@@ -7,3 +7,10 @@
 !Backend/*/src/main/**
 Backend/leaf-screening/
 !Backend/local-build-ca.crt
+
+# Exclude local builds and test data from the shared Maven stage.
+Backend/**/target/
+Backend/**/src/test/
+Backend/**/data/
+Backend/**/*.log
+Backend/**/.env
