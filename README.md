@@ -42,7 +42,15 @@ The project runs **six independent Spring Boot services** behind an API Gateway,
 Docker Desktop is enough: no Java, Node or MySQL installation is needed.
 
 ```cmd
-docker compose -f Backend/docker-compose.yml up --build -d
+docker compose -f Backend/docker-compose.yml up --build -d --wait --wait-timeout 600
+```
+
+For a fresh build on Windows, run these commands from the repository root in PowerShell. The first command rebuilds the application images. The second replaces the containers while keeping the MySQL, Keycloak and RabbitMQ volumes. The check reports any unhealthy service, extra Compose file or mounted Java application.
+
+```powershell
+docker compose -f Backend/docker-compose.yml build --no-cache
+docker compose -f Backend/docker-compose.yml up -d --no-build --force-recreate --wait --wait-timeout 600
+./scripts/Test-DockerStack.ps1
 ```
 
 Open **http://localhost:4200/**. The demo accounts are in `Documentation/aquawise-realm.json`.
