@@ -321,3 +321,14 @@ npm run build
 - Label planned interfaces, sample data and missing integrations honestly.
 - Do not claim measured water savings or real soil measurements.
 - Obtain explicit approval before committing or pushing changes.
+
+## Technical Documentation
+
+The following documents describe our proposed AquaWise architecture, microservices, and system design.
+
+- [Technical Specification (Draft)](Documentation/Technical-Document/AquaWise_Technical_Specification_v1.2.pdf)
+- [UML Diagrams (PDF)](Documentation/Technical-Document/AquaWise_UML_Diagrams_v1.2.pdf)
+- [Individual Use Case Diagrams](Documentation/Diagrams/)
+- [AquaWise Explainer Video](Documentation/Presentation/AquaWise_explainer_silent.mp4)
+
+**Note:** The technical documents describe the planned system. The implemented functionality is tracked separately in the project code and API documentation.
