@@ -1,0 +1,4 @@
+CREATE TABLE crop_profiles (id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY, name VARCHAR(255) NOT NULL UNIQUE, source VARCHAR(255) NOT NULL);
+CREATE TABLE kc_stages (id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY, crop_id BIGINT NOT NULL, stage VARCHAR(255) NOT NULL, kc DECIMAL(6,3) NOT NULL, UNIQUE KEY uq_crop_stage (crop_id,stage), CONSTRAINT fk_kc_crop FOREIGN KEY (crop_id) REFERENCES crop_profiles(id));
+CREATE TABLE crop_assessments (id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY, crop_id BIGINT NOT NULL, plot_id BIGINT NOT NULL, owner_sub VARCHAR(255) NOT NULL, status VARCHAR(32) NOT NULL, reason VARCHAR(1000) NOT NULL, INDEX ix_assessment_plot_owner (plot_id,owner_sub));
+CREATE TABLE plantings (id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY, plot_id BIGINT NOT NULL, crop_id BIGINT NOT NULL, owner_sub VARCHAR(255) NOT NULL, planted_on DATE NOT NULL, INDEX ix_planting_plot_owner_date (plot_id,owner_sub,planted_on));

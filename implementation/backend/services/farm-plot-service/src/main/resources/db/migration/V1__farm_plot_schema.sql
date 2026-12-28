@@ -1,0 +1,3 @@
+CREATE TABLE farms (id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY, name VARCHAR(255) NOT NULL, governorate VARCHAR(255) NOT NULL, owner_sub VARCHAR(255) NOT NULL, INDEX ix_farms_owner (owner_sub));
+CREATE TABLE plots (id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY, farm_id BIGINT NOT NULL, area_m2 DECIMAL(14,2) NOT NULL, coordinates VARCHAR(160), owner_sub VARCHAR(255) NOT NULL, INDEX ix_plots_owner_farm (owner_sub, farm_id), CONSTRAINT fk_plot_farm FOREIGN KEY (farm_id) REFERENCES farms(id));
+CREATE TABLE irrigation_setups (id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY, plot_id BIGINT NOT NULL UNIQUE, type VARCHAR(255) NOT NULL, efficiency DECIMAL(5,4) NOT NULL, owner_sub VARCHAR(255) NOT NULL, CONSTRAINT fk_setup_plot FOREIGN KEY (plot_id) REFERENCES plots(id));

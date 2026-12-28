@@ -1,0 +1,25 @@
+{
+  "realm": "aquawise",
+  "enabled": true,
+  "displayName": "AquaWise local development",
+  "sslRequired": "none",
+  "registrationAllowed": true,
+  "loginWithEmailAllowed": true,
+  "resetPasswordAllowed": false,
+  "clients": [
+    {
+      "clientId": "aquawise-angular",
+      "name": "AquaWise farmer application",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "implicitFlowEnabled": false,
+      "redirectUris": ["http://localhost:14200/*"],
+      "webOrigins": ["http://localhost:14200"],
+      "attributes": {"pkce.code.challenge.method": "S256"},
+      "protocol": "openid-connect"
+    }
+  ],
+  "roles": {"realm": [{"name": "farmer", "description": "AquaWise farmer"}]}
+}

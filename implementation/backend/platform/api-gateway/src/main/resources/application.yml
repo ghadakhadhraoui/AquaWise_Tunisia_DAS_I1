@@ -1,0 +1,57 @@
+server:
+  port: ${SERVER_PORT:8080}
+spring:
+  config:
+    import: optional:configserver:${CONFIG_SERVER_URL:http://localhost:8888}
+  application:
+    name: api-gateway
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8180/realms/aquawise}
+          jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://localhost:8180/realms/aquawise/protocol/openid-connect/certs}
+  cloud:
+    gateway:
+      globalcors:
+        cors-configurations:
+          '[/**]':
+            allowedOrigins: "${CORS_ORIGINS:http://localhost:4200}"
+            allowedMethods: [ GET, POST, PUT, DELETE, OPTIONS ]
+            allowedHeaders: [ Authorization, Content-Type, Accept ]
+            allowCredentials: true
+      discovery:
+        locator:
+          enabled: false
+      routes:
+        - id: farm-plot
+          uri: lb://farm-plot-service
+          predicates:
+            - "Path=/api/v1/farms,/api/v1/farms/**,/api/v1/plots/**"
+        - id: agro-environment
+          uri: lb://agro-environment-service
+          predicates: [ Path=/api/v1/environment/** ]
+        - id: crop-suitability
+          uri: lb://crop-suitability-service
+          predicates:
+            - "Path=/api/v1/crops/**,/api/v1/crop-assessments/**,/api/v1/plantings/**"
+        - id: water-demand
+          uri: lb://water-demand-service
+          predicates: [ Path=/api/v1/water-estimates/** ]
+        - id: water-budget
+          uri: lb://water-budget-service
+          predicates:
+            - "Path=/api/v1/seasonal-water-budget,/api/v1/seasonal-water-budget/**,/api/v1/water-sources,/api/v1/water-sources/**,/api/v1/water-deliveries,/api/v1/storage-readings"
+        - id: irrigation-journal
+          uri: lb://irrigation-journal-service
+          predicates:
+            - "Path=/api/v1/irrigation-records,/api/v1/irrigation-records/**,/api/v1/plan-days/**,/api/v1/leaf-checks/**,/api/v1/differences,/api/v1/differences/**"
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka/}
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,gateway
