@@ -6,7 +6,7 @@ import java.util.UUID;
 import org.springframework.data.jpa.repository.*;
 
 public interface PlanDayRepository extends JpaRepository<PlanDayCopy, UUID> {
-    List<PlanDayCopy> findByFarmIdAndOwnerSubAndDateGreaterThanEqualOrderByDateAscPlannedAtAsc(UUID farmId, String ownerSub, LocalDate from);
+    List<PlanDayCopy> findByFarmIdAndOwnerSubAndDateGreaterThanEqualOrderByDateAscPlannedAtAscPlanIdAsc(UUID farmId, String ownerSub, LocalDate from);
     List<PlanDayCopy> findByOwnerSubOrderByDateDesc(String ownerSub);
     boolean existsByPlanIdAndRevisionGreaterThanEqual(UUID planId, int revision);
     @Modifying(flushAutomatically = true)

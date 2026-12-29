@@ -36,7 +36,7 @@ public class DailyWeatherController {
     }
 
     @Operation(tags = {"Environment"}, summary = "Get the 7-day forecast for a farm",
-            description = "Real Open-Meteo forecast, or demonstration data when demoData is true.",
+            description = "Open-Meteo forecast for the selected plot.",
             servers = @Server(url = "/ms2"))
     @GetMapping("/api/v1/environment/farms/{farmId}/forecast")
     public DailyWeather farmForecast(@PathVariable("farmId") UUID farmId) {

@@ -26,15 +26,15 @@ class LeafCheckController {
         this.access = access; this.python = python; this.checks = checks;
     }
 
-    @Operation(summary = "Measure the visible colours of a leaf photo. It never names a disease.")
+    @Operation(summary = "Measure colours or opt into the laboratory model demonstration.")
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
-    LeafCheck check(@RequestParam UUID plotId, @RequestParam String cropCode, @RequestPart("file") MultipartFile file) {
+    LeafCheck check(@RequestParam UUID plotId, @RequestParam String cropCode, @RequestParam(defaultValue="false") boolean laboratory, @RequestPart("file") MultipartFile file) {
         if (cropCode.isBlank() || cropCode.length() > 40) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "cropCode is required.");
         FarmPlotClient.PlotAccess owner = access.check(plotId);
         Map<String, Object> answer;
         try {
-            answer = python.getObject().screen(file);
+            answer = laboratory ? python.getObject().lab(cropCode.trim(),file) : python.getObject().screen(file);
         } catch (FeignException e) {
             throw switch (e.status()) {
                 case 400 -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "INVALID_IMAGE: this file is not a readable photo.");
@@ -53,6 +53,13 @@ class LeafCheckController {
         check.yellowPercent = percent(answer.get("yellowPercent"));
         check.brownPercent = percent(answer.get("brownPercent"));
         check.message = String.valueOf(answer.get("message"));
+        if (laboratory) {
+            check.status = String.valueOf(answer.get("status"));
+            check.modelName = String.valueOf(answer.get("modelName"));
+            check.modelVersion = String.valueOf(answer.get("modelVersion"));
+            check.candidateLabel = (String) answer.get("label");
+            check.confidence = percent(answer.get("confidence"));
+        }
         return checks.save(check);
     }
 

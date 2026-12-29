@@ -11,6 +11,8 @@ import java.util.UUID;
 public interface WeeklyPlanProvider {
     Planting planting(UUID plantingId, LocalDate from, LocalDate to, String ownerSub);
 
+    void verifyPlot(UUID plotId, String ownerSub);
+
     Plot plot(UUID plotId, UUID farmId, String ownerSub);
 
     Weather weather(Location location, LocalDate from, LocalDate to, String ownerSub);

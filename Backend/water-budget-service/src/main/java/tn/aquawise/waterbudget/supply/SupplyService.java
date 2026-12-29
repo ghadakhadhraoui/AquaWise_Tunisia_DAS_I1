@@ -103,11 +103,15 @@ class SupplyService {
         LocalDate from = reading == null ? today : reading.date();
         List<StorageProjection.Inflow> inflows = new ArrayList<>();
         for (var turn : turns) {
+            if (latest != null && from.equals(turn.receivedDate)
+                    && (turn.confirmedAt == null || !turn.confirmedAt.isAfter(latest.readAt))) continue;
             if (turn.receivedDate != null) inflows.add(new StorageProjection.Inflow(turn.receivedDate, turn.receivedVolumeM3, true));
             else inflows.add(new StorageProjection.Inflow(turn.expectedDate, turn.expectedVolumeM3, false));
         }
         var projection = StorageProjection.of(reading, source.getCapacityM3() == null ? null : BigDecimal.valueOf(source.getCapacityM3()),
-            newestPlans(owner, farmId, from), records.since(owner, farmId, from), inflows, today);
+            newestPlans(owner, farmId, from), records.since(owner, farmId, from).stream()
+                .map(r -> latest == null ? r : r.afterReading(from, latest.readAt)).toList(), inflows, today);
+        notes.add("On the reading date, only withdrawals logged and deliveries confirmed after the reading change the balance. Earlier entries are included in the reading.");
         notes.add("This projection is true only if your entries are true.");
         if (projection.assumedDays() > 0) notes.add(projection.assumedDays() + " past day(s) without a record: the plan was used.");
         if (projection.daysWithoutPlan() > 0) notes.add(projection.daysWithoutPlan() + " day(s) without a plan or a record were counted as no use.");
@@ -173,7 +177,7 @@ class SupplyService {
 
     private List<StorageProjection.Planned> newestPlans(String owner, UUID farmId, LocalDate from) {
         Map<List<Object>, StorageProjection.Planned> newest = new LinkedHashMap<>(); // Rows are sorted: the newer plan replaces the older one
-        for (var day : plans.findByFarmIdAndOwnerSubAndDateGreaterThanEqualOrderByDateAscPlannedAtAsc(farmId, owner, from))
+        for (var day : plans.findByFarmIdAndOwnerSubAndDateGreaterThanEqualOrderByDateAscPlannedAtAscPlanIdAsc(farmId, owner, from))
             newest.put(List.of(day.plotId, day.date), new StorageProjection.Planned(day.plotId, day.date, day.grossM3));
         return List.copyOf(newest.values());
     }

@@ -86,4 +86,16 @@ class StorageProjectionTest {
         assertThat(delivery.receivedVolumeM3).isNull();
         assertThat(delivery.volumeKind).isEqualTo("UNKNOWN");
     }
+
+    @Test
+    void aReadingOnlyCountsLaterWithdrawals() {
+        var at = java.time.Instant.parse("2027-07-05T12:00:00Z");
+        var early = new StorageProjection.Recorded(PLOT, JULY5, d("15"), at.minusSeconds(60)).afterReading(JULY5, at);
+        var late = new StorageProjection.Recorded(PLOT, JULY5, d("5"), at.plusSeconds(60)).afterReading(JULY5, at);
+        var planned = week("40");
+        assertThat(StorageProjection.of(READING, null, planned, List.of(early), List.of(), JULY5)
+            .confirmedOnly().days().get(0).stockM3()).isEqualByComparingTo("150");
+        assertThat(StorageProjection.of(READING, null, planned, List.of(early, late), List.of(), JULY5)
+            .confirmedOnly().days().get(0).stockM3()).isEqualByComparingTo("145");
+    }
 }

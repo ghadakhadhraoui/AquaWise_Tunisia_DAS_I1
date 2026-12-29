@@ -29,15 +29,19 @@ class WeeklyPlanService {
         this.store = store;
     }
 
-    WeeklyPlan create(String owner, WeeklyPlan.Request request) {
-        LocalDate end = endDate(request);
-        List<LocalDate> dates = request.startDate().datesUntil(end.plusDays(1)).toList();
+    private WeeklyPlanProvider requireProvider() {
         WeeklyPlanProvider provider = providers.getIfAvailable();
         if (provider == null) {
             throw new WeeklyPlanException(HttpStatus.SERVICE_UNAVAILABLE, "PROVIDERS_NOT_CONFIGURED",
                     "Weekly plan data providers are unavailable.");
         }
+        return provider;
+    }
 
+    WeeklyPlan create(String owner, WeeklyPlan.Request request) {
+        LocalDate end = endDate(request);
+        List<LocalDate> dates = request.startDate().datesUntil(end.plusDays(1)).toList();
+        WeeklyPlanProvider provider = requireProvider();
         var planting = fetch("CROP", () -> provider.planting(request.plantingId(), request.startDate(), end, owner));
         if (planting == null || planting.plotId() == null || planting.farmId() == null
                 || !textFits(planting.cropCode(), 100) || planting.cropProfileVersion() < 1) {
@@ -102,6 +106,7 @@ class WeeklyPlanService {
     }
 
     List<WeeklyPlan> ofPlot(String owner, UUID plotId) {
+        fetch("FARM", () -> { requireProvider().verifyPlot(plotId, owner); return true; });
         return store.ofPlot(owner, plotId);
     }
 

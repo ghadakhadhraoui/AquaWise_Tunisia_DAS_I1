@@ -1,0 +1,1 @@
+PlantDoc CC BY 4.0, commit 5467f6012d78d1c446145d5f582da6096f852ae8, all 86 tomato and pepper test files. Before inference: threshold 0.85, exact label agreement on at least 50% of answers AND at least 50% coverage, no failed downloads. No disease labels if either fails.

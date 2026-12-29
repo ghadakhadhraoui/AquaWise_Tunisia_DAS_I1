@@ -17,6 +17,7 @@ public class Delivery {
     @Column(nullable = false) public LocalDate expectedDate;
     @Column(precision = 20, scale = 4) public BigDecimal expectedVolumeM3;
     public LocalDate receivedDate;
+    public java.time.Instant confirmedAt;
     @Column(precision = 20, scale = 4) public BigDecimal receivedVolumeM3;
     @Column(precision = 20, scale = 4) public BigDecimal durationMin;
     @Column(precision = 20, scale = 4) public BigDecimal flowLps;
@@ -25,6 +26,7 @@ public class Delivery {
 
     /** The volume of a received turn: declared, or duration x flow, or unknown. */
     public void receive(LocalDate date, BigDecimal volume, BigDecimal minutes, BigDecimal flow) {
+        if (!date.equals(receivedDate)) confirmedAt = java.time.Instant.now();
         receivedDate = date;
         durationMin = minutes;
         flowLps = flow;

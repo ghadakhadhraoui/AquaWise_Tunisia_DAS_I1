@@ -201,13 +201,13 @@ class Ms6IrrigationJournalServiceApplicationTests {
     }
 
     @Test
-    // The response must say when crop use replaces a missing gross plan.
-    void cropUseFallbackAndLowerVolume() throws Exception {
+    // Crop use cannot substitute for pumped volume.
+    void unknownEfficiencySkipsGrossComparison() throws Exception {
         addRecord("\"volumeM3\":10");
         addPlan(null, "40", "2026-11-30");
         analytics().andExpect(jsonPath("$.days[0].planBasis").value("CROP_USE_M3"))
-                .andExpect(jsonPath("$.days[0].differenceM3").value(-30))
-                .andExpect(jsonPath("$.days[0].flag").value("LESS_THAN_PLAN"));
+                .andExpect(jsonPath("$.days[0].differenceM3").doesNotExist())
+                .andExpect(jsonPath("$.days[0].flag").value("GROSS_VOLUME_UNKNOWN"));
     }
 
     @Test

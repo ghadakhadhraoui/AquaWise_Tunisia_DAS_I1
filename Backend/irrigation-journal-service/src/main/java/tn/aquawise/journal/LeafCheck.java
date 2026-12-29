@@ -15,7 +15,8 @@ class LeafCheck {
     @Column(nullable = false) public UUID plotId;
     @com.fasterxml.jackson.annotation.JsonIgnore public String ownerSub;
     @Column(nullable = false, length = 40) public String cropCode;
-    /** Always UNCERTAIN for now: the Python service measures colours, it has no trained disease model. */
+    @Column(length=100) public String candidateLabel;
+    @Column(precision=7,scale=5) public BigDecimal confidence;
     @Column(nullable = false, length = 20) public String status = "UNCERTAIN";
     public BigDecimal greenPercent;
     public BigDecimal yellowPercent;

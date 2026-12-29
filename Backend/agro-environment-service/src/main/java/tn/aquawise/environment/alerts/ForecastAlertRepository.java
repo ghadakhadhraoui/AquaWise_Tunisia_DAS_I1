@@ -9,6 +9,9 @@ public interface ForecastAlertRepository extends JpaRepository<ForecastAlert, UU
     List<ForecastAlert> findByFarmIdAndOwnerSubOrderByCreatedAtDesc(UUID farmId, String ownerSub);
     @Query("select distinct a.farmId from ForecastAlert a where a.enabled = true")
     List<UUID> farmsWithEnabledAlerts();
+    interface Target { UUID getFarmId(); String getOwnerSub(); }
+    @Query("select distinct a.farmId as farmId, a.ownerSub as ownerSub from ForecastAlert a where a.enabled=true")
+    List<Target> enabledTargets();
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select a from ForecastAlert a where a.farmId = :farmId order by a.id")
     List<ForecastAlert> lockByFarm(@Param("farmId") UUID farmId);

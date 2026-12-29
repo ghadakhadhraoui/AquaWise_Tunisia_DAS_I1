@@ -3,22 +3,17 @@ import { Component, ElementRef, computed, inject, signal, viewChild } from '@ang
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
-import { DemoActions } from '../core/demo-actions';
-import { DemoStore } from '../core/demo-store';
-import { DemoDialog } from '../shared/demo-dialog';
 import { Icon } from '../shared/icon';
 import { Destination, MENU, WEATHER_ALERTS } from './menu';
 
 @Component({
   selector: 'aw-workspace-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, DemoDialog, Icon],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, Icon],
   templateUrl: './workspace-shell.html',
 })
 export class WorkspaceShell {
   private readonly router = inject(Router);
   readonly account = account;
-  readonly store = inject(DemoStore);
-  readonly actions = inject(DemoActions);
   readonly menu = signal(false);
   readonly farmer = MENU;
   readonly weather = WEATHER_ALERTS;
@@ -33,7 +28,6 @@ export class WorkspaceShell {
     map(event => event.urlAfterRedirects.split(/[?#]/)[0]),
   ), { initialValue: this.router.url });
   readonly page = computed(() => [...this.farmer, ...this.other].find(route => route.path === this.url())?.label ?? 'Overview');
-  readonly live = computed(() => ['/live', '/season-supply', '/leaf-check'].includes(this.url()) || (this.url() === '/weather-soil' && !!account()));
   readonly technical = computed(() => this.page() === 'System Monitor');
   readonly trigger = viewChild<ElementRef<HTMLButtonElement>>('openMenu');
   readonly closeButton = viewChild<ElementRef<HTMLButtonElement>>('closeMenu');

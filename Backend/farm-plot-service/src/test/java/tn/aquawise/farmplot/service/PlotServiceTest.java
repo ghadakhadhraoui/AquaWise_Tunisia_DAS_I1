@@ -56,6 +56,7 @@ class PlotServiceTest {
         farm.prePersist();
 
         farmId = farm.getPublicId();
+        lenient().when(farmRepository.currentArea(farmId)).thenAnswer(call -> farm.getAreaM2());
         plotId = UUID.randomUUID();
     }
 

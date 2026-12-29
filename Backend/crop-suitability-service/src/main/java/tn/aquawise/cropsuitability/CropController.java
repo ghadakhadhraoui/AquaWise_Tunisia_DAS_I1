@@ -166,10 +166,11 @@ class CropController {
         return plantings.save(p);
     }
     @GetMapping("/plantings/plots/{plotId}") List<Planting> plantingHistory(@PathVariable UUID plotId,@AuthenticationPrincipal Jwt jwt){
+        var verified=farm.ownedPlot(plotId);
         var found=plantings.findAllByPlotIdAndOwnerSubOrderByPlantedOnDesc(plotId,jwt.getSubject());
         var old=found.stream().filter(p->p.farmId==null).toList(); // Saved before the farm was kept: ask MS1 once
         if(!old.isEmpty()){
-            Object farmId=farm.ownedPlot(plotId).get("farmId");
+            Object farmId=verified.get("farmId");
             if(farmId!=null){old.forEach(p->p.farmId=UUID.fromString(farmId.toString()));plantings.saveAll(old);}
         }
         return found;

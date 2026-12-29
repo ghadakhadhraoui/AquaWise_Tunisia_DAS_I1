@@ -119,16 +119,18 @@ public class FarmService {
                 ));
     }
 
-    @Transactional
+    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
     public Farm updateFarm(Long id, Farm updatedFarm) {
 
         Farm farm = getFarmById(id);
 
         validateFarm(updatedFarm);
 
+        farmRepository.lockForArea(farm.getPublicId());
         BigDecimal totalPlotArea = plotRepository
                 .findAllByFarm_PublicId(farm.getPublicId())
                 .stream()
+                .filter(plot -> !plot.isArchived())
                 .map(Plot::getAreaM2)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 

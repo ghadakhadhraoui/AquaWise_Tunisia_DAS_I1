@@ -52,6 +52,14 @@ class FeignWeeklyPlanProvider implements WeeklyPlanProvider {
     }
 
     @Override
+    public void verifyPlot(UUID plotId, String ownerSub) {
+        String token = bearer(ownerSub);
+        var reply = call(() -> farms.getPlot(plotId, token));
+        if (reply == null) throw invalid("plot");
+        requireId(plotId, reply.id(), "plotId");
+    }
+
+    @Override
     public Plot plot(UUID plotId, UUID farmId, String ownerSub) {
         String token = bearer(ownerSub);
         var reply = call(() -> farms.getPlot(plotId, token));

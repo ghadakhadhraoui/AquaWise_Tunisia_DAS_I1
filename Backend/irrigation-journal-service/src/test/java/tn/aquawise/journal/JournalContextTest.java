@@ -26,6 +26,7 @@ import org.springframework.transaction.PlatformTransactionManager;
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 class JournalContextTest {
+    @org.springframework.beans.factory.annotation.Autowired CandidateRepository candidates;
     private static final LocalDate YESTERDAY = LocalDate.now(ZoneId.of("Africa/Tunis")).minusDays(1);
     @Autowired MockMvc mvc;
     @Autowired PlanDayCopyRepository plans;
@@ -71,7 +72,7 @@ class JournalContextTest {
     }
 
     @Test
-    void aLeafPhotoNeverGetsADiseaseName() throws Exception {
+    void standardModeNeverGetsADiseaseName() throws Exception {
         var photo = new MockMultipartFile("file", "leaf.jpg", "image/jpeg", new byte[] {1, 2, 3});
         when(python.screen(any())).thenReturn(Map.of("message", "Visible colour distribution only.", "greenPercent", 80.5));
         mvc.perform(multipart("/api/v1/leaf-checks").file(photo).param("plotId", plot.toString()).param("cropCode", "TOMATO"))
@@ -86,9 +87,9 @@ class JournalContextTest {
     void aMessageWaitsWhenRabbitMqIsStopped() {
         outbox.deleteAll();
         var rabbit = mock(RabbitTemplate.class);
-        var messaging = new JournalMessaging(rabbit, plans, processed, outbox, transactions);
+        var messaging = new JournalMessaging(rabbit, plans, processed, candidates, outbox, transactions);
         doThrow(new org.springframework.amqp.AmqpConnectException(new java.net.ConnectException())).when(rabbit).send(anyString(), anyString(), any(Message.class));
-        var saved = new IrrigationSaved(UUID.randomUUID(), "ahmed", farm, plot, YESTERDAY, null, "UNKNOWN", false);
+        var saved = new IrrigationSaved(UUID.randomUUID(), "ahmed", farm, plot, YESTERDAY, null, "UNKNOWN", false, java.time.Instant.now());
         messaging.save(saved);
         messaging.publish(saved);
         assertThat(outbox.findTop50ByPublishedFalseOrderByCreatedAt()).hasSize(1);
@@ -99,7 +100,7 @@ class JournalContextTest {
 
     @Test
     void aShorterRevisionRemovesItsOldDays() {
-        var messaging = new JournalMessaging(mock(RabbitTemplate.class), plans, processed, outbox, transactions);
+        var messaging = new JournalMessaging(mock(RabbitTemplate.class), plans, processed, candidates, outbox, transactions);
         UUID plan = UUID.randomUUID();
         for (int revision = 1; revision <= 2; revision++) {
             String second = revision == 1 ? ",{\"date\":\"" + YESTERDAY.plusDays(1) + "\",\"grossM3\":10}" : "";
@@ -107,6 +108,22 @@ class JournalContextTest {
                 + "\",\"schemaVersion\":1,\"planId\":\"" + plan + "\",\"revision\":" + revision + ",\"plotId\":\"" + plot + "\",\"days\":[{\"date\":\"" + YESTERDAY
                 + "\",\"grossM3\":20}" + second + "]}").getBytes()).build());
             assertThat(plans.findByPlanId(plan)).hasSize(3 - revision);
+        }
+    }
+
+    @Test
+    void lateArrivalDoesNotOverrideNewerPlanAndShorteningRestoresEarlierPlan() {
+        var messaging = new JournalMessaging(mock(RabbitTemplate.class), plans, processed, candidates, outbox, transactions);
+        UUID newer = UUID.randomUUID(), older = UUID.randomUUID();
+        for (int hour : new int[]{12, 10, 13}) {
+            var event = """
+                {"eventId":"%s","eventType":"%s","schemaVersion":1,"planId":"%s","revision":%d,
+                 "plotId":"%s","days":[{"date":"%s","grossM3":20}],"occurredAt":"2026-01-01T%d:00:00Z"}
+                """.formatted(UUID.randomUUID(), hour == 13 ? "WaterPlanRevised" : "WaterPlanCreated",
+                    hour == 10 ? older : newer, hour == 13 ? 2 : 1, plot, hour == 13 ? YESTERDAY.plusDays(1) : YESTERDAY, hour);
+            messaging.receive(MessageBuilder.withBody(event.getBytes()).build());
+            assertThat(plans.findByPlotIdAndDate(plot, YESTERDAY).orElseThrow().getPlanId())
+                .isEqualTo(hour == 13 ? older : newer);
         }
     }
 }

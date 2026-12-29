@@ -235,8 +235,10 @@ class WeeklyPlanIntegrationTest {
                 .andExpect(content().json(next.getContentAsString()));
         mvc.perform(get(PATH).param("plotId", PLOT.toString()).principal(() -> OWNER)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1)).andExpect(jsonPath("$[0].revision").value(2));
-        mvc.perform(get(PATH).param("plotId", PLOT.toString()).principal(() -> "someone-else")).andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(0));
+        doThrow(new WeeklyPlanProvider.Failure(WeeklyPlanProvider.FailureKind.FORBIDDEN))
+                .when(fixture).verifyPlot(PLOT, "someone-else");
+        mvc.perform(get(PATH).param("plotId", PLOT.toString()).principal(() -> "someone-else"))
+                .andExpect(status().isForbidden());
         assertThat(rows("week_plan")).isEqualTo(1);
         assertThat(rows("week_estimate")).isEqualTo(2);
         assertThat(rows("daily_estimate")).isEqualTo(5);

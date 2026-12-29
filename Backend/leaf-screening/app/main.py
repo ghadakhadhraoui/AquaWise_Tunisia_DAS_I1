@@ -3,6 +3,8 @@ from __future__ import annotations
 import io
 import os
 from .registry import lifespan
+from . import classifier
+from starlette.concurrency import run_in_threadpool
 from typing import Annotated
 
 from fastapi import FastAPI, File, HTTPException, UploadFile
@@ -17,7 +19,26 @@ app = FastAPI(title="AquaWise Leaf Screening", version="2.0", lifespan=lifespan)
 
 @app.get("/health")
 def health() -> dict[str, object]:
-    return {"status": "ok", "modelAvailable": False, "screeningEnabled": True}
+    return {"status": "ok", "modelAvailable": classifier.session is not None, "modelLoaded": classifier.session is not None,
+            "fieldValidated": False, "screeningEnabled": True}
+
+
+@app.post("/predict-leaf")
+async def lab(cropCode: str, file: Annotated[UploadFile, File(...)]) -> dict[str, object]:
+    if file.content_type not in ALLOWED_TYPES:
+        raise HTTPException(415, detail={"status":"INVALID_IMAGE"})
+    payload = await file.read(MAX_IMAGE_BYTES + 1)
+    if len(payload) > MAX_IMAGE_BYTES:
+        raise HTTPException(413, detail={"status":"INVALID_IMAGE"})
+    try:
+        with Image.open(io.BytesIO(payload)) as image:
+            if image.width * image.height > 16000000:
+                raise HTTPException(413, detail={"status":"INVALID_IMAGE"})
+            result = await run_in_threadpool(classifier.predict, image, cropCode)
+    except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError):
+        raise HTTPException(400, detail={"status":"INVALID_IMAGE"})
+    return {**result, "modelName":classifier.MODEL, "modelVersion":"d3360118",
+            "modelAvailable":classifier.session is not None, "preliminary":True}
 
 
 @app.post("/screen")

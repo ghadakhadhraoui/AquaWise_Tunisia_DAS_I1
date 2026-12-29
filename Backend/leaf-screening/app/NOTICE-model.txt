@@ -1,0 +1,4 @@
+PlantVillage MobileNetV2 by neghani, Apache License 2.0 (LICENSE-model.txt)
+https://huggingface.co/neghani/plantvillage-mobilenetv2/tree/d33601185b32cf05b3942661b8d84ffb86dc48ec
+AquaWise modification: converted Safetensors to ONNX opset 17 and extracted class labels. No retraining.
+Base model google/mobilenet_v2_1.0_224. Field screening gate not met. Lab use only.

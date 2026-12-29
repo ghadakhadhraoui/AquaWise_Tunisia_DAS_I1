@@ -6,9 +6,10 @@ import { firstValueFrom } from 'rxjs';
 import { account, loginError, signIn, signOut, token } from '../core/login';
 import { Card, Heading } from '../shared/presentation';
 
-interface Plot { id: string; name: string; areaM2: number }
+import { chosenPlot, selectPlot } from '../core/farm-api';
+import { loadPlots, Plot } from '../core/farm-api';
 interface Day { plannedGrossM3: number | null; recordedM3: number | null; differenceM3: number | null; flag: string | null }
-interface Entry { id: string; volumeM3: number | null; volumeKind: string; note: string }
+interface Entry { id: string; volumeM3: number | null; volumeKind: string; durationMin:number|null; flowLps:number|null; note: string }
 
 @Component({
   imports: [Card, Heading, FormsModule, RouterLink],
@@ -30,6 +31,9 @@ interface Entry { id: string; volumeM3: number | null; volumeKind: string; note:
   `
 })
 export class LivePage {
+  readonly planner = location.pathname === '/water-planner';
+  readonly journal = location.pathname === '/irrigation-journal';
+  readonly today = new Date().toLocaleDateString('sv-SE', {timeZone: 'Africa/Tunis'});
   readonly account = account;
   readonly signIn = signIn;
   readonly signOut = signOut;
@@ -42,20 +46,22 @@ export class LivePage {
   readonly message = signal('');
   readonly receipt = signal('');
   plotId = '';
-  name = 'Olive terrace';
-  area = 5000;
   date = new Date().toLocaleDateString('sv-SE', {timeZone: 'Africa/Tunis'});
-  et0 = 6;
+  et0: number | null = null;
   forecastEt0 = true;
-  kc = 1.15;
-  efficiency = 90;
-  volume = 60;
-  note = 'Morning irrigation';
+  kc: number | null = null;
+  efficiency: number | null = null;
+  volume: number | null = null;
+  byDuration = false;
+  minutes:number|null = null;
+  flow:number|null = null;
+  note = '';
   editing = '';
 
   constructor() { if (token()) this.run(() => this.loadPlots()); }
 
   async run(work: () => Promise<void>) {
+    if (this.busy()) return;
     if (this.busy()) return;
     this.busy.set(true);
     this.error.set('');
@@ -72,34 +78,31 @@ export class LivePage {
   }
 
   private async loadPlots() {
-    const farms = await firstValueFrom(this.http.get<{id:string}[]>('/api/ms1/api/v1/farms'));
-    const plots = (await Promise.all(farms.map(farm =>
-      firstValueFrom(this.http.get<Plot[]>(`/api/ms1/api/v1/farms/${farm.id}/plots`))))).flat();
+    const plots = await loadPlots(this.http);
     this.plots.set(plots);
-    this.plotId ||= plots[0]?.id ?? '';
+    this.plotId = chosenPlot(plots);
     if (this.plotId) await this.refresh();
-  }
-
-  createPlot() {
-    this.run(async () => {
-      const farm = await firstValueFrom(this.http.post<{id:string}>('/api/ms1/api/v1/farms', {
-        name: this.name + ' farm', latitude: 35.6781, longitude: 10.0963, areaM2: this.area
-      }));
-      const plot = await firstValueFrom(this.http.post<Plot>(`/api/ms1/api/v1/farms/${farm.id}/plots`, {
-        name: this.name, areaM2: this.area
-      }));
-      this.plotId = plot.id;
-      this.volume = 60;
-      await this.loadPlots();
-    });
   }
 
   reload() { this.run(() => this.refresh()); }
   private async refresh(expectedGross?: number) {
-    this.editing = '';
+    selectPlot(this.plotId);
+    const fraction = this.plots().find(p => p.id === this.plotId)?.efficiencyFraction;
+    this.efficiency = fraction ? fraction * 100 : null;
+    this.kc = this.et0 = this.volume = null;
+    this.cancelEdit();
     this.receipt.set('');
     this.day.set(undefined);
     this.entries.set([]);
+    if (!this.date) return;
+    if (!this.journal && this.date === this.today) {
+      try {
+        const daily = await firstValueFrom(this.http.get<{kc:number}>('/api/ms3/api/v1/crops/plots/' + this.plotId + '/daily-kc'));
+        this.kc = daily.kc;
+      } catch {
+        // Manual Kc remains available for plots without an active crop.
+      }
+    }
     const params = {plotId: this.plotId, from: this.date, to: this.date};
     const api = '/api/ms6/api/v1/';
     this.entries.set(await firstValueFrom(this.http.get<Entry[]>(api + 'irrigation-records', {params})));
@@ -114,8 +117,9 @@ export class LivePage {
 
   plan() {
     this.run(async () => {
+      if (!this.efficiency || !this.kc || (!this.forecastEt0 && this.et0 == null)) throw Error('Complete the plan inputs.');
       const plan = await firstValueFrom(this.http.post<{grossM3:number; et0Mm:number; et0Source:string; staleWeather:boolean|null; demoWeather:boolean|null}>('/api/ms4/api/v1/water-plans', {
-        plotId: this.plotId, date: this.date, et0: this.forecastEt0 ? null : this.et0, kc: this.kc, efficiency: this.efficiency / 100
+        plotId: this.plotId, date: this.date, et0: this.forecastEt0 ? null : this.et0, kc: this.kc, efficiency: this.efficiency! / 100
       }));
       const source = plan.et0Source === 'MANUAL' ? 'entered by you'
         : 'from MS2, ' + plan.et0Source + (plan.demoWeather ? ', simulated' : plan.staleWeather ? ', saved forecast' : '');
@@ -124,16 +128,26 @@ export class LivePage {
     });
   }
 
+  cancelEdit() {
+    this.note = this.editing = '';
+    this.byDuration = false;
+    this.minutes = this.flow = this.volume = null;
+  }
+
   edit(row: Entry) {
     this.editing = row.id;
     this.note = row.note ?? '';
-    this.volume = row.volumeM3 ?? 0;
+    this.byDuration = row.volumeKind !== 'DECLARED';
+    this.volume = this.byDuration ? null : row.volumeM3;
+    this.minutes = row.durationMin;
+    this.flow = row.flowLps;
   }
 
   save() {
     this.run(async () => {
       const url = '/api/ms6/api/v1/irrigation-records';
-      const data = {plotId: this.plotId, date: this.date, volumeM3: this.volume, note: this.note};
+      const quantity = this.byDuration ? {durationMin:this.minutes,flowLps:this.flow} : {volumeM3:this.volume};
+      const data = {plotId: this.plotId, date: this.date, ...quantity, note: this.note};
       const creating = !this.editing;
       const saved = await firstValueFrom(creating ? this.http.post<Entry>(url, data) :
         this.http.put<Entry>(url + '/' + this.editing, data));

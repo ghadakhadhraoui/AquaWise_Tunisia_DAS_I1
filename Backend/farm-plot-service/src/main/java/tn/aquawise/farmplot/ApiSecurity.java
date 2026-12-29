@@ -101,6 +101,8 @@ public class ApiSecurity {
                         // INTERNAL SERVICE ENDPOINTS
                         // =====================================
 
+                        // This one route uses a separate, private MS1/MS2 service credential.
+                        .requestMatchers(HttpMethod.GET, "/internal/monitoring/{id}").permitAll()
                         .requestMatchers(
                                 HttpMethod.GET,
                                 "/internal/farms/{farmId}/access",

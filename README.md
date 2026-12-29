@@ -30,7 +30,7 @@ The project runs **six independent Spring Boot services** behind an API Gateway,
 | Calls between services | OpenFeign | Synchronous questions, with the farmer's token |
 | Events | RabbitMQ 4 | Plans of MS4 and records of MS6 |
 | Databases | MySQL 8 | One database per service |
-| Leaf photos | Python 3 / FastAPI | Measures colours; it has no disease model |
+| Leaf photos | Python 3 / FastAPI | Colour screening and opt-in MobileNetV2 laboratory demonstration |
 | Frontend | Angular 21 and TypeScript | Farmer pages and service status |
 | Frontend tooling | Node.js 24 and npm | Dependency installation, development server and build |
 | Java build | Maven Wrapper 3.9.11 | Build and test without a separate Maven installation |
@@ -62,6 +62,10 @@ Open **http://localhost:4200/**. The demo accounts are in `Documentation/aquawis
 | http://localhost:8761 | Eureka |
 | http://localhost:15672 | RabbitMQ |
 
+## Final validation
+
+See the [presentation and repeatable tests](Documentation/Integration/Final-validation.md). My Farm uses Leaflet with OpenStreetMap tiles. Click a point to fill the coordinates or use the optional location button. Manual coordinates work offline. The map marks points and does not measure parcel boundaries.
+
 ## What Works
 
 | Module | Rules |
@@ -90,10 +94,10 @@ The page **Season & Supply** of the site follows one plot through MS1, MS3, MS4 
 ### Known Limits
 
 - Soil pH and texture are estimates of a 250 m map (SoilGrids 2.0, ISRIC, CC BY 4.0), not measurements. Without the map server, or farther than 5 km from mapped soil, they are `UNKNOWN`.
-- The leaf check measures visible colours. It never names a disease.
+- Standard mode measures colour. The opt-in lab model answered 27 of 86 images with 15 correct, 12 wrong and 59 abstentions. See [screening evaluation](Backend/leaf-screening/RESULTS.md).
 - Forecast rain is shown, not subtracted from the water plan.
-- The pages marked "Demo data" in the site use sample data kept in the browser.
-- The crop data are FAO-56 reference values. They were not checked for Tunisia.
+- The farmer pages use the Gateway. New accounts start without farms.
+- Tomato, bell pepper, carrot, celery and lettuce use [FAO-56 chapter 6](https://www.fao.org/4/x0490e/x0490e0b.htm), Tables 11 and 12, as stage and Kc references. Local ecology limits remain unknown where sources are missing.
 
 ## Setup
 

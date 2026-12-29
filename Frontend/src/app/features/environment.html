@@ -1,4 +1,4 @@
-<aw-heading title="Weather &amp; Soil" [description]="account() ? 'The real weather and soil of your plot, from MS2.' : 'Sample conditions · Monday, 15 June 2026'" />
+<aw-heading title="Weather &amp; Soil" description="Current conditions, soil estimates and forecasts for your plot." />
 @if (account()) {
   @if (error()) { <strong class="alert" role="alert">{{ error() }}</strong> <button class="btn" (click)="load()">Try again</button> }
   @if (loading()) { <p role="status">Loading your plot…</p> }
@@ -39,38 +39,12 @@
             <span class="weekday-icon"><aw-icon [name]="(day.rainMm ?? 0) >= 1 ? 'water' : 'sun'" [size]="30" /></span>
             <p class="weekday-et0"><strong>{{ day.et0Mm == null ? '—' : (day.et0Mm | number:'1.1-1') }}</strong> mm<small>ET₀ per day</small></p>
             <span class="weekday-bar" aria-hidden="true"><i [style.width.%]="(day.et0Mm ?? 0) / highest() * 100"></i></span>
-            <span class="weekday-rain">{{ (day.rainMm ?? 0) > 0 ? day.rainMm + ' mm rain' : 'No rain' }}<br>{{ day.temperatureC ?? '—' }}°C</span>
+            <span class="weekday-rain">{{ day.rainMm == null ? 'Rain unavailable' : day.rainMm > 0 ? day.rainMm + ' mm rain' : 'No rain' }}<br>{{ day.temperatureC ?? '—' }}°C</span>
           </li>
         }
       </ol>
       <a class="btn link" href="/ms2-environment#rules">Set a weather alert</a>
     </aw-card>
   }
-} @else if (store.plot(); as plot) {
-  <p>These are sample values. <button class="btn primary" (click)="signIn('/weather-soil')">Sign in to see your own plot</button></p>
-  <div class="envhero"><aw-icon name="sun" [size]="56" /><div><h2>28°C · Sunny</h2><p>{{ plot.name }} · {{ store.farm()?.gov }}</p></div></div>
-  <aw-card title="Water and weather indicators">
-    <div class="facts">
-      <div><label>Humidity</label><strong>58%</strong></div><div><label>Wind</label><strong>12 km/h</strong></div>
-      <div><label>Rainfall</label><strong>0 mm</strong></div><div><label>Reference ET₀</label><strong>6 mm/day</strong></div>
-    </div>
-    <details><summary>What is ET₀?</summary><p>Reference evapotranspiration estimates water lost from a reference surface through evaporation and plant transpiration.</p></details>
-  </aw-card>
-  <aw-card title="Seven-day weather inputs" subtitle="Sample data. ET₀ is the water the field loses each day.">
-    <ol class="weekdays">
-      @for (row of weather; track row.day) {
-        <li [class.wet]="row.rain > 0">
-          <h3>{{ row.weekday }}<small>{{ row.day }}</small></h3>
-          <span class="weekday-icon"><aw-icon [name]="row.rain > 0 ? 'water' : 'sun'" [size]="30" /></span>
-          <p class="weekday-et0"><strong>{{ row.et }}</strong> mm<small>ET₀ per day</small></p>
-          <span class="weekday-bar" aria-hidden="true"><i [style.width.%]="row.et / maxEt0 * 100"></i></span>
-          <span class="weekday-rain">{{ row.rain > 0 ? row.rain + ' mm rain' : 'No rain' }}</span>
-        </li>
-      }
-    </ol>
-  </aw-card>
-  <aw-card title="Soil &amp; climate">
-    <p>Well-drained loam in the sample profile. Historical climate measurements are unavailable.</p>
-    <p>No environmental warnings in this sample.</p><a class="btn link" routerLink="/crop-advisor">Explore suitable crops</a>
-  </aw-card>
-} @else { <aw-workspace-empty /> }
+  @if (!loading() && !error() && !farms().length) { <a routerLink="/my-farm">Add a plot with coordinates to see its forecast.</a> }
+} @else { <button class="btn" (click)="signIn('/weather-soil')">Sign in</button> }

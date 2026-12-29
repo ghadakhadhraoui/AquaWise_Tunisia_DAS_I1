@@ -106,6 +106,7 @@ services:
       keycloak: { condition: service_healthy }
   ms1:
     <<: *java
+    volumes: ["monitor-key:/run/monitor"]
     build:
       context: ..
       dockerfile: Backend/Dockerfile
@@ -113,6 +114,7 @@ services:
     environment:
       <<: *runtime
       SERVER_PORT: 8081
+      MONITORING_KEY_PATH: /run/monitor/key
       SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/farm_db?allowPublicKeyRetrieval=true&useSSL=false&serverTimezone=UTC
       SPRING_DATASOURCE_USERNAME: farm
       SPRING_DATASOURCE_PASSWORD: farm_local26
@@ -123,6 +125,7 @@ services:
       mysql: { condition: service_healthy }
   ms2:
     <<: *java
+    volumes: ["monitor-key:/run/monitor:ro"]
     build:
       context: ..
       dockerfile: Backend/Dockerfile
@@ -130,6 +133,7 @@ services:
     environment:
       <<: *runtime
       SERVER_PORT: 8082
+      MONITORING_KEY_PATH: /run/monitor/key
       SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/environment_db?allowPublicKeyRetrieval=true&useSSL=false&serverTimezone=UTC
       SPRING_DATASOURCE_USERNAME: environment
       SPRING_DATASOURCE_PASSWORD: environment_local26
@@ -246,6 +250,7 @@ networks:
   default:
     driver: bridge
 volumes:
+  monitor-key:
   mysql-data:
   rabbit-data:
   keycloak-data:

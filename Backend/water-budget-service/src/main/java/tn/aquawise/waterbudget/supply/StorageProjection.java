@@ -17,7 +17,14 @@ public record StorageProjection(String status, String resultKind, Reading readin
     /** One plot and one day of a plan. The caller keeps only the newest plan of each plot and day. */
     public record Planned(UUID plotId, LocalDate date, BigDecimal grossM3) {}
     /** A record of the farmer. Its volume can be unknown (null). */
-    public record Recorded(UUID plotId, LocalDate date, BigDecimal volumeM3) {}
+    public record Recorded(UUID plotId, LocalDate date, BigDecimal volumeM3, java.time.Instant recordedAt) {
+        public Recorded(UUID plotId, LocalDate date, BigDecimal volumeM3) { this(plotId,date,volumeM3,null); }
+        // A reading already includes earlier withdrawals. Keep a zero marker to suppress the plan.
+        public Recorded afterReading(LocalDate day, java.time.Instant at) {
+            return day.equals(date) && (recordedAt == null || !recordedAt.isAfter(at))
+                ? new Recorded(plotId,date,BigDecimal.ZERO,recordedAt) : this;
+        }
+    }
     public record Inflow(LocalDate date, BigDecimal volumeM3, boolean confirmed) {}
 
     public static final int MAX_READING_AGE_DAYS = 7;

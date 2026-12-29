@@ -29,6 +29,7 @@ class IrrigationReceipt {
     public String volumeKind;
     /** Time of the last event, so that an old event never replaces a newer one. */
     @com.fasterxml.jackson.annotation.JsonIgnore public Instant changedAt;
+    public Instant recordedAt;
     @com.fasterxml.jackson.annotation.JsonIgnore public Boolean deleted;
 }
 interface ReceiptRepository extends JpaRepository<IrrigationReceipt, UUID> {
@@ -84,6 +85,7 @@ class IrrigationInbox implements RecordedUse {
         } else {
             receipt = json.treeToValue(event, IrrigationReceipt.class);
             receipt.deleted = false;
+            if (receipt.recordedAt == null) receipt.recordedAt = old != null && old.recordedAt != null ? old.recordedAt : at;
         }
         receipt.changedAt = at;
         receipts.save(receipt);
@@ -108,7 +110,7 @@ class IrrigationInbox implements RecordedUse {
             copy.date = LocalDate.parse(day.path("date").asString());
             copy.cropUseM3 = number(day.path("cropUseM3"));
             copy.grossM3 = number(day.path("grossM3"));
-            copy.plannedAt = Instant.parse(event.path("occurredAt").asString());
+            copy.plannedAt = Instant.parse(event.path("occurredAt").asString()).truncatedTo(java.time.temporal.ChronoUnit.MICROS);
             plans.save(copy);
         }
     }
@@ -117,7 +119,7 @@ class IrrigationInbox implements RecordedUse {
     public List<StorageProjection.Recorded> since(String ownerSub, UUID farmId, LocalDate from) {
         return receipts.findByFarmIdAndOwnerSubAndDateGreaterThanEqual(farmId, ownerSub, from).stream()
             .filter(receipt -> !Boolean.TRUE.equals(receipt.deleted))
-            .map(receipt -> new StorageProjection.Recorded(receipt.plotId, receipt.date, receipt.volumeM3)).toList();
+            .map(receipt -> new StorageProjection.Recorded(receipt.plotId, receipt.date, receipt.volumeM3, receipt.recordedAt)).toList();
     }
 
     /** A message that can never be read is refused at once. A database error lets RabbitMQ send it again. */

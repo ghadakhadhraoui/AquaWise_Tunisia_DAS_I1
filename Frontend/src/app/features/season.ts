@@ -1,3 +1,4 @@
+import { chosenPlot, selectPlot } from '../core/farm-api';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
@@ -62,6 +63,7 @@ const MISSING: Record<string, string> = {
   `,
 })
 export class SeasonPage {
+  readonly budgetOnly = location.pathname === '/water-budget';
   readonly account = account;
   readonly signIn = signIn;
   private readonly http = inject(HttpClient);
@@ -82,9 +84,9 @@ export class SeasonPage {
   cropId = 0;
   plantedOn = this.today;
   startDate = this.today;
-  efficiency = 90;
+  efficiency: number | null = null;
   months = 3;
-  source = { name: 'Farm basin', hasStorage: true, capacityM3: 200 as number | null, levelM3: 150 as number | null };
+  source = { name: '', hasStorage: true, capacityM3: null as number | null, levelM3: null as number | null };
   level: number | null = null;
   turn = { date: this.today, volume: null as number | null };
   received: Record<string, number | null> = {};
@@ -93,9 +95,10 @@ export class SeasonPage {
     if (token()) void this.run('Loading', async () => {
       const [plots, crops] = await Promise.all([loadPlots(this.http), this.get<Crop[]>('/api/ms3/api/v1/crops')]);
       this.crops.set(crops.filter(crop => crop.code)); // Only these have a season, so a daily Kc
-      this.cropId = this.crops()[0]?.id ?? 0;
+      const requested = Number(new URLSearchParams(location.search).get('cropId'));
+      this.cropId = this.crops().find(c => c.id === requested)?.id ?? this.crops()[0]?.id ?? 0;
       this.plots.set(plots);
-      if (plots.length) await this.open(plots[0].id);
+      if (plots.length) await this.open(chosenPlot(plots));
     });
   }
 
@@ -113,7 +116,14 @@ export class SeasonPage {
   choose(id: string): void { void this.run('Loading', () => this.open(id)); }
 
   private async open(id: string): Promise<void> {
+    selectPlot(id);
     this.plotId.set(id);
+    const fraction = this.plot()?.efficiencyFraction;
+    this.efficiency = fraction ? fraction * 100 : null;
+    this.source = {name: '', hasStorage: true, capacityM3: null, levelM3: null};
+    this.level = null;
+    this.received = {};
+    this.turn = {date:this.today,volume:null};
     this.checks.set([]); this.plantings.set([]); this.plan.set(null); this.supply.set(null); this.season.set(null);
     const [plantings, plans] = await Promise.all([
       this.get<Planting[]>(`/api/ms3/api/v1/plantings?plotId=${id}`),
@@ -136,7 +146,7 @@ export class SeasonPage {
   setEfficiency(): void {
     void this.run('Saving', async () => {
       const saved = await this.send<Plot>('PUT', `/api/ms1/api/v1/plots/${this.plotId()}/irrigation-setup`,
-        { irrigationMethod: 'DRIP', efficiencyFraction: this.efficiency / 100 });
+        { irrigationMethod: 'DRIP', efficiencyFraction: this.efficiency! / 100 });
       this.plots.update(plots => plots.map(plot => plot.id === saved.id ? saved : plot));
     });
   }

@@ -33,12 +33,14 @@ class JournalRabbitSetup {
 public class JournalMessaging {
     private final RabbitTemplate rabbit;
     private final PlanDayCopyRepository plans;
+    private final CandidateRepository candidates;
     private final ProcessedPlanEventRepository processed;
     private final JsonMapper json = JsonMapper.builder().disable(tools.jackson.databind.DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES).build();
     private final JournalEventRepository outbox;
     private final org.springframework.transaction.support.TransactionTemplate newTransaction;
-    JournalMessaging(RabbitTemplate rabbit, PlanDayCopyRepository plans, ProcessedPlanEventRepository processed,
+    JournalMessaging(RabbitTemplate rabbit, PlanDayCopyRepository plans, ProcessedPlanEventRepository processed, CandidateRepository candidates,
                      JournalEventRepository outbox, org.springframework.transaction.PlatformTransactionManager transactions) {
+        this.candidates = candidates;
         this.outbox = outbox;
         this.newTransaction = new org.springframework.transaction.support.TransactionTemplate(transactions);
         this.newTransaction.setPropagationBehavior(org.springframework.transaction.TransactionDefinition.PROPAGATION_REQUIRES_NEW);
@@ -47,7 +49,7 @@ public class JournalMessaging {
     public record Day(LocalDate date, BigDecimal cropUseM3, BigDecimal grossM3) {}
     @com.fasterxml.jackson.annotation.JsonIgnoreProperties(ignoreUnknown = true)
     public record PlanEvent(UUID eventId, String eventType, int schemaVersion, UUID planId,
-                            int revision, UUID plotId, List<Day> days) {}
+                            int revision, UUID plotId, List<Day> days, Instant occurredAt) {}
 
     @RabbitListener(queues = "ms6.water-plan")
     @Transactional
@@ -65,15 +67,33 @@ public class JournalMessaging {
         }
         if (processed.existsById(event.eventId())) return;
         if (!processed.existsByPlanIdAndRevisionGreaterThanEqual(event.planId(), event.revision())) {
-            // A shorter revision removes the days that the plan no longer has.
-            Set<LocalDate> dates = new HashSet<>();
-            event.days().forEach(day -> dates.add(day.date()));
-            plans.findByPlanId(event.planId()).stream().filter(old -> !dates.contains(old.getDate())).forEach(plans::delete);
+            var previous = candidates.findByPlanId(event.planId());
+            Set<LocalDate> affected = new HashSet<>();
+            previous.forEach(row -> affected.add(row.date));
+            plans.findByPlanId(event.planId()).forEach(row -> affected.add(row.getDate()));
+            candidates.deleteAll(previous);
+            candidates.flush();
+            Instant at = event.occurredAt() == null ? Instant.EPOCH : event.occurredAt().truncatedTo(java.time.temporal.ChronoUnit.MICROS);
             for (Day day : event.days()) {
-                PlanDayCopy plan = plans.findByPlotIdAndDate(event.plotId(), day.date()).orElseGet(PlanDayCopy::new);
-                plan.setPlanId(event.planId()); plan.setRevision(event.revision());
-                plan.setPlotId(event.plotId()); plan.setDate(day.date());
-                plan.setGrossM3(day.grossM3()); plan.setCropUseM3(day.cropUseM3());
+                var item = new PlanCandidate();
+                item.plotId = event.plotId(); item.date = day.date();
+                item.planId = event.planId(); item.revision = event.revision(); item.plannedAt = at;
+                item.grossM3 = day.grossM3(); item.cropUseM3 = day.cropUseM3();
+                candidates.save(item);
+                affected.add(day.date());
+            }
+            for (var date : affected) {
+                var newest = candidates.findFirstByPlotIdAndDateOrderByPlannedAtDescPlanIdDesc(event.plotId(), date);
+                var stored = plans.findByPlotIdAndDate(event.plotId(), date);
+                if (newest.isEmpty()) {
+                    stored.filter(p -> p.getPlanId().equals(event.planId())).ifPresent(plans::delete);
+                    continue;
+                }
+                var winner = newest.get();
+                PlanDayCopy plan = stored.orElseGet(PlanDayCopy::new);
+                plan.setPlanId(winner.planId); plan.setRevision(winner.revision);
+                plan.setPlotId(event.plotId()); plan.setDate(date);
+                plan.setGrossM3(winner.grossM3); plan.setCropUseM3(winner.cropUseM3);
                 plans.save(plan);
             }
         }
@@ -93,6 +113,7 @@ public class JournalMessaging {
         body.put("farmId", saved.farmId()); body.put("plotId", saved.plotId());
         body.put("date", saved.date()); body.put("volumeM3", saved.volumeM3());
         body.put("volumeKind", saved.volumeKind());
+        if (saved.recordedAt() != null) body.put("recordedAt", saved.recordedAt().toString());
         event.routingKey = saved.deleted() ? "irrigation.deleted" : "irrigation.recorded";
         event.body = json.writeValueAsString(body);
         event.createdAt = Instant.now();

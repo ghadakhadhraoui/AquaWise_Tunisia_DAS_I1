@@ -4,12 +4,10 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import { addDay, displayDate, SAMPLE_DAY, WEEK_ET0, WEEK_RAIN } from '../core/demo-model';
-import { DemoStore } from '../core/demo-store';
 import { problem } from '../core/farm-api';
 import { account, signIn } from '../core/login';
 import { Icon } from '../shared/icon';
-import { Card, Heading, WorkspaceEmpty } from '../shared/presentation';
+import { Card, Heading } from '../shared/presentation';
 
 interface Farm { id: string; name: string; location: string; latitude: number; longitude: number; demoData: boolean }
 interface Now {
@@ -22,14 +20,10 @@ interface Week {
   days: { date: string; et0Mm: number | null; rainMm: number | null; temperatureC: number | null }[];
 }
 
-/** Signed in: the weather and the soil of MS2. Signed out: the sample of the demo workspace. */
-@Component({ imports: [DatePipe, DecimalPipe, FormsModule, RouterLink, Icon, Card, Heading, WorkspaceEmpty], templateUrl: './environment.html' })
-export class Environment {
-  readonly store = inject(DemoStore);
-  readonly weather = WEEK_ET0.map((et, i) => ({ day: displayDate(addDay(SAMPLE_DAY, i)),
-    weekday: new Date(addDay(SAMPLE_DAY, i) + 'T00:00:00Z').toLocaleDateString('en', { weekday: 'short', timeZone: 'UTC' }), et, rain: WEEK_RAIN[i] }));
-  readonly maxEt0 = Math.max(...WEEK_ET0);
+import { chosenPlot, selectPlot } from '../core/farm-api';
 
+@Component({ imports: [DatePipe, DecimalPipe, FormsModule, RouterLink, Icon, Card, Heading], templateUrl: './environment.html' })
+export class Environment {
   readonly account = account;
   readonly signIn = signIn;
   readonly texture: Record<string, string> = { LIGHT: 'Light (sandy)', MEDIUM: 'Medium (loam)', HEAVY: 'Heavy (clay)' };
@@ -51,15 +45,14 @@ export class Environment {
     this.error.set('');
     try {
       const farms = await firstValueFrom(this.http.get<Farm[]>(this.api));
-      farms.sort((a, b) => Number(a.demoData) - Number(b.demoData)); // The farmer's own plots first
       this.farms.set(farms);
-      const id = this.farm()?.id ?? farms[0]?.id;
+      const id = this.farm()?.id ?? chosenPlot(farms);
       if (id) await this.open(id);
     } catch (error) { this.error.set(problem(error)); } finally { this.loading.set(false); }
   }
 
   async open(id: string): Promise<void> {
-    this.farmId.set(id);
+    selectPlot(id); this.farmId.set(id);
     this.now.set(null);
     this.forecast.set(null);
     this.error.set('');
