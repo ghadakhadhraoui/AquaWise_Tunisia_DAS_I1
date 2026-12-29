@@ -45,7 +45,9 @@
             "browser": "src/main.ts",
             "tsConfig": "tsconfig.app.json",
             "assets": [{"glob": "**/*", "input": "public"}],
+            "allowedCommonJsDependencies": ["leaflet"],
             "styles": [
+              "node_modules/leaflet/dist/leaflet.css",
               "src/styles.css",
               "src/product.css",
               "src/blue.css"

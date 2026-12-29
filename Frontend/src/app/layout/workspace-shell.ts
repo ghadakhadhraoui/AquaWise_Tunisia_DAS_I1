@@ -33,7 +33,7 @@ export class WorkspaceShell {
     map(event => event.urlAfterRedirects.split(/[?#]/)[0]),
   ), { initialValue: this.router.url });
   readonly page = computed(() => [...this.farmer, ...this.other].find(route => route.path === this.url())?.label ?? 'Overview');
-  readonly live = computed(() => ['/live', '/season-supply', '/leaf-check'].includes(this.url()) || (this.url() === '/weather-soil' && !!account()));
+  readonly live = computed(() => ['/live', '/season-supply', '/leaf-check', '/my-farm'].includes(this.url()) || (this.url() === '/weather-soil' && !!account()));
   readonly technical = computed(() => this.page() === 'System Monitor');
   readonly trigger = viewChild<ElementRef<HTMLButtonElement>>('openMenu');
   readonly closeButton = viewChild<ElementRef<HTMLButtonElement>>('closeMenu');
