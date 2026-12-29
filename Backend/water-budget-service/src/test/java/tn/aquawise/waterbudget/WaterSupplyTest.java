@@ -96,6 +96,18 @@ class WaterSupplyTest {
     }
 
     @Test
+    void aDeletedPlanIsForgottenAndAnOldDeleteIsIgnored() throws Exception {
+        UUID plan = UUID.randomUUID();
+        String rows = "$[?(@.planId == '" + plan + "')]";
+        event(true, Map.of("eventType", "WaterPlanCreated", "planId", plan, "revision", 1, "days", days(7, "38.33")));
+        event(true, Map.of("eventType", "WaterPlanDeleted", "planId", plan, "revision", 1, "days", List.of()));
+        send(get("/api/water-plans"), "ahmed", null).andExpect(jsonPath(rows, org.hamcrest.Matchers.hasSize(0)));
+        event(true, Map.of("eventType", "WaterPlanRevised", "planId", plan, "revision", 2, "days", days(3, "38.33")));
+        event(true, Map.of("eventType", "WaterPlanDeleted", "planId", plan, "revision", 1, "days", List.of()));
+        send(get("/api/water-plans"), "ahmed", null).andExpect(jsonPath(rows, org.hamcrest.Matchers.hasSize(3)));
+    }
+
+    @Test
     void aCanalTurnHasNoBalanceAndNoDate() throws Exception {
         send(post("/api/v1/water-sources"), "ahmed", basin(false)).andExpect(status().isCreated()).andExpect(jsonPath("$.capacityM3").isEmpty());
         event(true, Map.of("eventType", "WaterPlanCreated", "planId", UUID.randomUUID(), "revision", 1, "days", days(7, "38.33")));

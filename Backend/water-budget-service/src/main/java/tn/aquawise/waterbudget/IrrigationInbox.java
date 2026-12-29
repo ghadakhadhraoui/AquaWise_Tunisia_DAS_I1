@@ -64,7 +64,8 @@ class IrrigationInbox implements RecordedUse {
             BindingBuilder.bind(irrigation).to(exchange).with("irrigation.recorded"),
             BindingBuilder.bind(irrigation).to(exchange).with("irrigation.deleted"),
             BindingBuilder.bind(plan).to(exchange).with("water.plan.created"),
-            BindingBuilder.bind(plan).to(exchange).with("water.plan.revised"));
+            BindingBuilder.bind(plan).to(exchange).with("water.plan.revised"),
+            BindingBuilder.bind(plan).to(exchange).with("water.plan.deleted"));
     }
 
     @RabbitListener(queues = "ms5.irrigation")
@@ -92,10 +93,15 @@ class IrrigationInbox implements RecordedUse {
     @RabbitListener(queues = "ms5.water-plan")
     @Transactional
     public void receivePlan(Message message) {
-        var event = read(message, "WaterPlanCreated", "WaterPlanRevised");
+        var event = read(message, "WaterPlanCreated", "WaterPlanRevised", "WaterPlanDeleted");
         UUID planId = uuid(event, "planId"), plotId = uuid(event, "plotId");
         int revision = event.path("revision").asInt();
         if (revision < 1 || !event.path("days").isArray()) throw new AmqpRejectAndDontRequeueException("Invalid plan event");
+        if ("WaterPlanDeleted".equals(event.path("eventType").asString())) {
+            // A delete has the same revision as the last plan. A higher stored revision means this delete is old.
+            if (!seen(event) && !plans.existsByPlanIdAndRevisionGreaterThan(planId, revision)) plans.deletePlan(planId);
+            return;
+        }
         if (seen(event) || plans.existsByPlanIdAndRevisionGreaterThanEqual(planId, revision)) return;
         plans.deletePlan(planId);
         for (JsonNode day : event.path("days")) {

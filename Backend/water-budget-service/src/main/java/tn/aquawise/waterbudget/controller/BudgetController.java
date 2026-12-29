@@ -31,10 +31,12 @@ public class BudgetController {
         try {
             return client.preview(et0, kc, areaM2, efficiency, authorization);
         } catch (FeignException e) {
-            if (e.status() == 400) {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Valeurs refusees par MS4");
+            switch (e.status()) {
+                case 400 -> throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Valeurs refusees par MS4");
+                case 401 -> throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Token refuse par MS4");
+                case 403 -> throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Acces refuse par MS4");
+                default -> throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "MS4 est indisponible");
             }
-            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "MS4 est indisponible");
         }
     }
 }
