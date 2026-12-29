@@ -1,0 +1,11 @@
+# Monitoring of MS5 (running on the computer, port 8085). Start: docker compose -f monitoring/docker-compose.yml up -d
+name: aquawise-monitoring
+services:
+  prometheus:
+    image: prom/prometheus
+    ports: ["127.0.0.1:9090:9090"]
+    volumes: ["./prometheus.yml:/etc/prometheus/prometheus.yml:ro"]
+    extra_hosts: ["host.docker.internal:host-gateway"]
+  grafana:
+    image: grafana/grafana
+    ports: ["127.0.0.1:3000:3000"]
