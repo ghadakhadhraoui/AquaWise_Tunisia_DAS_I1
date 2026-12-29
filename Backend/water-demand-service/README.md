@@ -42,7 +42,8 @@ Events (exchange `aquawise.events`): `water.plan.created`, `water.plan.revised`,
 
 ```powershell
 $env:JAVA_HOME = 'C:\Program Files\Java\jdk-17'
-$env:TEMP = 'D:\tmp-ms4'; $env:TMP = 'D:\tmp-ms4'     # keep temporary files off C:
+# Optional: put temporary build files on a drive with free space
+# $env:TEMP = '<folder with free space>'; $env:TMP = $env:TEMP
 .\mvnw.cmd -o -pl Backend/water-demand-service test     # -o: offline, uses ~/.m2 only
 ```
 
@@ -52,7 +53,7 @@ Expected: 62 tests, 0 failures. No Docker, MySQL, RabbitMQ or Keycloak is needed
 
 ```powershell
 cd Backend
-docker compose up -d --build        # needs Docker Desktop; Keycloak uses port 8180: stop OracleXETNSListener first if it holds 8180
+docker compose up -d --build        # needs Docker Desktop; Keycloak uses port 8180: free port 8180 first if another local service uses it
 docker compose ps                   # ms4 must be "healthy"
 ```
 

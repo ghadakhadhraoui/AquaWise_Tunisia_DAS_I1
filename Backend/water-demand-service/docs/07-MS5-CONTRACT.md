@@ -198,7 +198,9 @@ Invoke-RestMethod "$G/ms5/api/v1/seasonal-water-budget?plantingId=$PLANTING&mont
 # Plan days received by RabbitMQ (after step 4 of the scenario, wait 25 s)
 (Invoke-RestMethod "$G/ms5/api/water-plans" -Headers $H) | Where-Object planId -eq $plan.planId | Select-Object planDate, revision, grossM3
 # Queue bindings: after your change, water.plan.deleted must be listed
-curl.exe -s -u aquawise:broker_local26 "http://localhost:15672/api/queues/%2F/ms5.water-plan/bindings"
+# Broker user/password: RABBITMQ_USER / RABBITMQ_PASSWORD (values configured in Backend/docker-compose.yml)
+$env:RABBITMQ_USER = "<broker user>"; $env:RABBITMQ_PASSWORD = "<broker password>"
+curl.exe -s -u "$($env:RABBITMQ_USER):$($env:RABBITMQ_PASSWORD)" "http://localhost:15672/api/queues/%2F/ms5.water-plan/bindings"
 ```
 
 Expected: `etcMm` 6.9, `cropUseM3` 34.5, `grossM3` 38.33; three scenarios; 7 rows with `revision` 1 (3 rows with

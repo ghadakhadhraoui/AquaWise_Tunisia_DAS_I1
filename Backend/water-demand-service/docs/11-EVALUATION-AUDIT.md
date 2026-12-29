@@ -40,7 +40,7 @@ Minimal proposal (for the front-end owner, not edited): in `season.ts`, add
 ## Remaining risks
 
 1. No Docker on this computer → full stack never started here.
-2. Keycloak port 8180 used by Oracle → stop `OracleXETNSListener` before the demo.
+2. Keycloak port 8180 is used by another local service on the MS4 computer → stop that service before the demo.
 3. Events are lost if published before MS5/MS6 queues exist (keep Compose order).
 4. MS5/MS6 ignore `water.plan.deleted` until they bind it.
 

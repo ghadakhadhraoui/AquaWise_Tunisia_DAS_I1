@@ -32,7 +32,7 @@ Evidence words: **AUTOMATED** = an MS4 test, executed on 29 Dec 2026 · **RUN** 
 | Docker image and compose service `ms4` | Docker is not installed on this computer | `docker compose up -d --build` |
 | Config Server values (`ms4.outbox.every`, shared Feign timeouts) | Config Server not started | stack up, `GET http://config:8888/ms4-water-demand/docker` inside the network |
 | MySQL (`water_estimate_db`), new nullable column `week_plan.deleted_at` | tests use H2 in MySQL mode | stack up, `docker compose logs ms4` (no schema error) |
-| Real Keycloak tokens | Keycloak not started (port 8180 used by Oracle) | [09-TEAM-SCENARIO.md](09-TEAM-SCENARIO.md), security checks |
+| Real Keycloak tokens | Keycloak not started (port 8180 used by another local service) | [09-TEAM-SCENARIO.md](09-TEAM-SCENARIO.md), security checks |
 | Real RabbitMQ publishing and delivery to MS5/MS6 | broker not started (tests mock `RabbitTemplate`) | scenario steps 5–7 |
 | Team scenario script | needs the full stack | PowerShell syntax checked only (parser, 0 errors) |
 
@@ -60,8 +60,8 @@ microservice has been run together with MS4 yet.
 
 | Item | Effect | Way out |
 |---|---|---|
-| Docker not installed; C: has < 1 GB free | no full-stack run here | install Docker Desktop with its disk image on D:, or use a teammate's computer |
-| Port 8180 used by `OracleXETNSListener` | Keycloak cannot start here | `Stop-Service OracleXETNSListener` (admin) before `docker compose up` |
+| Docker not installed; little free space on the system drive | no full-stack run here | install Docker Desktop with its disk image on a drive with free space, or use a teammate's computer |
+| Port 8180 used by another local service | Keycloak cannot start here | stop that service (`Get-NetTCPConnection -LocalPort 8180` shows its process) before `docker compose up` |
 | Shared contract docs out of date | readers see "PROPOSED" and no PUT/DELETE | team approval of the rows in §10 |
 
 ## 8. What each teammate must do next

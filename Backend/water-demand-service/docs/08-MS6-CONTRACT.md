@@ -119,7 +119,9 @@ $from = (Get-Date).AddDays(1).ToString('yyyy-MM-dd'); $to = (Get-Date).AddDays(7
 (Invoke-RestMethod "$G/ms6/api/v1/irrigation-analytics?plotId=$($plot.id)&from=$from&to=$to" -Headers $H).days |
     Select-Object date, plannedGrossM3, plannedCropUseM3, planBasis
 # Queue state and bindings in RabbitMQ
-curl.exe -s -u aquawise:broker_local26 "http://localhost:15672/api/queues/%2F/ms6.water-plan/bindings"
+# Broker user/password: RABBITMQ_USER / RABBITMQ_PASSWORD (values configured in Backend/docker-compose.yml)
+$env:RABBITMQ_USER = "<broker user>"; $env:RABBITMQ_PASSWORD = "<broker password>"
+curl.exe -s -u "$($env:RABBITMQ_USER):$($env:RABBITMQ_PASSWORD)" "http://localhost:15672/api/queues/%2F/ms6.water-plan/bindings"
 ```
 
 Expected: 7 days with `plannedGrossM3` = `plannedCropUseM3` / 0.9; after `PUT {"days":3}` (step 7) only 3 days keep a

@@ -149,7 +149,7 @@ Every Java service block looks like this (MS4 shown):
       SERVER_PORT: 8084
       SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/water_estimate_db?allowPublicKeyRetrieval=true&useSSL=false&serverTimezone=UTC
       SPRING_DATASOURCE_USERNAME: water_estimate
-      SPRING_DATASOURCE_PASSWORD: water_estimate_local26
+      SPRING_DATASOURCE_PASSWORD: <database password>   # placeholder here; the real value is set in Backend/docker-compose.yml
     depends_on:
       eureka:   { condition: service_healthy }
       config:   { condition: service_healthy }
@@ -218,7 +218,7 @@ curl.exe -s -o NUL -w "%{http_code}`n" http://localhost:18080/msN/api/v1/...   #
 | 4 | `Documentation/API-Contracts/water-demand-service.md`, `events.md` | still say "PROPOSED, not in a repository"; no PUT/DELETE/revisions, no `water.plan.deleted`; `events.md` names queue `ms5.irrigation-recorded`, the code uses `ms5.irrigation` | no | update the docs (proposed rows in [12-INTEGRATION-READINESS-REPORT.md](12-INTEGRATION-READINESS-REPORT.md)) |
 | 5 | `water.plan.deleted` | published by MS4, not bound by MS5/MS6 | no (message dropped) | MS5, MS6 bind it ([07](07-MS5-CONTRACT.md), [08](08-MS6-CONTRACT.md)) |
 | 6 | MS2 real forecast | only today → today + 15 days; demo with fixed dates needs `MS2_WEATHER_DEMO=true` | no | optional line in compose `ms2.environment`: `MS2_WEATHER_DEMO: ${MS2_WEATHER_DEMO:-false}` |
-| 7 | MS4 computer | port 8180 used by `OracleXETNSListener`; Docker not installed | blocks the local run only | `Stop-Service OracleXETNSListener` before `docker compose up` |
+| 7 | MS4 computer | port 8180 used by another local service; Docker not installed | blocks the local run only | free port 8180 (`Get-NetTCPConnection -LocalPort 8180`) before `docker compose up` |
 
 **MS4 itself:** uses only the shared components above; it has no own Dockerfile, compose file, Gateway, realm or
 broker. Its route, database, compose block and Config Server file (`shared/ms4-water-demand.properties`) already
