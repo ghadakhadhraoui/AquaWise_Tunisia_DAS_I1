@@ -3,9 +3,28 @@
 @else {
   @if(error()){<p role="alert">{{error()}}</p>}
   @if(busy()){<p role="status">Updating land…</p>}
+  <div id="farm-directory">
+    <aw-card title="Your farms">
+      @for(row of farms();track row.id){
+        <article>
+          <strong>{{row.name}}</strong>
+          <span>{{row.areaM2 == null ? 'Area not specified' : row.areaM2+' m²'}}</span>
+          <button type="button" class="btn"
+            [disabled]="busy()"
+            [attr.aria-pressed]="id === row.id"
+            (click)="choose(row.id)">
+            {{id === row.id ? 'Selected' : 'View farm'}}
+          </button>
+        </article>
+      } @empty {
+        <p>No saved farms yet. Add a farm below.</p>
+      }
+    </aw-card>
+  </div>
+
   <aw-card title="Add a farm" subtitle="Enter the coordinates used for weather and soil estimates.">
     <aw-farm-map [places]="farms()" [selected]="id" [latitude]="farm.latitude" [longitude]="farm.longitude"
-      (picked)="setLocation($event)" (choose)="!busy() && choose($event)" />
+      (picked)="setLocation($event)" (choose)="!busy() && choose($event)" (showAll)="showFarmDirectory()" />
     <form #f="ngForm" (ngSubmit)="f.valid && addFarm()">
       <label class="field">Name<input name="name" maxlength="100" required [(ngModel)]="farm.name"></label>
       <label class="field">Area (m²)<input type="number" name="area" min="1" required [(ngModel)]="farm.areaM2"></label>

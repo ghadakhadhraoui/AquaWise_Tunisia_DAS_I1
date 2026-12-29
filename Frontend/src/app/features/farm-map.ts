@@ -29,6 +29,7 @@ export class FarmMap implements AfterViewInit, OnChanges, OnDestroy {
   @Input() longitude:number|null=null;
   @Output() picked=new EventEmitter<Point>();
   @Output() choose=new EventEmitter<string>();
+  @Output() showAll=new EventEmitter<void>();
   @ViewChild('canvas') canvas!:ElementRef<HTMLElement>;
   private map?:L.Map;
   private saved=L.layerGroup();
@@ -78,6 +79,7 @@ export class FarmMap implements AfterViewInit, OnChanges, OnDestroy {
     }
   }
   overview(){
+    this.showAll.emit();
     const points:L.LatLngTuple[]=[];
     for(const p of this.places) if(p.latitude!=null&&p.longitude!=null)points.push([p.latitude,p.longitude]);
     if(points.length)this.map?.fitBounds(points,{padding:[32,32],maxZoom:14});

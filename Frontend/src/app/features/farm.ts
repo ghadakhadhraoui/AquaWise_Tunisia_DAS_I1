@@ -64,6 +64,10 @@ export class FarmPage {
     this.plots.set(await firstValueFrom(this.http.get<Plot[]>(this.api+'/farms/'+id+'/plots')));
   }
   setLocation(point:{latitude:number;longitude:number}){Object.assign(this.farm,point);}
+  showFarmDirectory(){
+    document.getElementById('farm-directory')
+      ?.scrollIntoView({behavior:'smooth',block:'start'});
+  }
   choose(id:string){void this.run(()=>this.open(id));}
   addFarm(){void this.run(async()=>{
     const row=await firstValueFrom(this.http.post<Farm>(this.api+'/farms',this.farm));
