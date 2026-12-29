@@ -1,10 +1,20 @@
 package tn.aquawise.waterdemand.calculator;
 
-import java.math.BigDecimal;
-import java.math.RoundingMode;
+import org.springframework.stereotype.Component;
 
+import java.math.BigDecimal;
+import java.math.MathContext;
+import java.math.RoundingMode;
+import java.util.List;
+
+/**
+ * FAO-56 single crop coefficient formulas. No Spring, no database, no HTTP: only arithmetic.
+ * ETc (mm) = ET0 (mm) × Kc; crop use (m³) = ETc (mm) × area (m²) / 1000; gross (m³) = crop use / efficiency.
+ */
+@Component
 public class WaterDemandCalculator {
     private static final int LITERS_PER_CUBIC_METER = 1000;
+    private static final MathContext PRECISION = MathContext.DECIMAL64;
 
     public double calculateETc(double et0, double kc) {
         validateNonNegative(et0, "ET0");
@@ -39,7 +49,7 @@ public class WaterDemandCalculator {
         return cropUseM3 / efficiency;
     }
 
-    /** Calculates from inputs already validated by the weekly workflow. */
+    /** One day of a weekly plan, with exact decimals. The inputs are already validated by the service. */
     public DailyDemand calculateDay(BigDecimal et0, BigDecimal kc, BigDecimal areaM2, BigDecimal efficiency) {
         BigDecimal etc = et0.multiply(kc);
         BigDecimal cropUse = etc.multiply(areaM2).divide(BigDecimal.valueOf(LITERS_PER_CUBIC_METER));
@@ -47,7 +57,25 @@ public class WaterDemandCalculator {
         return new DailyDemand(etc, cropUse, gross);
     }
 
+    /**
+     * One month of a seasonal scenario. The month's past ET0 total is counted only for the days with a crop:
+     * et0 = monthTotal × seasonDays / daysInMonth. A null efficiency gives a null gross volume.
+     */
+    public MonthlyDemand calculateMonth(BigDecimal monthEt0TotalMm, int daysInMonth, List<BigDecimal> dailyKc,
+                                        BigDecimal areaM2, BigDecimal efficiency) {
+        BigDecimal seasonDays = BigDecimal.valueOf(dailyKc.size());
+        BigDecimal et0 = monthEt0TotalMm.multiply(seasonDays).divide(BigDecimal.valueOf(daysInMonth), PRECISION);
+        BigDecimal meanKc = dailyKc.stream().reduce(BigDecimal.ZERO, BigDecimal::add).divide(seasonDays, PRECISION);
+        BigDecimal etc = et0.multiply(meanKc, PRECISION);
+        BigDecimal cropUse = etc.multiply(areaM2).divide(BigDecimal.valueOf(LITERS_PER_CUBIC_METER), PRECISION);
+        BigDecimal gross = efficiency == null ? null : cropUse.divide(efficiency, PRECISION);
+        return new MonthlyDemand(et0, meanKc, etc, cropUse, gross);
+    }
+
     public record DailyDemand(BigDecimal etcMm, BigDecimal cropUseM3, BigDecimal grossM3) {}
+
+    public record MonthlyDemand(BigDecimal et0Mm, BigDecimal meanKc, BigDecimal etcMm, BigDecimal cropUseM3,
+                                BigDecimal grossM3) {}
 
     private void validateNonNegative(double value, String name) {
         if (!Double.isFinite(value) || value < 0) {

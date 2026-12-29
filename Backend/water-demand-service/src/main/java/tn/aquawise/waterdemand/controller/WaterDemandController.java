@@ -6,17 +6,24 @@ import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.ExampleObject;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
-import org.springframework.web.bind.annotation.*;
-import org.springframework.web.server.ResponseStatusException;
-import org.springframework.http.HttpStatus;
-import tn.aquawise.waterdemand.calculator.WaterDemandCalculator;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+import tn.aquawise.waterdemand.dto.response.WaterDemandPreviewResponse;
+import tn.aquawise.waterdemand.service.WaterDemandPreviewService;
 
+@Tag(name = "Water demand preview")
 @RestController
 @RequestMapping("/api/v1/water-estimates")
 public class WaterDemandController {
 
-    private final WaterDemandCalculator calculator =
-            new WaterDemandCalculator();
+    private final WaterDemandPreviewService previews;
+
+    public WaterDemandController(WaterDemandPreviewService previews) {
+        this.previews = previews;
+    }
 
     @Operation(
             summary = "Preview one day of crop water demand",
@@ -29,17 +36,20 @@ public class WaterDemandController {
             responses = {
                     @ApiResponse(responseCode = "200", description = "Daily water demand estimate",
                             content = @Content(mediaType = "application/json",
-                                    schema = @Schema(implementation = WaterDemandResponse.class))),
+                                    schema = @Schema(implementation = WaterDemandPreviewResponse.class))),
                     @ApiResponse(responseCode = "400",
                             description = "A required input is missing, malformed, non-finite or out of range, or the calculation exceeds the supported numeric range.",
                             content = @Content(mediaType = "application/json",
                                     examples = @ExampleObject(name = "Invalid input", value = """
-                                            {"timestamp":"2026-12-02T00:00:00Z","status":400,"error":"Bad Request",
-                                             "path":"/api/v1/water-estimates/preview"}
-                                            """)))
+                                            {"type":"about:blank","title":"Bad Request","status":400,
+                                             "detail":"Efficiency must be greater than 0 and at most 1.",
+                                             "instance":"/api/v1/water-estimates/preview"}
+                                            """))),
+                    @ApiResponse(responseCode = "401", description = "Missing or invalid bearer token", content = @Content),
+                    @ApiResponse(responseCode = "403", description = "The token has no farmer role", content = @Content)
             })
     @GetMapping("/preview")
-    public WaterDemandResponse preview(
+    public WaterDemandPreviewResponse preview(
             @Parameter(description = "Daily reference evapotranspiration in mm/day. Must be finite and non-negative.",
                     example = "6.0", schema = @Schema(type = "number", format = "double", minimum = "0"))
             @RequestParam("et0") double et0,
@@ -54,39 +64,6 @@ public class WaterDemandController {
                     example = "0.9", schema = @Schema(type = "number", format = "double",
                             minimum = "0", exclusiveMinimum = true, maximum = "1"))
             @RequestParam("efficiency") double efficiency) {
-
-        try {
-            double etc = calculator.calculateETc(et0, kc);
-
-            double cropUse = calculator.calculateCropUse(
-                    etc, areaM2);
-
-            double gross = calculator.calculateGrossVolume(
-                    cropUse, efficiency);
-
-            if (!Double.isFinite(gross)) {
-                throw new IllegalArgumentException(
-                        "Calculated volume is too large.");
-            }
-
-            return new WaterDemandResponse(
-                    etc, cropUse, gross);
-
-        } catch (IllegalArgumentException e) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST, e.getMessage());
-        }
+        return previews.preview(et0, kc, areaM2, efficiency);
     }
-
-    public record WaterDemandResponse(
-            @Schema(description = "Crop evapotranspiration as water depth for the estimated day (mm).",
-                    example = "6.9", requiredMode = Schema.RequiredMode.REQUIRED)
-            double etcMm,
-            @Schema(description = "Crop water use over the plot for the estimated day (m³).",
-                    example = "34.5", requiredMode = Schema.RequiredMode.REQUIRED)
-            double cropUseM3,
-            @Schema(description = "Gross water volume for the estimated day after accounting for irrigation efficiency (m³).",
-                    example = "38.333333333333336", requiredMode = Schema.RequiredMode.REQUIRED)
-            double grossM3
-    ) {}
 }
