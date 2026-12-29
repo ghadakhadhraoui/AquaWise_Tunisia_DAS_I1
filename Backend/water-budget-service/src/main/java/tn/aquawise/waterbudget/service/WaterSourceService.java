@@ -33,7 +33,6 @@ public class WaterSourceService {
 
     @Transactional
     public List<WaterSource> findAll(String owner) {
-        repository.claim(owner);
         return repository.findByOwnerSub(owner);
     }
 
@@ -65,6 +64,9 @@ public class WaterSourceService {
             existing.setCapacityM3(data.getCapacityM3());
             if (level != null || !data.isHasStorage()) existing.setCurrentLevelM3(data.getCurrentLevelM3());
             existing.setFlowLps(data.getFlowLps());
+            // The level kept from before must also fit in the new capacity
+            if (existing.getCapacityM3() != null && existing.getCurrentLevelM3() != null && existing.getCurrentLevelM3() > existing.getCapacityM3())
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Le niveau ne doit pas depasser la capacite");
             if (otherFarm) {
                 existing.setFarmId(data.getFarmId());
                 checkFarm(existing, token);

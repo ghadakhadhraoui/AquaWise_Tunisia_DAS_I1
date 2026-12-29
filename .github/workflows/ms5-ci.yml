@@ -1,0 +1,23 @@
+name: MS5 CI
+on:
+  push:
+    branches: [main, ms5-emna-integration]
+  pull_request:
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+      - run: bash ./mvnw -B -ntp -f Backend/water-budget-service/pom.xml clean test
+  docker:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: docker build -f Backend/Dockerfile --build-arg MODULE=water-budget-service -t aquawise/ms5-water-budget .

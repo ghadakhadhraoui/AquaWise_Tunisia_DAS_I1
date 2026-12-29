@@ -9,6 +9,7 @@ public interface PlanDayRepository extends JpaRepository<PlanDayCopy, UUID> {
     List<PlanDayCopy> findByFarmIdAndOwnerSubAndDateGreaterThanEqualOrderByDateAscPlannedAtAsc(UUID farmId, String ownerSub, LocalDate from);
     List<PlanDayCopy> findByOwnerSubOrderByDateDesc(String ownerSub);
     boolean existsByPlanIdAndRevisionGreaterThanEqual(UUID planId, int revision);
+    boolean existsByPlanIdAndRevisionGreaterThan(UUID planId, int revision);
     @Modifying(flushAutomatically = true)
     @Query("DELETE FROM PlanDayCopy p WHERE p.planId = :planId")
     void deletePlan(UUID planId);

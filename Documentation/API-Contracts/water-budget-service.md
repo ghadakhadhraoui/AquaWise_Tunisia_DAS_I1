@@ -1,12 +1,21 @@
 # MS5 Seasonal Water Budget & Supply
 
-PROPOSED business contract. Only GET /hello and GET /actuator/health are implemented. The reference handbook's statement that no endpoints exist refers to its proposed business paths.
+Business contract of MS5. **Implemented** (every endpoint needs a JWT with the role `farmer`):
+
+- `GET, POST /api/v1/water-sources`, `GET, PUT, DELETE /api/v1/water-sources/{id}`, `GET /api/v1/water-sources/summary`
+- `POST, GET /api/v1/water-deliveries`, `PATCH /api/v1/water-deliveries/{id}/received`, `DELETE /api/v1/water-deliveries/{id}`
+- `POST /api/v1/storage-readings`
+- `GET /api/v1/water-supply-status`, `GET /api/v1/seasonal-water-budget`
+- `GET /api/water-budget/daily-need`, `GET /api/water-plans`, `GET /api/v1/irrigation-receipts/{id}`
+
+Public: `GET /hello`, `GET /actuator/health`, `GET /actuator/prometheus` and the Swagger pages.
+The sections below were written as the design. Where they differ, the Swagger page of the service shows the real API.
 
 Database ownership is supply_db (MySQL proposed). See [source handbook](../References/05_MS5_Seasonal_Water_Budget_and_Supply_Student_Handbook.md).
 
 ## 7. API contract
 
-All endpoints are PROPOSED. They do not exist in a repository yet. All need a JWT.
+This is the design table. The implemented endpoints are listed at the top. All need a JWT.
 
 | Method and path | Purpose | Called by | Success | Errors |
 |---|---|---|---|---|
@@ -173,12 +182,12 @@ Confirmed only: last covered 7 July, first uncovered 8 July. With the expected 1
 
 
 
-These business acceptance checks are NOT EXECUTED. See [actual verification](../VERIFICATION.md) and [contract decisions](../REFERENCE-DECISIONS.md). Proposed failure responses include 503 for unavailable required dependencies. A denied owner check propagates 403. Java callers forward the validated user JWT.
+Automated tests cover part of these checks. The full team demo is NOT EXECUTED. See [actual verification](../VERIFICATION.md) and [contract decisions](../REFERENCE-DECISIONS.md). Proposed failure responses include 503 for unavailable required dependencies. A denied owner check propagates 403. Java callers forward the validated user JWT.
 
 ## Audit clarification
 
-The seasonal-budget draft includes 503 when a required farm-ownership dependency is unavailable. A failed MS4 seasonal calculation may instead produce a 200 response explicitly marking scenarios unavailable, as proposed in D10. The exact unavailable-scenario response schema remains a team decision. No response handler is implemented.
+The seasonal-budget draft includes 503 when a required farm-ownership dependency is unavailable. A failed MS4 seasonal calculation may instead produce a 200 response explicitly marking scenarios unavailable, as proposed in D10. The exact unavailable-scenario response schema remains a team decision. `SupplyService.season` implements this answer (`SCENARIO_UNAVAILABLE`).
 
 ## UML response view
 
-SupplyStatus is the diagram name for the existing GET supply-status response. It depends on WaterSource, Delivery, StorageReading, PlanDayCopy and RecordedUseCopy. It is calculated output, with no new table or implemented Java class.
+SupplyStatus is the diagram name for the existing GET supply-status response. It depends on WaterSource, Delivery, StorageReading, PlanDayCopy and RecordedUseCopy. It is calculated output, with no new table.
