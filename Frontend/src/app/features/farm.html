@@ -1,46 +1,82 @@
-@if (store.farm(); as farm) {
-  <aw-heading title="My Farm" [description]="farm.loc + ' · ' + farm.gov + ', Tunisia'">
-    <button class="btn" (click)="actions.farm()">Add farm</button>
-  </aw-heading>
-  <section class="register">
-    <div class="sectionhead"><div><h2>{{ farm.name }}</h2><small>{{ store.plots().length }} plots · {{ store.area(total()) }} total plot area</small></div><button class="btn link" (click)="actions.farm(true)">Edit farm</button></div>
-    <hr />
-    <div class="sectionhead"><h3>Plot register</h3><button class="btn primary" (click)="actions.plot()"><aw-icon name="plus" [size]="16" />Add plot</button></div>
-    @if (store.plot(); as plot) {
-      <div class="plotlayout">
-        <div>
-          @for (item of store.plots(); track item.id) {
-            <button class="plotchoice" [class.chosen]="item.id === plot.id" [attr.aria-pressed]="item.id === plot.id" (click)="store.choosePlot(item.id)">
-              <span>{{ item.name }}<small>{{ item.crop ?? 'No planting' }}</small></span><b>{{ store.area(item.area) }}</b>
+<aw-heading title="My farm" description="Add land, manage plots and choose where to plan irrigation."/>
+@if(!account()){<button class="btn primary" (click)="login('/my-farm')">Sign in with Keycloak</button>}
+@else {
+  @if(error()){<p role="alert">{{error()}}</p>}
+  @if(busy()){<p role="status">Updating land…</p>}
+  <aw-card title="Add a farm" subtitle="Enter the coordinates used for weather and soil estimates.">
+    <aw-farm-map [places]="farms()" [selected]="id" [latitude]="farm.latitude" [longitude]="farm.longitude"
+      (picked)="setLocation($event)" (choose)="!busy() && choose($event)" />
+    <form #f="ngForm" (ngSubmit)="f.valid && addFarm()">
+      <label class="field">Name<input name="name" maxlength="100" required [(ngModel)]="farm.name"></label>
+      <label class="field">Area (m²)<input type="number" name="area" min="1" required [(ngModel)]="farm.areaM2"></label>
+      <label class="field">Latitude<input type="number" name="lat" min="-90" max="90" step="any" required [(ngModel)]="farm.latitude"></label>
+      <label class="field">Longitude<input type="number" name="lon" min="-180" max="180" step="any" required [(ngModel)]="farm.longitude"></label>
+      <button class="btn primary" [disabled]="busy() || f.invalid || !farm.name.trim()">Save farm</button>
+    </form>
+  </aw-card>
+  @if(farms().length){
+    <aw-card title="Your plots" subtitle="New plots inherit the farm’s coordinates.">
+      <label class="field">Farm<select [disabled]="busy()" [ngModel]="id" (ngModelChange)="choose($event)">
+      @for(row of farms();track row.id){<option [value]="row.id">{{row.name}} · {{row.areaM2}} m²</option>}</select></label>
+      <form #p="ngForm" (ngSubmit)="p.valid && addPlot()">
+        <label class="field">Plot name<input name="plot" maxlength="100" required [(ngModel)]="plot.name"></label>
+        <label class="field">Area (m²)<input type="number" name="area" min="1" required [(ngModel)]="plot.areaM2"></label>
+        <label class="field">Efficiency (%) if known<input name="eff" type="number" min="1" max="100" [(ngModel)]="plot.efficiency"></label>
+        <label class="field">Irrigation method
+          <select name="method" [(ngModel)]="plot.method">
+            <option [ngValue]="null">Not specified</option>
+            <option value="DRIP">Drip</option>
+            <option value="SPRINKLER">Sprinkler</option>
+            <option value="SURFACE">Surface</option>
+            <option value="OTHER">Other</option>
+          </select>
+        </label>
+        <label class="field">Flow (L/s)
+          <input type="number" name="flow" min="0.001" max="999999999.999"
+            step="0.001" [(ngModel)]="plot.flow">
+        </label>
+        <button class="btn primary" [disabled]="busy() || p.invalid || !plot.name.trim()">Save plot</button>
+      </form>
+      @for(row of plots();track row.id){
+        <article><strong>{{row.name}} · {{row.areaM2}} m²
+          <small>{{row.irrigationMethod ?? 'Method not set'}}
+          · Efficiency: {{row.efficiencyFraction == null ? 'Unknown' : row.efficiencyFraction*100+'%'}}
+          · Flow: {{row.flowLps == null ? 'Unknown' : row.flowLps+' L/s'}}</small>
+        </strong>
+        @if(!row.archived){
+          <button type="button" class="btn" [disabled]="busy()" (click)="editIrrigation(row)">
+            Irrigation setup
+          </button>
+          <a class="btn" href="/weather-soil" (click)="select(row.id)">Weather & soil</a>
+          <a class="btn" href="/season-supply" (click)="select(row.id)">Plan season</a>}
+        <button class="btn" [disabled]="busy()" (click)="archive(row)">{{row.archived?'Restore':'Archive'}}</button></article>
+
+        @if(editingId() === row.id){
+          <form #irrigation="ngForm" (ngSubmit)="irrigation.valid && saveIrrigation()">
+            <label class="field">Irrigation method
+              <select name="method" [(ngModel)]="setup.method">
+                <option [ngValue]="null">Not specified</option>
+                <option value="DRIP">Drip</option>
+                <option value="SPRINKLER">Sprinkler</option>
+                <option value="SURFACE">Surface</option>
+                <option value="OTHER">Other</option>
+              </select>
+            </label>
+            <label class="field">Efficiency (%)
+              <input type="number" name="efficiency" min="0.0001" max="100"
+                step="0.0001" [(ngModel)]="setup.efficiency">
+            </label>
+            <label class="field">Flow (L/s)
+              <input type="number" name="flow" min="0.001" max="999999999.999"
+                step="0.001" [(ngModel)]="setup.flow">
+            </label>
+            <button class="btn primary" [disabled]="busy() || irrigation.invalid">
+              Save irrigation
             </button>
-          }
-        </div>
-        <article class="plotdetail">
-          <div class="sectionhead"><h3>{{ plot.name }}</h3><button class="btn link" (click)="actions.plot(true)">Edit plot</button></div>
-          <dl class="ledger">
-            <div><dt>Active crop</dt><dd>{{ plot.crop ?? 'No planting' }}</dd></div>
-            <div><dt>Planting date</dt><dd>{{ plot.planted ? date(plot.planted, {day:'numeric',month:'short',year:'numeric'}) : '—' }}</dd></div>
-            <div><dt>Irrigation method</dt><dd>{{ plot.method }}</dd></div>
-            <div><dt>Efficiency</dt><dd>{{ plot.efficiency === null ? 'Unknown' : plot.efficiency + '%' }}</dd></div>
-            <div><dt>Coordinates</dt><dd>{{ plot.latitude }}, {{ plot.longitude }}</dd></div>
-          </dl>
-          <a class="btn link" routerLink="/weather-soil">Review conditions</a>
-        </article>
-      </div>
-    } @else { <p>Add your first plot to record its area and irrigation method.</p> }
-  </section>
-  <details class="disclosure">
-    <summary>Farm directory ({{ store.state().farms.length }})</summary>
-    <div class="tablewrap" tabindex="0"><table>
-      <thead><tr><th>Farm</th><th>Governorate</th><th>Locality</th><th>Selection</th></tr></thead>
-      <tbody>@for (item of store.state().farms; track item.id) {
-        <tr><td>{{ item.name }}</td><td>{{ item.gov }}</td><td>{{ item.loc }}</td><td>
-          @if (item.id === farm.id) { Current farm } @else { <button class="btn link" (click)="store.chooseFarm(item.id)">Select</button> }
-        </td></tr>
-      }</tbody>
-    </table></div>
-  </details>
-} @else {
-  <aw-heading title="My Farm" description="Create a farm to start your plot register." />
-  <aw-workspace-empty />
+            <button type="button" class="btn" (click)="editingId.set('')">Cancel</button>
+          </form>
+        }
+      }
+    </aw-card>
+  }
 }
