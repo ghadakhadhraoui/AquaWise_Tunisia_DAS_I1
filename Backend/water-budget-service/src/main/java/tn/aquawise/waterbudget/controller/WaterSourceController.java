@@ -17,6 +17,14 @@ import java.util.Map;
 
 @RestController
 @RequestMapping({"/api/water-sources", "/api/v1/water-sources"})
+@io.swagger.v3.oas.annotations.responses.ApiResponses({
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Invalid request", content = @io.swagger.v3.oas.annotations.media.Content),
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Missing or invalid token", content = @io.swagger.v3.oas.annotations.media.Content),
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Access denied", content = @io.swagger.v3.oas.annotations.media.Content),
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Not found", content = @io.swagger.v3.oas.annotations.media.Content),
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "409", description = "Conflict", content = @io.swagger.v3.oas.annotations.media.Content),
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "503", description = "Another service is unavailable", content = @io.swagger.v3.oas.annotations.media.Content)
+})
 @Tag(name = "Water Sources", description = "Gestion des sources d'eau (MS5 - Water Budget)")
 public class WaterSourceController {
 

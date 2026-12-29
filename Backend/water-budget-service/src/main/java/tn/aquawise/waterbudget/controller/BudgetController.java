@@ -11,6 +11,12 @@ import tn.aquawise.waterbudget.client.WaterDemandClient;
 
 @RestController
 @RequestMapping("/api/water-budget")
+@io.swagger.v3.oas.annotations.responses.ApiResponses({
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Invalid request", content = @io.swagger.v3.oas.annotations.media.Content),
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Missing or invalid token", content = @io.swagger.v3.oas.annotations.media.Content),
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Access denied", content = @io.swagger.v3.oas.annotations.media.Content),
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "503", description = "Another service is unavailable", content = @io.swagger.v3.oas.annotations.media.Content)
+})
 @Tag(name = "Water Budget", description = "Besoin en eau calcule par MS4")
 public class BudgetController {
 
