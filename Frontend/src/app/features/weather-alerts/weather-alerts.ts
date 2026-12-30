@@ -440,7 +440,12 @@ export class WeatherAlerts {
     }
     return response.status === 204 ? (undefined as T) : ((await response.json()) as T);
   }
-  async loadManagement(farmId = this.selectedFarmId()): Promise<void> {
+  /** The newest reading of the lists. An older one gives up, so whoever needs the lists waits for this one. */
+  private newestReading: Promise<void> = Promise.resolve();
+  loadManagement(farmId = this.selectedFarmId()): Promise<void> {
+    return (this.newestReading = this.readManagement(farmId));
+  }
+  private async readManagement(farmId: string): Promise<void> {
     const request = ++this.managementRequest;
     this.managementLoading.set(true);
     this.managementError.set('');
@@ -482,6 +487,7 @@ export class WeatherAlerts {
       await work();
       if (farmId === this.selectedFarmId()) {
         await this.loadManagement(farmId);
+        await this.newestReading; // The page can be reading the lists too, for example just after it opened.
         if (this.managementError()) return;
         this.actionMessage.set(typeof message === 'function' ? message() : message);
         clearTimeout(this.toastTimer);

@@ -26,7 +26,9 @@ public class SecurityConfig {
     public static final String FARMER_ROLE = "farmer";
 
     private static final String[] PUBLIC_PATHS = {
-            "/hello", "/actuator/health", "/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**"};
+            "/hello", "/actuator/health",
+            "/actuator/prometheus", // Technical counters, no farmer data. The port is not published; the Gateway asks for a farmer.
+            "/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**"};
 
     @Bean
     SecurityFilterChain api(HttpSecurity http, ObjectMapper json) throws Exception {

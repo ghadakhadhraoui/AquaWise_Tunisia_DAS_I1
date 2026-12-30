@@ -25,6 +25,7 @@ class WaterPlanController {
     record PlanDay(UUID id, UUID planId, int revision, LocalDate planDate, BigDecimal cropUseM3, BigDecimal grossM3) {}
 
     @Operation(summary = "Voir les jours de plan recus")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "OK", useReturnTypeSchema = true)
     @GetMapping
     List<PlanDay> all(Principal caller) {
         return days.findByOwnerSubOrderByDateDesc(caller.getName()).stream()

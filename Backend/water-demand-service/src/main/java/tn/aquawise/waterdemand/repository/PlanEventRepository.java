@@ -10,4 +10,7 @@ import java.util.UUID;
 public interface PlanEventRepository extends JpaRepository<PlanEvent, UUID> {
     /** The oldest 50 events that RabbitMQ has not accepted yet. */
     List<PlanEvent> findTop50ByPublishedFalseAndCreatedAtBeforeOrderByCreatedAt(Instant limit);
+
+    /** How many events wait for RabbitMQ. Monitoring shows it as aquawise_outbox_waiting. */
+    long countByPublishedFalse();
 }

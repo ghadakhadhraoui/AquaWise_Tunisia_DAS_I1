@@ -167,6 +167,11 @@ export class LivePage {
     });
   }
 
+  /** The journal holds water that was applied, so not for tomorrow. Dates are written 2026-12-30: text order is date order. */
+  future(): boolean {
+    return this.date > this.today;
+  }
+
   /** MORE_THAN_PLAN → More than plan */
   sentence(flag: string): string {
     const text = flag.replaceAll('_', ' ').toLowerCase();

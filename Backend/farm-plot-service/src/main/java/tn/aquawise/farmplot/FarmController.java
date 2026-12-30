@@ -1,5 +1,9 @@
 package tn.aquawise.farmplot;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 
@@ -14,6 +18,9 @@ import tn.aquawise.farmplot.service.FarmService;
 
 import java.util.List;
 
+@ApiResponse(responseCode = "400", description = "INVALID_REQUEST: a field or an identifier is wrong", content = @Content)
+@ApiResponse(responseCode = "401", description = "Missing or invalid token", content = @Content)
+@ApiResponse(responseCode = "403", description = "Not a farmer, or the land of another farmer", content = @Content)
 @RestController
 @RequestMapping("/api/v1/farms")
 public class FarmController {
@@ -26,6 +33,8 @@ public class FarmController {
 
     // Create a farm for the authenticated user
 
+    @Operation(summary = "Create a farm")
+    @ApiResponse(responseCode = "201", description = "Created", useReturnTypeSchema = true)
     @PostMapping
     public ResponseEntity<FarmResponse> createFarm(
             @RequestBody FarmRequest request,
@@ -40,6 +49,8 @@ public class FarmController {
 
     // Retrieve farms belonging to the authenticated user
 
+    @Operation(summary = "List your farms")
+    @ApiResponse(responseCode = "200", description = "OK", useReturnTypeSchema = true)
     @GetMapping
     public List<FarmResponse> getAllFarms(
             @AuthenticationPrincipal Jwt jwt) {

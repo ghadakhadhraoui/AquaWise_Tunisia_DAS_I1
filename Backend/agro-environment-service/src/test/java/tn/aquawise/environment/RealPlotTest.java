@@ -272,4 +272,18 @@ class RealPlotTest {
         assertThat(conditions.conditions(DEMO_FARM)).extracting(rule -> rule.name).contains("Old");
         conditions.deleteCondition(DEMO_FARM, old.id);
     }
+
+    @Test
+    void theClimatePeriodMovesOnlyWhenTheLastYearIsComplete() {
+        assertThat(ClimateService.lastFullYear(LocalDate.of(2026, 12, 31))).isEqualTo(2025);
+        assertThat(ClimateService.lastFullYear(LocalDate.of(2027, 1, 5))).isEqualTo(2025);
+        assertThat(ClimateService.lastFullYear(LocalDate.of(2027, 1, 6))).isEqualTo(2026);
+
+        List<LocalDate> days = LocalDate.of(2026, 1, 1).datesUntil(LocalDate.of(2027, 1, 1)).toList();
+        List<BigDecimal> values = new ArrayList<>(java.util.Collections.nCopies(days.size(), BigDecimal.ONE));
+        ClimateService.requireFullYear(new ClimateHistory.Daily(days, values, values, values), 2026);
+        values.set(days.size() - 1, null); // 31 December is not published yet
+        assertThatThrownBy(() -> ClimateService.requireFullYear(new ClimateHistory.Daily(days, values, values, values), 2026))
+                .isInstanceOf(WeatherUnavailableException.class).hasMessageContaining("2026");
+    }
 }

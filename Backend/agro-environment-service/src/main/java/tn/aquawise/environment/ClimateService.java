@@ -12,7 +12,9 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.ZoneId;
 import java.util.*;
@@ -49,10 +51,13 @@ interface ClimateMonthRepository extends JpaRepository<ClimateMonth, UUID> {
 public class ClimateService {
     private static final Logger LOG = LoggerFactory.getLogger(ClimateService.class);
     private static final int YEARS = 10;
+    /** The archive publishes the last days of a year a few days late, and corrects them. */
+    private static final int ARCHIVE_DELAY_DAYS = 5;
     private final ClimateMonthRepository rows;
     private final ClimateHistory archive;
     private final TransactionTemplate transaction;
     private final boolean demo;
+    private volatile Instant nextTry = Instant.EPOCH;
 
     ClimateService(ClimateMonthRepository rows, ClimateHistory archive, PlatformTransactionManager transactions,
                    @Value("${ms2.weather.demo:false}") boolean demo) {
@@ -86,15 +91,19 @@ public class ClimateService {
 
     private List<ClimateMonth> year(BigDecimal latitude, BigDecimal longitude) {
         BigDecimal lat = WeatherSnapshotStore.rounded(latitude), lon = WeatherSnapshotStore.rounded(longitude);
-        int lastYear = YearMonth.now(ZoneId.of("Africa/Tunis")).getYear() - 1;
+        int lastYear = lastFullYear(LocalDate.now(ZoneId.of("Africa/Tunis")));
         var saved = rows.findByLatitudeAndLongitudeOrderByMonth(lat, lon);
         if (saved.size() == 12 && saved.get(0).toYear >= lastYear) return saved;
+        if (saved.size() == 12 && Instant.now().isBefore(nextTry)) return saved;
         List<ClimateMonth> fresh;
         try {
-            fresh = summarize(archive.years(lat, lon, lastYear - YEARS + 1, lastYear), lastYear);
+            var days = archive.years(lat, lon, lastYear - YEARS + 1, lastYear);
+            requireFullYear(days, lastYear);
+            fresh = summarize(days, lastYear);
         } catch (WeatherUnavailableException error) {
-            if (saved.size() == 12) return saved; // Last year's summary keeps its own years on the answer.
-            throw error;
+            if (saved.size() != 12) throw error;
+            nextTry = Instant.now().plus(Duration.ofHours(1));
+            return saved; // The older summary keeps its own years on the answer.
         }
         fresh.forEach(row -> { row.latitude = lat; row.longitude = lon; });
         try {
@@ -106,6 +115,18 @@ public class ClimateService {
             LOG.warn("Climate summary not saved: {}", error.getMessage());
         }
         return fresh;
+    }
+
+    /** On 3 January 2027 the last full year is still 2025: December 2026 is not final in the archive. */
+    static int lastFullYear(LocalDate today) {
+        return today.minusDays(ARCHIVE_DELAY_DAYS).getYear() - 1;
+    }
+
+    /** Ten years must be ten complete years: a missing December would be saved for a whole year without a word. */
+    static void requireFullYear(ClimateHistory.Daily days, int year) {
+        var complete = ClimateHistory.monthTotals(days.time(), days.et0Mm()).keySet().stream()
+                .filter(month -> month.getYear() == year).count();
+        if (complete != 12) throw new WeatherUnavailableException("The Open-Meteo archive is not complete for " + year, null);
     }
 
     static List<ClimateMonth> summarize(ClimateHistory.Daily days, int lastYear) {

@@ -35,18 +35,21 @@ public class WaterSourceController {
     }
 
     @Operation(summary = "Lister les sources d'eau (filtre optionnel par region)")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "OK", useReturnTypeSchema = true)
     @GetMapping
     public List<WaterSource> getAll(@RequestParam(required = false) String region, Principal caller) {
         return region == null ? service.findAll(caller.getName()) : service.findByRegion(caller.getName(), region);
     }
 
     @Operation(summary = "Bilan global : capacite, niveau, taux de remplissage")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "OK", useReturnTypeSchema = true)
     @GetMapping("/summary")
     public Map<String, Object> summary(Principal caller) {
         return service.summary(caller.getName());
     }
 
     @Operation(summary = "Recuperer une source par id")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "OK", useReturnTypeSchema = true)
     @GetMapping("/{id}")
     public WaterSource getById(@PathVariable Long id, Principal caller) {
         return service.findById(caller.getName(), id).orElseThrow(() -> notFound(id));
@@ -61,6 +64,7 @@ public class WaterSourceController {
     }
 
     @Operation(summary = "Modifier une source d'eau")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "OK", useReturnTypeSchema = true)
     @PutMapping("/{id}")
     public WaterSource update(@PathVariable Long id, @Valid @RequestBody WaterSourceRequest request, Principal caller,
                               @Parameter(hidden = true) @RequestHeader("Authorization") String token) {

@@ -62,6 +62,13 @@ class SecurityRulesTest {
     }
 
     @Test
+    void monitoringReadsTheOutboxWithoutAToken() throws Exception {
+        mvc.perform(get("/actuator/prometheus")).andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("aquawise_outbox_waiting")));
+        mvc.perform(get("/actuator/metrics")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
     void publicPathsNeedNoToken() throws Exception {
         mvc.perform(get("/hello")).andExpect(status().isOk());
         mvc.perform(get("/actuator/health")).andExpect(status().isOk());

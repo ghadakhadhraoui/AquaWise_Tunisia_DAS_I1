@@ -6,6 +6,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.UUID;
 
@@ -78,6 +79,10 @@ public class IrrigationRecordService {
 
     // Six assignments shared by create and update; no mapper framework is needed.
     private void copyInput(IrrigationRecordRequest input, IrrigationRecord record) {
+        // The journal holds water that was applied. A future date would lower the basin of MS5 today.
+        if (input.getDate().isAfter(LocalDate.now(ZoneId.of("Africa/Tunis")))) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "An irrigation cannot be recorded for a future day.");
+        }
         record.setPlotId(input.getPlotId());
         record.setDate(input.getDate());
         record.setVolumeM3(input.getVolumeM3());

@@ -2,6 +2,8 @@ package tn.aquawise.journal;
 
 import feign.FeignException;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import java.math.BigDecimal;
 import java.util.List;
@@ -18,6 +20,11 @@ import org.springframework.web.server.ResponseStatusException;
 @RestController
 @RequestMapping("/api/v1/leaf-checks")
 @SecurityRequirement(name = "bearerAuth")
+@ApiResponse(responseCode = "400", description = "INVALID_IMAGE, or a missing plotId or cropCode", content = @Content)
+@ApiResponse(responseCode = "401", description = "Missing or invalid token", content = @Content)
+@ApiResponse(responseCode = "403", description = "Wrong role, or the plot of another farmer", content = @Content)
+@ApiResponse(responseCode = "404", description = "Plot not found", content = @Content)
+@ApiResponse(responseCode = "503", description = "MS1 or the Python service is unavailable", content = @Content)
 class LeafCheckController {
     private final PlotAccessService access;
     private final ObjectProvider<LeafClient> python;
@@ -29,6 +36,9 @@ class LeafCheckController {
     @Operation(summary = "Measure the visible colours of a leaf photo, and optionally ask for an experimental suggestion",
             description = "laboratory=true also compares the photo with the known classes of tomato or bell pepper. "
                     + "The model did not pass the team's field test: its answer is a candidate, never a diagnosis.")
+    @ApiResponse(responseCode = "201", description = "Colours measured and saved", useReturnTypeSchema = true)
+    @ApiResponse(responseCode = "413", description = "More than 5 MB or 16 megapixels", content = @Content)
+    @ApiResponse(responseCode = "415", description = "Not a JPEG, PNG or WebP photo", content = @Content)
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
     LeafCheck check(@RequestParam UUID plotId, @RequestParam String cropCode,
@@ -81,6 +91,7 @@ class LeafCheckController {
     }
 
     @Operation(summary = "The last leaf checks of a plot")
+    @ApiResponse(responseCode = "200", description = "Newest first, 20 at most", useReturnTypeSchema = true)
     @GetMapping
     List<LeafCheck> list(@RequestParam UUID plotId) {
         access.check(plotId);

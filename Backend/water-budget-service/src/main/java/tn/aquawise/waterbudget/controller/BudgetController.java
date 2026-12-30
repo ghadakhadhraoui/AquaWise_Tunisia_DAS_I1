@@ -27,6 +27,7 @@ public class BudgetController {
     }
 
     @Operation(summary = "Besoin en eau d'un jour (appel OpenFeign vers MS4)")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "OK", useReturnTypeSchema = true)
     @GetMapping("/daily-need")
     public WaterDemandClient.WaterDemandResponse dailyNeed(@RequestParam("et0") double et0,
                                                            @RequestParam("kc") double kc,

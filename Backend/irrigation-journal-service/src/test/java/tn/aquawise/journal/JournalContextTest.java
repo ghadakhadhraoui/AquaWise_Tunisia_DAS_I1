@@ -84,6 +84,15 @@ class JournalContextTest {
     }
 
     @Test
+    void waterCannotBeRecordedForAFutureDay() throws Exception {
+        String body = "{\"plotId\":\"" + plot + "\",\"date\":\"%s\",\"volumeM3\":5}";
+        mvc.perform(post("/api/v1/irrigation-records").contentType("application/json").content(body.formatted(YESTERDAY.plusDays(2))))
+            .andExpect(status().isBadRequest()).andExpect(jsonPath("$.detail").value("An irrigation cannot be recorded for a future day."));
+        mvc.perform(post("/api/v1/irrigation-records").contentType("application/json").content(body.formatted(YESTERDAY.plusDays(1))))
+            .andExpect(status().isCreated());
+    }
+
+    @Test
     void aMessageWaitsWhenRabbitMqIsStopped() {
         outbox.deleteAll();
         var rabbit = mock(RabbitTemplate.class);

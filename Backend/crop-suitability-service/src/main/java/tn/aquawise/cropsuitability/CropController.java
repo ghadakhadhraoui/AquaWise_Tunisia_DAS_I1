@@ -100,7 +100,7 @@ interface KcRepository extends JpaRepository<KcStage,Long>{List<KcStage> findAll
 interface AssessmentRepository extends JpaRepository<CropAssessment,Long>{List<CropAssessment> findAllByPlotIdAndOwnerSubOrderByIdDesc(UUID plotId,String ownerSub);}
 interface PlantingRepository extends JpaRepository<Planting,Long>{List<Planting> findAllByPlotIdAndOwnerSubOrderByPlantedOnDesc(UUID plotId,String ownerSub);Optional<Planting> findByActivePlotIdAndOwnerSub(UUID plotId,String ownerSub);Optional<Planting> findFirstByPlotIdAndOwnerSubOrderByPlantedOnDesc(UUID plotId,String ownerSub);Optional<Planting> findByPublicId(UUID publicId);List<Planting> findByPublicIdIsNull();boolean existsByActivePlotId(UUID plotId);}
 @io.swagger.v3.oas.annotations.tags.Tag(name="Crop Suitability",description="Catalogue, Kc stages, owner-scoped plantings, and assessments")
-@io.swagger.v3.oas.annotations.responses.ApiResponses(value={@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode="400",description="Required fields or validation rules were not satisfied"),@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode="401",description="A valid Keycloak bearer token is required"),@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode="404",description="Crop, stage, or owner plot was not found"),@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode="503",description="MS1 ownership lookup is unavailable"),@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode="500",description="Unexpected service or persistence failure")})
+@io.swagger.v3.oas.annotations.responses.ApiResponses(value={@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode="403",description="Not a farmer, or the plot or planting of another farmer"),@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode="409",description="Already planted, already closed, or an archived plot"),@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode="400",description="Required fields or validation rules were not satisfied"),@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode="401",description="A valid Keycloak bearer token is required"),@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode="404",description="Crop, stage, or owner plot was not found"),@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode="503",description="MS1 ownership lookup is unavailable"),@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode="500",description="Unexpected service or persistence failure")})
 @RestController @RequestMapping("/api/v1")
 class CropController {
     private final CropRepository crops;private final KcRepository kc;private final AssessmentRepository assessments;private final PlantingRepository plantings;private final CropFarmClient farm;private final SuitabilityChecks checks;
@@ -132,12 +132,12 @@ class CropController {
     private CropView cropView(CropProfile c){return new CropView(c.id,c.name,c.source,kc.findAllByCropIdOrderById(c.id).stream().map(CropController::kcView).toList(),c.code,c.plantingMonths,CropSeason.hasSeason(c)?CropSeason.length(c):null,c.localNote);}
     private static AssessmentView assessmentView(CropAssessment a){return new AssessmentView(a.id,a.cropId,a.plotId,a.status,a.reason,a.plantingDate,a.profileVersion,a.checks,"These checks are a first screen. They are not advice from an agronomist.");}
     private static KcView kcView(KcStage row){return new KcView(row.id,row.cropId,row.stage,row.kc);}
-    @GetMapping("/crops") List<CropView> catalogue(){return crops.findAll().stream().map(c->cropView(c)).toList();}
-    @PostMapping("/crops") @ResponseStatus(HttpStatus.CREATED) CropView createCrop(@Valid @RequestBody CropInput in){var c=crops.save(new CropProfile(in.name(),in.source()));return cropView(c);}
-    @PostMapping("/crops/{id}/kc-stages") @ResponseStatus(HttpStatus.CREATED) KcView addStage(@PathVariable Long id,@Valid @RequestBody KcInput in){if(!crops.existsById(id))throw new org.springframework.web.server.ResponseStatusException(HttpStatus.NOT_FOUND,"Crop not found");return kcView(kc.save(new KcStage(id,in.stage(),in.kc())));}
-    @GetMapping("/crops/{id}/kc-stages/{stage}") KcView getStage(@PathVariable Long id,@PathVariable String stage){return kcView(kc.findByCropIdAndStageIgnoreCase(id,stage).orElseThrow(()->new org.springframework.web.server.ResponseStatusException(HttpStatus.NOT_FOUND,"Kc stage not found")));}
+    @io.swagger.v3.oas.annotations.Operation(summary="Crop catalogue with its FAO-56 values") @GetMapping("/crops") List<CropView> catalogue(){return crops.findAll().stream().map(c->cropView(c)).toList();}
+    @io.swagger.v3.oas.annotations.Operation(summary="Add a crop of your own, without a season") @PostMapping("/crops") @ResponseStatus(HttpStatus.CREATED) CropView createCrop(@Valid @RequestBody CropInput in){var c=crops.save(new CropProfile(in.name(),in.source()));return cropView(c);}
+    @io.swagger.v3.oas.annotations.Operation(summary="Add a Kc stage to a crop that a farmer added") @PostMapping("/crops/{id}/kc-stages") @ResponseStatus(HttpStatus.CREATED) KcView addStage(@PathVariable Long id,@Valid @RequestBody KcInput in){if(crop(id).code!=null)throw error(HttpStatus.FORBIDDEN,"The reference crops are shared by every farmer and cannot be changed.");return kcView(kc.save(new KcStage(id,in.stage(),in.kc())));}
+    @io.swagger.v3.oas.annotations.Operation(summary="Read one Kc stage") @GetMapping("/crops/{id}/kc-stages/{stage}") KcView getStage(@PathVariable Long id,@PathVariable String stage){return kcView(kc.findByCropIdAndStageIgnoreCase(id,stage).orElseThrow(()->new org.springframework.web.server.ResponseStatusException(HttpStatus.NOT_FOUND,"Kc stage not found")));}
     /** Three explained checks. A warning is not a ban, and there is no score or "best crop". */
-    @PostMapping("/crop-assessments") @ResponseStatus(HttpStatus.CREATED) AssessmentView assess(@Valid @RequestBody AssessInput in,@AuthenticationPrincipal Jwt jwt){
+    @io.swagger.v3.oas.annotations.Operation(summary="Check a crop for a plot: planting month, season temperature, soil pH") @PostMapping("/crop-assessments") @ResponseStatus(HttpStatus.CREATED) AssessmentView assess(@Valid @RequestBody AssessInput in,@AuthenticationPrincipal Jwt jwt){
         var plot=farm.ownedPlot(in.plotId());
         var crop=crop(in.cropId());
         LocalDate date=in.plantingDate()==null?LocalDate.now(TUNIS):in.plantingDate();
@@ -147,8 +147,8 @@ class CropController {
         a.plantingDate=date;a.profileVersion=crop.version;a.checks.addAll(results);
         return assessmentView(assessments.save(a));
     }
-    @GetMapping("/crop-assessments/plots/{plotId}") List<AssessmentView> assessments(@PathVariable UUID plotId,@AuthenticationPrincipal Jwt jwt){return assessments.findAllByPlotIdAndOwnerSubOrderByIdDesc(plotId,jwt.getSubject()).stream().map(CropController::assessmentView).toList();}
-    @PostMapping("/plantings") @ResponseStatus(HttpStatus.CREATED) Planting planting(@Valid @RequestBody PlantInput in,@AuthenticationPrincipal Jwt jwt){
+    @io.swagger.v3.oas.annotations.Operation(summary="Earlier checks of a plot") @GetMapping("/crop-assessments/plots/{plotId}") List<AssessmentView> assessments(@PathVariable UUID plotId,@AuthenticationPrincipal Jwt jwt){return assessments.findAllByPlotIdAndOwnerSubOrderByIdDesc(plotId,jwt.getSubject()).stream().map(CropController::assessmentView).toList();}
+    @io.swagger.v3.oas.annotations.Operation(summary="Plant a crop. One active planting per plot") @PostMapping("/plantings") @ResponseStatus(HttpStatus.CREATED) Planting planting(@Valid @RequestBody PlantInput in,@AuthenticationPrincipal Jwt jwt){
         var plot=farm.ownedPlot(in.plotId());
         var crop=crop(in.cropId());
         if(Boolean.TRUE.equals(plot.get("archived")))throw error(HttpStatus.CONFLICT,"This plot is archived.");
@@ -157,15 +157,15 @@ class CropController {
         try{return plantings.saveAndFlush(new Planting(in.plotId(),farmId,crop,jwt.getSubject(),in.plantedOn()));}
         catch(org.springframework.dao.DataIntegrityViolationException e){throw error(HttpStatus.CONFLICT,"This plot already has an active planting.");}
     }
-    @GetMapping("/plantings") List<Planting> plantingsOf(@RequestParam UUID plotId,@AuthenticationPrincipal Jwt jwt){return plantingHistory(plotId,jwt);}
+    @io.swagger.v3.oas.annotations.Operation(summary="Plantings of a plot, newest first") @GetMapping("/plantings") List<Planting> plantingsOf(@RequestParam UUID plotId,@AuthenticationPrincipal Jwt jwt){return plantingHistory(plotId,jwt);}
     /** Only forward: a closed planting stays closed. */
-    @PatchMapping("/plantings/{id}/status") Planting close(@PathVariable UUID id,@Valid @RequestBody StatusInput in,@AuthenticationPrincipal Jwt jwt){
+    @io.swagger.v3.oas.annotations.Operation(summary="Close a planting: HARVESTED or ABANDONED") @PatchMapping("/plantings/{id}/status") Planting close(@PathVariable UUID id,@Valid @RequestBody StatusInput in,@AuthenticationPrincipal Jwt jwt){
         var p=owned(plantings,id,jwt);
         if(!"ACTIVE".equals(p.status))throw error(HttpStatus.CONFLICT,"This planting is already closed.");
         p.status=in.status();p.activePlotId=null;
         return plantings.save(p);
     }
-    @GetMapping("/plantings/plots/{plotId}") List<Planting> plantingHistory(@PathVariable UUID plotId,@AuthenticationPrincipal Jwt jwt){
+    @io.swagger.v3.oas.annotations.Operation(summary="Plantings of a plot, newest first") @GetMapping("/plantings/plots/{plotId}") List<Planting> plantingHistory(@PathVariable UUID plotId,@AuthenticationPrincipal Jwt jwt){
         var verified=farm.ownedPlot(plotId);
         var found=plantings.findAllByPlotIdAndOwnerSubOrderByPlantedOnDesc(plotId,jwt.getSubject());
         var old=found.stream().filter(p->p.farmId==null).toList(); // Saved before the farm was kept: ask MS1 once
@@ -175,7 +175,7 @@ class CropController {
         }
         return found;
     }
-    @GetMapping("/crops/search")
+    @io.swagger.v3.oas.annotations.Operation(summary="Search the catalogue by name") @GetMapping("/crops/search")
     org.springframework.data.domain.Page<CropView> search(@RequestParam(defaultValue="") String query,
             @RequestParam(defaultValue="0") int page, @RequestParam(defaultValue="20") int size) {
         if (page < 0 || size < 1 || size > 100) throw error(HttpStatus.BAD_REQUEST,"Invalid page or size");
@@ -183,10 +183,10 @@ class CropController {
                 org.springframework.data.domain.PageRequest.of(page,size)).map(this::cropView);
     }
 
-    @GetMapping("/crops/{id}")
+    @io.swagger.v3.oas.annotations.Operation(summary="Read one crop") @GetMapping("/crops/{id}")
     CropView detail(@PathVariable Long id) { return cropView(crop(id)); }
 
-    @GetMapping("/crops/{id}/kc-stages")
+    @io.swagger.v3.oas.annotations.Operation(summary="Kc stages of a crop") @GetMapping("/crops/{id}/kc-stages")
     List<KcView> stages(@PathVariable Long id) { return detail(id).kcStages(); }
 
     private Planting activePlanting(UUID plotId, Jwt jwt) {
@@ -198,7 +198,7 @@ class CropController {
     record DailyKcView(UUID plotId, Long cropId, String cropName, LocalDate plantedOn,
                        int daysSincePlanting, String stage, BigDecimal kc) {}
 
-    @GetMapping("/crops/plots/{plotId}/daily-kc")
+    @io.swagger.v3.oas.annotations.Operation(summary="Kc of a day for the active planting") @GetMapping("/crops/plots/{plotId}/daily-kc")
     DailyKcView dailyKc(@PathVariable UUID plotId, @AuthenticationPrincipal Jwt jwt) {
         var planting = activePlanting(plotId,jwt);
         var crop = crop(planting.cropId);
@@ -208,7 +208,7 @@ class CropController {
         return new DailyKcView(plotId,crop.id,crop.name,planting.plantedOn,day.dayIndex()-1,day.stage(),day.kc());
     }
 
-    @GetMapping(value="/crops/plots/{plotId}/active",params="!stage")
+    @io.swagger.v3.oas.annotations.Operation(summary="Active planting of a plot") @GetMapping(value="/crops/plots/{plotId}/active",params="!stage")
     Map<String,Object> current(@PathVariable UUID plotId, @RequestParam(defaultValue="6") BigDecimal et0,
                                @AuthenticationPrincipal Jwt jwt) {
         if (et0.signum()<0) throw error(HttpStatus.BAD_REQUEST,"ET0 must be nonnegative");
@@ -218,7 +218,7 @@ class CropController {
                 "et0",et0,"et",day.kc().multiply(et0),"source",crop(day.cropId()).source);
     }
 
-    @GetMapping(value="/crops/plots/{plotId}/active",params="stage")
+    @io.swagger.v3.oas.annotations.Operation(summary="Active planting of a plot with the Kc of one stage") @GetMapping(value="/crops/plots/{plotId}/active",params="stage")
     Map<String,Object> active(@PathVariable UUID plotId,@RequestParam String stage,@AuthenticationPrincipal Jwt jwt) {
         var p=activePlanting(plotId,jwt);
         var c=crop(p.cropId);

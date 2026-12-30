@@ -183,7 +183,7 @@
           }
           <label class="field">Note<input name="note" maxlength="500" [(ngModel)]="note" /></label>
           <div class="actions">
-            <button class="btn primary" [disabled]="busy() || record.invalid || !date">
+            <button class="btn primary" [disabled]="busy() || record.invalid || !date || future()">
               {{ editing ? 'Update entry' : 'Record irrigation' }}
             </button>
             @if (editing) {
@@ -191,6 +191,11 @@
             }
           </div>
         </form>
+        @if (future()) {
+          <p class="note">
+            This day has not come yet. You can plan it, and record its water afterwards.
+          </p>
+        }
         @if (byDuration) {
           <p class="note">Without a flow, the volume stays unknown.</p>
         }
