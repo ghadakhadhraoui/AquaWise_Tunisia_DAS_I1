@@ -3,7 +3,8 @@ set -Eeuo pipefail
 cd "$(dirname "$0")/../.."
 [[ -f Backend/docker-compose.yml ]] || exit 1
 export MSYS_NO_PATHCONV=1
-project=aquawise-ms4-complete
+# Another project name is used only for a second, separate copy on the same computer.
+project=${AQUAWISE_PROJECT:-aquawise-ms4-complete}
 old=aquawise-cp2
 dc(){ docker compose -p "$project" -f Backend/docker-compose.yml "$@"; }
 known(){ docker ps -aq --filter "label=com.docker.compose.project=$1"; }
@@ -15,6 +16,14 @@ restore_previous(){
     # Use existing containers and their original configuration. No volume removal.
     docker compose -p "$old" -f Backend/docker-compose.yml start
   fi
+}
+# Runs a Python script inside the Docker network, in the image of the leaf service. Python is not needed on this computer.
+inside(){
+  local root="$PWD"
+  if command -v cygpath >/dev/null; then root=$(cygpath -am "$PWD"); fi
+  docker run --rm --network "${project}_default" -e PYTHONPATH=/checks \
+    -v "$root/Documentation/aquawise-realm.json:/realm.json:ro" -v "$root/validation/api:/checks:ro" \
+    -v "$root/Backend/leaf-screening/tests/images:/images:ro" -i "$(docker inspect -f '{{.Image}}' "$(dc ps -q leaf-screening)")" python -B -u - "$@"
 }
 case "${1:-}" in
  build)
@@ -44,11 +53,6 @@ case "${1:-}" in
   ;;
  test)
   echo 'Creates dedicated test farms, plots, a planting, a journal entry and leaf checks. Only its own plan will be deleted.'
-  image=$(docker inspect -f '{{.Image}}' "$(dc ps -q leaf-screening)")
-  root="$PWD"
-  if command -v cygpath >/dev/null; then root=$(cygpath -am "$PWD"); fi
-  inside(){ docker run --rm --network "${project}_default" -v "$root/Documentation/aquawise-realm.json:/realm.json:ro" \
-    -v "$root/Backend/leaf-screening/tests/images:/images:ro" -i "$image" python -u - "$@"; }
   if [[ "${2:-}" == no-model ]]; then
     # Hides the model file for a moment: colours must still work. The container is then created again from its image.
     trap 'dc up -d --no-build --no-deps --force-recreate --wait leaf-screening' EXIT
@@ -59,8 +63,10 @@ case "${1:-}" in
   else
     inside < validation/ms4/scenario.py
     inside < validation/leaf-ai/leaf_scenario.py
+    inside < validation/api/api_audit.py
   fi
   ;;
+ demo-data) inside "${2:-farmer}" < validation/demo/demo_data.py ;;
  status) dc ps -a ;;
  restore) restore_previous ;;
  bundle)
@@ -72,5 +78,5 @@ case "${1:-}" in
   git bundle verify "$out"
   echo "Git source and history only: $out"
   ;;
- *) echo 'Use build | start | status | test | test no-model | restore | bundle'; exit 2 ;;
+ *) echo 'Use build | start | status | test | test no-model | demo-data | restore | bundle'; exit 2 ;;
 esac

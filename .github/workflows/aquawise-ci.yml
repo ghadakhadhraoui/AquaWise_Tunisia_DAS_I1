@@ -1,0 +1,48 @@
+name: AquaWise CI
+# The whole project: Java services, Python service, Angular site and the Docker configuration.
+on:
+  push:
+    branches: [main, "feature/**", "integration/**"]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  java:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+      - run: bash ./mvnw -B -ntp clean test
+  python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: docker build -f Backend/leaf-screening/Dockerfile.test -t leaf-tests Backend/leaf-screening
+      - run: docker run --rm leaf-tests
+  angular:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Frontend
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: Frontend/package-lock.json
+      - run: npm ci
+      - run: npx ng test --watch=false
+      - run: npm run build
+  docker:
+    runs-on: ubuntu-latest
+    needs: [java, python, angular]
+    steps:
+      - uses: actions/checkout@v5
+      - run: docker compose -f Backend/docker-compose.yml config --quiet
+      - run: docker compose -f Backend/docker-compose.yml build

@@ -5,3 +5,4 @@ Documentation/References/** -text whitespace=cr-at-eol
 *.onnx binary
 *.jpg binary
 *.sh text eol=lf
+*.cmd text eol=crlf

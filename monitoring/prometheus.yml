@@ -1,7 +1,12 @@
 global:
   scrape_interval: 5s
 scrape_configs:
+  # The service names of Backend/docker-compose.yml. MS4 and MS5 publish their counters at this address.
+  - job_name: ms4-water-demand
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ["ms4:8084"]
   - job_name: ms5-water-budget
     metrics_path: /actuator/prometheus
     static_configs:
-      - targets: ["host.docker.internal:8085"]
+      - targets: ["ms5:8085"]
