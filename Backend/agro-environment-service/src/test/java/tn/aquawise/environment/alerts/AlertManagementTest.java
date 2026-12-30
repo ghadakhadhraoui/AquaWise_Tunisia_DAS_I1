@@ -25,9 +25,9 @@ class AlertManagementTest {
 
     @BeforeEach void prepare() {
         notifications.deleteAll(); alerts.deleteAll(); rules.deleteAll();
-        when(environment.findByPlotId(PLOT)).thenReturn(new EnvironmentService().findByPlotId(PLOT));
+        when(environment.findByPlotId(PLOT)).thenReturn(new tn.aquawise.environment.TestEnvironment().findByPlotId(PLOT));
         UUID secondPlot = UUID.fromString("22222222-2222-4222-8222-222222222222");
-        when(environment.findByPlotId(secondPlot)).thenReturn(new EnvironmentService().findByPlotId(secondPlot));
+        when(environment.findByPlotId(secondPlot)).thenReturn(new tn.aquawise.environment.TestEnvironment().findByPlotId(secondPlot));
     }
     AlertService.RuleRequest request(String threshold, boolean enabled, Long version) {
         return new AlertService.RuleRequest(PLOT, "Demo ET0 rule", AlertRule.Metric.ET0_MM,
@@ -73,7 +73,7 @@ class AlertManagementTest {
     }
 
     void observation(BigDecimal value) {
-        var fixture = new EnvironmentService().findByPlotId(PLOT);
+        var fixture = new tn.aquawise.environment.TestEnvironment().findByPlotId(PLOT);
         when(environment.findByPlotId(PLOT)).thenReturn(new EnvironmentService.EnvironmentResponse(PLOT,
                 true, fixture.notice(), new WeatherSnapshot(PLOT, fixture.weatherSnapshot().fetchedAt(), value,
                 "TEST_WEATHER_FIXTURE"), fixture.climateSummary(), fixture.soilObservation()));
@@ -166,7 +166,7 @@ class AlertManagementTest {
         observation(new BigDecimal("4.2")); // Four-argument fixture has no temperature.
         assertThat(service.evaluateFarm(FARM).skippedMissing()).isEqualTo(1);
         assertThat(service.farmNotifications(FARM, false)).isEmpty();
-        var fixture = new EnvironmentService().findByPlotId(PLOT);
+        var fixture = new tn.aquawise.environment.TestEnvironment().findByPlotId(PLOT);
         when(environment.findByPlotId(PLOT)).thenReturn(fixture);
         assertThat(service.evaluateFarm(FARM).generated()).isEqualTo(1);
         var weather = fixture.weatherSnapshot();

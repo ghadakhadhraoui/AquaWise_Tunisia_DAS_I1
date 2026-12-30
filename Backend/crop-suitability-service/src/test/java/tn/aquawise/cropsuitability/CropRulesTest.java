@@ -73,6 +73,19 @@ class CropRulesTest {
     }
 
     @Test
+    void favourableConditionsAndNewSchedules() {
+        soil("6.5");
+        when(ms2.climate(any(),any())).thenReturn(new CropEnvironmentClient.Climate("controlled test", 2016, 2025,
+                IntStream.rangeClosed(1,12).mapToObj(m -> new CropEnvironmentClient.Month(m, BigDecimal.valueOf(24))).toList()));
+        assertThat(results(tomato, PLANTED)).containsExactly("PASS","PASS","PASS");
+        for (var item : Map.of("CARROT",150,"LETTUCE",75,"CELERY",125).entrySet()) {
+            var profile = crops.findByCode(item.getKey()).orElseThrow();
+            assertThat(CropSeason.day(profile,PLANTED,PLANTED.plusDays(item.getValue()-1))).isNotNull();
+            assertThat(CropSeason.day(profile,PLANTED,PLANTED.plusDays(item.getValue()))).isNull();
+        }
+    }
+
+    @Test
     void explainsTheThreeChecks() {
         soil("8.1");
         var answer = api.assess(new CropController.AssessInput(plot, tomato.id, PLANTED), AHMED);
@@ -117,7 +130,8 @@ class CropRulesTest {
         assertRejected("409", () -> api.planting(new CropController.PlantInput(plot, tomato.id, PLANTED), AHMED));
         when(ms1.ownedPlot(plot)).thenThrow(mock(FeignException.class));
         assertThatThrownBy(() -> api.planting(new CropController.PlantInput(plot, tomato.id, PLANTED), AHMED)).isInstanceOf(FeignException.class);
-        assertThat(api.plantingsOf(plot, AHMED)).isEmpty();
+        assertThatThrownBy(() -> api.plantingsOf(plot, AHMED)).isInstanceOf(FeignException.class);
+        assertThat(plantings.findAllByPlotIdAndOwnerSubOrderByPlantedOnDesc(plot, AHMED.getSubject())).isEmpty();
     }
 
     @Test
@@ -140,5 +154,19 @@ class CropRulesTest {
 
     private static void assertRejected(String status, org.assertj.core.api.ThrowableAssert.ThrowingCallable call) {
         assertThatThrownBy(call).isInstanceOf(ResponseStatusException.class).hasMessageContaining(status);
+    }
+    @Test
+    void searchAndDailyCoefficientUseTheSharedSeasonAndOwnedActivePlanting() {
+        var page = api.search("tomato", 0, 20);
+        assertThat(page.getContent()).extracting(CropController.CropView::id).contains(tomato.id);
+        assertThat(api.stages(tomato.id)).isEqualTo(api.detail(tomato.id).kcStages());
+        var today = LocalDate.now(java.time.ZoneId.of("Africa/Tunis"));
+        var p = api.planting(new CropController.PlantInput(plot, tomato.id, today), AHMED);
+        var daily = api.dailyKc(plot, AHMED);
+        assertThat(daily.kc()).isEqualByComparingTo(tomato.kcIni);
+        assertThat(api.current(plot, BigDecimal.TEN, AHMED).get("et")).isEqualTo(daily.kc().multiply(BigDecimal.TEN));
+        assertThatThrownBy(() -> api.dailyKc(plot, SALMA)).isInstanceOf(ResponseStatusException.class);
+        api.close(p.publicId, new CropController.StatusInput("HARVESTED"), AHMED);
+        assertThatThrownBy(() -> api.dailyKc(plot, AHMED)).isInstanceOf(ResponseStatusException.class);
     }
 }

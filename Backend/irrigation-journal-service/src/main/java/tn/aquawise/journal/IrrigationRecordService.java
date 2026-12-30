@@ -73,7 +73,7 @@ public class IrrigationRecordService {
     // Tell the other services, so that their copy never keeps an old volume. No owner in tests without MS1.
     private void announce(IrrigationRecord record, FarmPlotClient.PlotAccess owner, boolean deleted) {
         if (owner != null) events.publishEvent(new IrrigationSaved(record.getId(), owner.ownerSub(), owner.farmId(),
-                record.getPlotId(), record.getDate(), record.getVolumeM3(), record.getVolumeKind(), deleted));
+                record.getPlotId(), record.getDate(), record.getVolumeM3(), record.getVolumeKind(), deleted, record.recordedAt));
     }
 
     // Six assignments shared by create and update; no mapper framework is needed.

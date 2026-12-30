@@ -129,8 +129,9 @@ public class AnalyticsService {
             return;
         }
         BigDecimal planned = day.plannedGrossM3;
-        if (planned == null) {
-            planned = day.plannedCropUseM3;
+        if (planned == null && day.plannedCropUseM3 != null) {
+            day.flag = "GROSS_VOLUME_UNKNOWN";
+            return;
         }
         if (planned == null) {
             if (day.recordedM3 != null) {

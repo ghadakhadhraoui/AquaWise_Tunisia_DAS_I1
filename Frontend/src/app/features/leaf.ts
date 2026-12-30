@@ -1,11 +1,10 @@
+import { chosenPlot, selectPlot } from '../core/farm-api';
 import { HttpClient } from '@angular/common/http';
 import { account, signIn } from '../core/login';
 import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { loadPlots, Plot } from '../core/farm-api';
-import { CROP_NAMES, CropName } from '../core/demo-model';
-import { DemoStore } from '../core/demo-store';
 import { Card, Heading } from '../shared/presentation';
 
 @Component({ imports: [ReactiveFormsModule, Card, Heading, RouterLink], templateUrl: './leaf.html' })
@@ -15,18 +14,21 @@ export class LeafPage {
   readonly result = signal('');
   readonly busy = signal(false);
   private http = inject(HttpClient);
+  readonly laboratory = new FormControl(false, {nonNullable:true});
   private file?: File;
   screen() {
-    if (!this.file || this.busy() || !this.plot.value) return;
+    if (!this.file || this.busy() || !this.plot.value || !this.crop.value) return;
+    selectPlot(this.plot.value);
     const body = new FormData();
     body.append('file', this.file);
+    body.append('laboratory', String(this.laboratory.value));
     body.append('plotId', this.plot.value);
     body.append('cropCode', this.crop.value.toUpperCase().replaceAll(' ', '_'));
     this.busy.set(true);
-    this.http.post<{message:string;greenPercent?:number;yellowPercent?:number;brownPercent?:number}>('/api/ms6/api/v1/leaf-checks', body)
+    this.http.post<{status:string;message:string;greenPercent?:number;yellowPercent?:number;brownPercent?:number}>('/api/ms6/api/v1/leaf-checks', body)
       .subscribe({
         next: r => {
-          this.result.set((r.greenPercent == null ? '' : `Green ${r.greenPercent}% · Yellow ${r.yellowPercent}% · Brown ${r.brownPercent}%. `) + r.message);
+          this.result.set(r.status + ' · ' + (r.greenPercent == null ? '' : `Green ${r.greenPercent}% · Yellow ${r.yellowPercent}% · Brown ${r.brownPercent}%. `) + r.message);
           this.busy.set(false);
         },
         error: e => {
@@ -35,17 +37,21 @@ export class LeafPage {
         }
       });
   }
-  readonly crops = CROP_NAMES;
+  readonly crops = signal<string[]>([]);
   readonly plots = signal<Plot[]>([]);
   readonly plot = new FormControl('', { nonNullable: true });
-  readonly crop = new FormControl<CropName>(inject(DemoStore).plot()?.crop ?? 'Tomato', { nonNullable: true });
+  readonly crop = new FormControl('', { nonNullable: true });
   readonly image = signal<string | null>(null);
   readonly message = signal('');
   private objectUrl: string | null = null;
 
   constructor() {
     inject(DestroyRef).onDestroy(() => this.release());
-    if (account()) loadPlots(this.http).then(plots => { this.plots.set(plots); this.plot.setValue(plots[0]?.id ?? ''); },
+    if (account()) this.http.get<{code:string|null}[]>('/api/ms3/api/v1/crops').subscribe({
+      next: rows => this.crops.set(rows.flatMap(row => row.code ? [row.code] : [])),
+      error: () => this.result.set('Cannot load the crop catalogue.')
+    });
+    if (account()) loadPlots(this.http).then(plots => { this.plots.set(plots); this.plot.setValue(chosenPlot(plots)); },
       () => this.result.set('Your plots could not be loaded. Sign in again or check MS1.'));
   }
 
@@ -55,7 +61,7 @@ export class LeafPage {
     this.release();
     this.image.set(null);
     if (!file) { this.message.set(''); return; }
-    if (!file.type.startsWith('image/')) { this.message.set('Choose a supported image file.'); return; }
+    if (!['image/jpeg','image/png','image/webp'].includes(file.type) || file.size > 5 * 1024 * 1024) { this.file = undefined; this.message.set('Choose a supported image file.'); return; }
     this.objectUrl = URL.createObjectURL(file);
     this.message.set('Loading image…');
     this.image.set(this.objectUrl);

@@ -73,16 +73,16 @@ public class Controller {
     }
 
     @Operation(tags = {"Environment"}, summary = "Get weather, climate and soil of a plot, with sources",
-            description = "Demonstration plots return labelled fixtures. For an MS1 plot, MS1 checks the owner, Open-Meteo gives the weather and unknown soil stays null.",
+            description = "MS1 checks the owner, Open-Meteo gives the weather and unknown soil stays null.",
             servers = @Server(url = "/ms2"))
     @GetMapping("/api/v1/environment/plots/{id}")
     public EnvironmentService.EnvironmentResponse environment(
-            @Parameter(description = "MS1 plot UUID, or a demonstration plot",
+            @Parameter(description = "MS1 plot UUID",
                     example = "11111111-1111-4111-8111-111111111111") @PathVariable("id") UUID id) {
         return environments.find(id);
     }
 
-    @Operation(tags = {"Farms"}, summary = "List the demonstration farms and your own MS1 plots", servers = @Server(url = "/ms2"))
+    @Operation(tags = {"Farms"}, summary = "List your active MS1 plots with coordinates", servers = @Server(url = "/ms2"))
     @GetMapping("/api/v1/environment/farms")
     public java.util.List<FarmDirectory.FarmReference> farms() {
         backfill.claimFor(CurrentUser.id());

@@ -1,10 +1,10 @@
-<aw-heading title="Season & Supply" description="From your crop to your water: check, plan the week, then see how long your basin lasts." />
+<aw-heading [title]="budgetOnly ? 'Water Budget' : 'Season & Supply'" description="From your crop to your water: check, plan the week, then see how long your basin lasts." />
 @if (error()) { <strong class="alert" role="alert">{{ error() }}</strong> }
 <p role="status">{{ busy() ? busy() + '…' : message() }}</p>
 @if (!account()) {
   <aw-card title="Sign in first"><p>This page uses your own farms and plots.</p><button class="btn primary" (click)="signIn('/season-supply')">Sign in with Keycloak</button></aw-card>
 } @else if (!plots().length) {
-  @if (!busy()) { <aw-card title="No plot yet"><p>Create your first plot in <a routerLink="/live">Live irrigation</a>.</p></aw-card> }
+  @if (!busy()) { <aw-card title="No plot yet"><p>Create your first plot in <a routerLink="/my-farm">My Farm</a>.</p></aw-card> }
 } @else if (plot(); as p) {
   <aw-card title="1 · Plot" subtitle="Your land comes from MS1.">
     <div class="fields">
@@ -17,6 +17,7 @@
     <small>{{ p.efficiencyFraction ? 'Declared efficiency: ' + (p.efficiencyFraction * 100 | number:'1.0-1') + ' %' : 'Efficiency unknown: the water to apply cannot be computed, only the crop use.' }}</small>
   </aw-card>
 
+  @if (!budgetOnly) {
   <aw-card title="2 · Crop" subtitle="MS3 checks the date, the past temperatures of MS2 and the soil. A warning is not a ban.">
     @if (active(); as planting) {
       <p><strong>{{ cropName(planting.cropId) }}</strong>, planted on {{ planting.plantedOn | date:'d MMM y' }}.</p>
@@ -26,8 +27,8 @@
       </div>
     } @else {
       <div class="fields">
-        <label class="field">Crop<select [(ngModel)]="cropId">@for (crop of crops(); track crop.id) { <option [ngValue]="crop.id">{{ crop.name }} · {{ crop.seasonDays }} days</option> }</select></label>
-        <label class="field">Planting date<input type="date" [(ngModel)]="plantedOn"></label>
+        <label class="field">Crop<select [(ngModel)]="cropId" (ngModelChange)="checks.set([])">@for (crop of crops(); track crop.id) { <option [ngValue]="crop.id">{{ crop.name }} · {{ crop.seasonDays }} days</option> }</select></label>
+        <label class="field">Planting date<input type="date" [(ngModel)]="plantedOn" (ngModelChange)="checks.set([])"></label>
         <button class="btn" [disabled]="!!busy() || !cropId || !plantedOn" (click)="assess()">Check this crop</button>
         <button class="btn primary" [disabled]="!!busy() || !cropId || !plantedOn" (click)="plant()">Register planting</button>
       </div>
@@ -38,7 +39,7 @@
   </aw-card>
 
   @if (active()) {
-    <aw-card title="3 · Water plan for 7 days" subtitle="MS4 multiplies the ET₀ of MS2 by the daily Kc of MS3.">
+    <aw-card title="3 · Water plan for 7 days" subtitle="MS4 multiplies the ET₀ of MS2 by the daily Kc of MS3. Rain is shown separately and is not deducted from gross demand.">
       <div class="fields">
         <label class="field">First day<input type="date" [min]="today" [(ngModel)]="startDate"></label>
         <button class="btn primary" [disabled]="!!busy() || !startDate" (click)="week()">{{ plan() ? 'Compute again' : 'Compute the plan' }}</button>
@@ -57,7 +58,8 @@
     </aw-card>
   }
 
-  <aw-card title="4 · Water supply" subtitle="MS5 compares your basin with the plan of MS4 and the journal of MS6.">
+  } @else { <a routerLink="/season-supply">Manage planting and weekly demand</a> }
+  <aw-card title="Water supply" subtitle="MS5 compares your basin with the plan of MS4 and the journal of MS6.">
     @if (supply(); as s) {
       <p><strong>{{ s.source.name }}</strong> · {{ s.source.hasStorage ? 'basin' + (s.source.capacityM3 ? ' of ' + s.source.capacityM3 + ' m³' : '') : 'no storage' }}@if (s.latestReading; as r) { · {{ r.volumeM3 | number:'1.0-1' }} m³ on {{ r.readAt | date:'d MMM, HH:mm':'+0100' }} }</p>
       @if (s.storageProjection; as projection) {
@@ -104,7 +106,7 @@
   </aw-card>
 
   @if (active()) {
-    <aw-card title="5 · Season scenarios" subtitle="Low, typical and high years, from the climate of MS2. Not a prediction.">
+    <aw-card title="Season scenarios" subtitle="Low, typical and high years, from the climate of MS2. Not a prediction.">
       <div class="fields">
         <label class="field">Months<input type="number" min="1" max="12" [(ngModel)]="months"></label>
         <button class="btn" [disabled]="!!busy() || !months" (click)="loadSeason()">Show the season</button>

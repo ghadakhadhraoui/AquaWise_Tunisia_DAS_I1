@@ -15,17 +15,28 @@ import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 
-/** The places a farmer can look at: two demonstration farms, and the farmer's own plots from MS1. */
+/** The places a farmer can look at: the farmer's own plots from MS1. */
 @Service
 public class FarmDirectory {
     private static final Logger LOG = LoggerFactory.getLogger(FarmDirectory.class);
-    private static final List<FarmReference> DEMO = List.of(
-            new FarmReference(UUID.fromString("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1"),
-                    UUID.fromString("11111111-1111-4111-8111-111111111111"),
-                    "Olive Grove — Demo", "Kairouan, Tunisia", new BigDecimal("35.6781"), new BigDecimal("10.0963"), true),
-            new FarmReference(UUID.fromString("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2"),
-                    UUID.fromString("22222222-2222-4222-8222-222222222222"),
-                    "Green Valley — Demo", "Béja, Tunisia", new BigDecimal("36.7333"), new BigDecimal("9.1833"), true));
+    @org.springframework.beans.factory.annotation.Autowired(required=false)
+    private List<FarmReference> fixtures = List.of();
+    @org.springframework.beans.factory.annotation.Autowired
+    private org.springframework.core.env.Environment config;
+
+    public FarmReference monitoringPlot(UUID id, String owner) {
+        for (var fixture : fixtures) if (fixture.id().equals(id)) return fixture;
+        try {
+            String key = java.nio.file.Files.readString(java.nio.file.Path.of(config.getRequiredProperty("monitoring.key.path")));
+            var plot = ms1.monitor(id, key, owner);
+            if (plot == null || !id.equals(plot.id()) || plot.archived() || plot.latitude()==null || plot.longitude()==null) return null;
+            return reference(plot, null);
+        } catch (FeignException.Forbidden | FeignException.NotFound denied) {
+            return null;
+        } catch (java.io.IOException ex) {
+            throw new IllegalStateException("Monitoring key unavailable", ex);
+        }
+    }
 
     private final FarmPlotClient ms1;
     private final PlotReferenceRepository saved;
@@ -39,9 +50,9 @@ public class FarmDirectory {
         this.saved = saved;
     }
 
-    /** The demonstration farms stay available when MS1 does not answer. */
+    /** Only active, geolocated plots are eligible for monitoring. */
     public List<FarmReference> findAll() {
-        List<FarmReference> places = new ArrayList<>(DEMO);
+        List<FarmReference> places = new ArrayList<>(fixtures);
         String token = CurrentUser.bearer();
         if (token == null) return places;
         try {
@@ -53,23 +64,23 @@ public class FarmDirectory {
                 }
             }
         } catch (RuntimeException error) {
-            LOG.warn("MS1 plots are not available now: {}", error.getMessage());
+            if (fixtures.isEmpty()) throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,"MS1 plots unavailable");
         }
         return places;
     }
 
     /** For a real plot, MS1 decides whether this user may see it. */
     public FarmReference findById(UUID id) {
-        return DEMO.stream().filter(farm -> farm.id().equals(id)).findFirst().orElseGet(() -> ownedPlot(id));
+        return fixtures.stream().filter(farm -> farm.id().equals(id)).findFirst().orElseGet(() -> ownedPlot(id));
     }
 
     public FarmReference findByPlotId(UUID plotId) {
-        return DEMO.stream().filter(farm -> farm.plotId().equals(plotId)).findFirst().orElseGet(() -> ownedPlot(plotId));
+        return fixtures.stream().filter(farm -> farm.plotId().equals(plotId)).findFirst().orElseGet(() -> ownedPlot(plotId));
     }
 
     private FarmReference ownedPlot(UUID plotId) {
         String token = CurrentUser.bearer();
-        if (token == null) return savedPlot(plotId);
+        if (token == null) throw new ResponseStatusException(fixtures.isEmpty() ? HttpStatus.UNAUTHORIZED : HttpStatus.NOT_FOUND);
         // One request can need the same plot several times: ask MS1 once.
         var request = RequestContextHolder.getRequestAttributes();
         String key = "plot-" + plotId;
@@ -90,6 +101,7 @@ public class FarmDirectory {
         } catch (RuntimeException error) {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "MS1 is unavailable");
         }
+        if (plot.archived()) throw new ResponseStatusException(HttpStatus.CONFLICT, "Plot is archived");
         if (plot.latitude() == null || plot.longitude() == null) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "This plot has no coordinates in MS1");
         }
@@ -115,12 +127,6 @@ public class FarmDirectory {
 
     private static boolean same(BigDecimal left, BigDecimal right) {
         return left == null || right == null ? Objects.equals(left, right) : left.compareTo(right) == 0;
-    }
-
-    private FarmReference savedPlot(UUID plotId) {
-        return saved.findById(plotId)
-                .map(row -> new FarmReference(row.plotId, row.plotId, row.name, "MS1 plot", row.latitude, row.longitude, false))
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown farm or plot"));
     }
 
     private static FarmReference reference(FarmPlotClient.Plot plot, String farmName) {

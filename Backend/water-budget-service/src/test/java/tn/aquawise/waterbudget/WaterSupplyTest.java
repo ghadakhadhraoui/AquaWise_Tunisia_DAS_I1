@@ -57,7 +57,10 @@ class WaterSupplyTest {
             "farmId", farm, "plotId", plot, "occurredAt", Instant.now().toString()));
         event.putAll(changes);
         var message = MessageBuilder.withBody(json.writeValueAsBytes(event)).build();
-        if (plan) inbox.receivePlan(message); else inbox.receive(message);
+        // RabbitMQ can redeliver the very same event after a lost acknowledgement.
+        for (int delivery = 0; delivery < 2; delivery++) {
+            if (plan) inbox.receivePlan(message); else inbox.receive(message);
+        }
     }
     private static List<Map<String, Object>> days(int count, String volume) {
         return TODAY.datesUntil(TODAY.plusDays(count)).map(day -> Map.<String, Object>of("date", day.toString(),

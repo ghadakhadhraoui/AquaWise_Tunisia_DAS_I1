@@ -114,20 +114,20 @@ public class ForecastAlertService {
     }
 
     /** Creates one notification when a risk appears, and none again until that risk has gone. */
-    public Report check(UUID farmId) { return check(farmId, CurrentUser.id()); }
+    public Report check(UUID farmId) { return check(farms.findById(farmId), CurrentUser.id()); }
 
-    /** Without an owner: the hourly check, for every farmer of this place. */
-    private Report check(UUID farmId, String owner) {
-        DailyWeather forecast = forecast(farmId); // Called before the transaction: it can take seconds.
+    private Report check(FarmDirectory.FarmReference place, String owner) {
+        UUID farmId = place.id();
+        DailyWeather forecast = weather.nextDays(place.latitude(), place.longitude(), DAYS);
         return transaction.execute(status -> {
             int created = 0;
             List<Result> results = new ArrayList<>();
             for (ForecastAlert alert : alerts.lockByFarm(farmId)) {
-                if (owner != null && !owner.equals(alert.ownerSub)) continue;
+                if (!owner.equals(alert.ownerSub)) continue;
                 Result result = evaluate(alert, forecast);
                 results.add(result);
                 if (result.status() == Status.RISK && !alert.notified) {
-                    notifications.save(notification(alert, result.matches(), forecast));
+                    notifications.save(notification(alert, result.matches(), forecast, place));
                     alert.notified = true;
                     alerts.save(alert);
                     created++;
@@ -143,8 +143,11 @@ public class ForecastAlertService {
     /** Used by the hourly check. */
     public void checkAllFarms() {
         RuntimeException failure = null;
-        for (UUID farmId : alerts.farmsWithEnabledAlerts()) {
-            try { check(farmId, null); }
+        for (var target : alerts.enabledTargets()) {
+            try {
+                var place = farms.monitoringPlot(target.getFarmId(), target.getOwnerSub());
+                if (place != null) check(place, target.getOwnerSub());
+            }
             catch (RuntimeException error) { failure = error; } // The other farms are still checked.
         }
         if (failure != null) throw failure;
@@ -178,7 +181,7 @@ public class ForecastAlertService {
         };
     }
 
-    private Notification notification(ForecastAlert alert, List<AlertEngine.Match> matches, DailyWeather forecast) {
+    private Notification notification(ForecastAlert alert, List<AlertEngine.Match> matches, DailyWeather forecast, FarmDirectory.FarmReference farm) {
         var first = matches.get(0);
         String limit = alert.threshold.stripTrailingZeros().toPlainString();
         String risk = switch (alert.type) {
@@ -189,7 +192,7 @@ public class ForecastAlertService {
             case PROLONGED_DRY_WEATHER -> "less than 1 mm of rain a day forecast from "
                     + first.forecastStart() + " to " + first.forecastEnd() + " (" + limit + " days)";
         };
-        var farm = farms.findById(alert.farmId);
+
         Notification notification = new Notification();
         notification.alertId = UUID.randomUUID(); // Each notice is its own event; there is no EnvironmentalAlert row.
         notification.farmId = farm.id();

@@ -7,7 +7,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 
-/** The two crops of the team handbook. Values the team did not read in a source stay empty. */
+/** Reference schedules from FAO-56, Chapter 6, Tables 11 and 12. Values the team did not read in a source stay empty. */
 @Component
 class CropSeed implements ApplicationRunner {
     private static final int VERSION = 1;
@@ -24,6 +24,12 @@ class CropSeed implements ApplicationRunner {
                 "Kc end 0.80 is a team choice inside the FAO range 0.70-0.90. Not checked for Tunisia.");
         add("BELL_PEPPER", "Bell pepper", "4,5,6", new int[]{30, 35, 40, 20}, new String[]{"0.60", "1.05", "0.90"},
                 null, "No ecology source read yet", "First stage of 30 days is a team choice (FAO gives 25 or 30). Not checked for Tunisia.");
+        add("CARROT", "Carrot", "2,3", new int[]{30, 40, 60, 20}, new String[]{"0.70", "1.05", "0.95"},
+                null, "No verified local ecology limits", "Mediterranean February/March schedule. Initial Kc uses the small vegetable group.");
+        add("LETTUCE", "Lettuce", "4", new int[]{20, 30, 15, 10}, new String[]{"0.70", "1.00", "0.95"},
+                null, "No verified local ecology limits", "Mediterranean April schedule. Initial Kc uses the small vegetable group.");
+        add("CELERY", "Celery", "4", new int[]{25, 40, 45, 15}, new String[]{"0.70", "1.05", "1.00"},
+                null, "No verified local ecology limits", "Mediterranean April schedule. Initial Kc uses the small vegetable group.");
     }
 
     private void add(String code, String name, String months, int[] days, String[] kc, String[] ecology, String ecologySource, String note) {

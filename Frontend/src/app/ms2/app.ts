@@ -1,3 +1,4 @@
+import { chosenPlot, selectPlot } from '../core/farm-api';
 import { token, account } from '../core/login';
 import { MENU, WEATHER_ALERTS } from '../layout/menu';
 import { Icon } from '../shared/icon';
@@ -86,12 +87,12 @@ export class App implements OnInit {
   readonly weather = WEATHER_ALERTS;
   readonly account = account;
   readonly modules = [
-    { id: 1, title: 'Farm & Plot', description: 'Every farm begins with a sense of place. Organize plots and their irrigation context.', icon: 'field', path: '/live', action: 'Open live irrigation', badge: 'Available' },
+    { id: 1, title: 'Farm & Plot', description: 'Every farm begins with a sense of place. Organize plots and their irrigation context.', icon: 'field', path: '/my-farm', action: 'Open my farm', badge: 'Available' },
     { id: 2, title: 'Agro-Environment', description: 'A clearer view of your plot. Explore weather, climate and soil in one workspace.', icon: 'leaf', path: '/ms2-environment', action: 'Open environment workspace', badge: 'Available' },
-    { id: 3, title: 'Crop Suitability', description: 'Connect what you grow with where you grow it. Put environmental context first.', icon: 'sprout', path: '/crop-advisor', action: 'Open crop advisor', badge: 'Demo page' },
-    { id: 4, title: 'Water Demand', description: 'Understand crop water needs with transparent estimates and meaningful inputs.', icon: 'drop', path: '/live', action: 'Open live irrigation', badge: 'Available' },
-    { id: 5, title: 'Water Budget', description: 'Bring water availability and seasonal needs into the same conversation.', icon: 'layers', path: '/live', action: 'Open live irrigation', badge: 'Available' },
-    { id: 6, title: 'Irrigation Journal', description: 'Keep the story of each irrigation. Compare planned and recorded water use.', icon: 'journal', path: '/live', action: 'Open live irrigation', badge: 'Available' },
+    { id: 3, title: 'Crop Suitability', description: 'Connect what you grow with where you grow it. Put environmental context first.', icon: 'sprout', path: '/crop-advisor', action: 'Open crop advisor', badge: 'Available' },
+    { id: 4, title: 'Water Demand', description: 'Understand crop water needs with transparent estimates and meaningful inputs.', icon: 'drop', path: '/water-planner', action: 'Open water planner', badge: 'Available' },
+    { id: 5, title: 'Water Budget', description: 'Bring water availability and seasonal needs into the same conversation.', icon: 'layers', path: '/water-budget', action: 'Open water budget', badge: 'Available' },
+    { id: 6, title: 'Irrigation Journal', description: 'Keep the story of each irrigation. Compare planned and recorded water use.', icon: 'journal', path: '/irrigation-journal', action: 'Open irrigation journal', badge: 'Available' },
   ];
   readonly services = signal<ServiceStatus[]>(
     serviceNames.map((name, index) => ({ id: index + 1, name, status: 'CHECKING', response: '' })),
@@ -360,7 +361,7 @@ export class App implements OnInit {
   }
 
   selectFarm(farmId: string): void {
-    this.selectedFarmId.set(farmId);
+    selectPlot(farmId); this.selectedFarmId.set(farmId);
     ++this.managementRequest;
     this.rules.set([]); this.alerts.set([]); this.notifications.set([]); this.unreadCount.set(0);
     this.forecastAlerts.set([]); this.riskReport.set(null); this.showForecastForm.set(false);
@@ -378,9 +379,9 @@ export class App implements OnInit {
       if (!this.farms().length) {
         const farms = await this.api<FarmReference[]>('/farms');
         if (request !== this.environmentRequest) return;
-        if (!farms.length) throw new Error('No farms are available. Please retry.');
+        if (!farms.length) throw new Error('Add an active plot with coordinates in My Farm to start monitoring.');
         this.farms.set(farms);
-        if (!this.selectedFarmId()) this.selectedFarmId.set(farms[0].id);
+        if (!farms.some(f => f.id === this.selectedFarmId())) this.selectedFarmId.set(chosenPlot(farms));
       }
       const farmId = this.selectedFarmId();
       void this.loadRisks(farmId);

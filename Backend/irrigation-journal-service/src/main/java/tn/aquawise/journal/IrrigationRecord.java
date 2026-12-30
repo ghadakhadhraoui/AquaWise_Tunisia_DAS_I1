@@ -10,6 +10,12 @@ import java.util.UUID;
 // JPA saves each instance as one row in the irrigation_record table.
 @Entity
 public class IrrigationRecord {
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    java.time.Instant recordedAt;
+
+    @PrePersist
+    void stamp() { recordedAt = java.time.Instant.now(); }
+
     // The server generates the primary key. READ_ONLY also hides it from Swagger input.
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)

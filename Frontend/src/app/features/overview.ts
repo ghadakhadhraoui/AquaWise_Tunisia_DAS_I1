@@ -1,26 +1,11 @@
-import { Component, computed, inject } from '@angular/core';
-import { RouterLink } from '@angular/router';
-import { DemoActions } from '../core/demo-actions';
-import { addDay, displayDate, periodDays, format, SAMPLE_DAY, totalGross, volume } from '../core/demo-model';
-import { DemoStore } from '../core/demo-store';
-import { Icon } from '../shared/icon';
-import { Card, DemandChart, Heading, WorkspaceEmpty } from '../shared/presentation';
+import { Component, inject, signal } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { loadPlots, Plot, problem, selectPlot } from '../core/farm-api';
+import { Heading, Card } from '../shared/presentation';
+import { account, signIn } from '../core/login';
 
-@Component({
-  imports: [RouterLink, Icon, Card, DemandChart, Heading, WorkspaceEmpty],
-  templateUrl: './overview.html',
-})
+@Component({imports:[Heading,Card],templateUrl:'./overview.html'})
 export class Overview {
-  readonly store = inject(DemoStore);
-  readonly actions = inject(DemoActions);
-  readonly today = displayDate(SAMPLE_DAY, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-  readonly range = displayDate(SAMPLE_DAY) + ' – ' + displayDate(addDay(SAMPLE_DAY, 6));
-  readonly days = computed(() => periodDays(this.store.plot(), SAMPLE_DAY, 7));
-  readonly gross = computed(() => this.days()[0]?.gross ?? null);
-  readonly total = computed(() => totalGross(this.days()));
-  readonly planted = computed(() => this.store.plots().filter(plot => plot.crop).length);
-  readonly volume = volume;
-  readonly format = format;
-  readonly date = displayDate;
-  readonly abs = Math.abs;
+  plots=signal<Plot[]|null>(null); error=signal(''); account=account; login=signIn; select=selectPlot;
+  constructor(){ if(account()) loadPlots(inject(HttpClient)).then(rows=>this.plots.set(rows)).catch(e=>this.error.set(problem(e))); }
 }

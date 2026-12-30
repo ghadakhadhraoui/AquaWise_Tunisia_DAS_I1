@@ -35,7 +35,7 @@ public class PlotService {
     // CREATE PLOT
     // =====================================
 
-    @Transactional
+    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
     public PlotResponse createPlot(
             UUID farmId,
             PlotRequest request,
@@ -142,7 +142,7 @@ public class PlotService {
     // ARCHIVE OR RESTORE
     // =====================================
 
-    @Transactional
+    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
     public PlotResponse setArchived(
             UUID plotId,
             Boolean archived,
@@ -333,7 +333,10 @@ public class PlotService {
             Farm farm,
             BigDecimal newArea) {
 
-        BigDecimal farmArea = farm.getAreaM2();
+        // All writers reserve area under the same parent lock. Read the active sum after acquiring it.
+        farmRepository.lockForArea(farm.getPublicId());
+        // A concurrent resize may have committed while this transaction waited.
+        BigDecimal farmArea = farmRepository.currentArea(farm.getPublicId());
 
         if (farmArea == null) {
             return;

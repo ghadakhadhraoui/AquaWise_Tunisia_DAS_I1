@@ -18,7 +18,7 @@ class GatewaySecurity {
             .authorizeExchange(a -> a
                 .pathMatchers("/actuator/health", "/ms*/swagger-ui/**", "/ms*/swagger-ui.html",
                               "/ms*/v3/api-docs", "/ms*/v3/api-docs/**").permitAll()
-                .pathMatchers("/ms*/internal/**").denyAll()
+                .pathMatchers("/ms*/internal/**", "/leaf/predict-leaf", "/leaf/screen").denyAll()
                 .anyExchange().hasRole("farmer"))
             .oauth2ResourceServer(o -> o.jwt(j -> j.jwtAuthenticationConverter(jwt -> {
                 Map<String, Object> realm = jwt.getClaimAsMap("realm_access");

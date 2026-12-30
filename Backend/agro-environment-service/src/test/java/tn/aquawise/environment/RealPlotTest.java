@@ -182,10 +182,24 @@ class RealPlotTest {
     }
 
     @Test
-    void theHourlyCheckWorksForARealPlotWithoutAToken() {
-        var alert = forecasts.create(PLOT, new ForecastAlertService.AlertRequest("Dry week", AlertType.PROLONGED_DRY_WEATHER, new BigDecimal("3"), true, null));
+    void theHourlyCheckRevalidatesThePlotWithoutSavingFarmerTokens() throws Exception {
+        var alert  = forecasts.create(PLOT, new ForecastAlertService.AlertRequest("Dry week", AlertType.PROLONGED_DRY_WEATHER, new BigDecimal("3"), true, null));
         SecurityContextHolder.clearContext();
-        forecasts.checkAllFarms();
+        var file = java.nio.file.Files.createTempFile("monitor", ".key");
+        try {
+            java.nio.file.Files.writeString(file, "test");
+            System.setProperty("monitoring.key.path", file.toString());
+            when(ms1.monitor(PLOT,"test","ahmed")).thenReturn(new FarmPlotClient.Plot(PLOT,FARM,"Plot A",LAT,LON,true));
+            forecasts.checkAllFarms();
+            login("ahmed");
+            assertThat(conditions.farmNotifications(PLOT,true)).isEmpty();
+            SecurityContextHolder.clearContext();
+            when(ms1.monitor(PLOT,"test","ahmed")).thenReturn(new FarmPlotClient.Plot(PLOT,FARM,"Plot A",LAT,LON,false));
+            forecasts.checkAllFarms();
+        } finally {
+            System.clearProperty("monitoring.key.path");
+            java.nio.file.Files.deleteIfExists(file);
+        }
         login("ahmed");
         assertThat(conditions.farmNotifications(PLOT, true)).singleElement()
                 .satisfies(item -> assertThat(item.message).contains("Plot A", "Open-Meteo"));

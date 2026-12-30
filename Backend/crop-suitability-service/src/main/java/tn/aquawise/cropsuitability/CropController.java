@@ -95,10 +95,10 @@ class Planting {
     protected Planting(){}
     Planting(UUID plotId,UUID farmId,CropProfile crop,String ownerSub,LocalDate plantedOn){this.plotId=plotId;this.farmId=farmId;this.cropId=crop.id;this.profileVersion=crop.version;this.ownerSub=ownerSub;this.plantedOn=plantedOn;this.publicId=UUID.randomUUID();this.status="ACTIVE";this.activePlotId=plotId;}
 }
-interface CropRepository extends JpaRepository<CropProfile,Long>{Optional<CropProfile> findByCode(String code);Optional<CropProfile> findByNameIgnoreCase(String name);}
+interface CropRepository extends JpaRepository<CropProfile,Long>{org.springframework.data.domain.Page<CropProfile> findByNameContainingIgnoreCaseOrderById(String query, org.springframework.data.domain.Pageable pageable);Optional<CropProfile> findByCode(String code);Optional<CropProfile> findByNameIgnoreCase(String name);}
 interface KcRepository extends JpaRepository<KcStage,Long>{List<KcStage> findAllByCropIdOrderById(Long cropId);Optional<KcStage> findByCropIdAndStageIgnoreCase(Long cropId,String stage);}
 interface AssessmentRepository extends JpaRepository<CropAssessment,Long>{List<CropAssessment> findAllByPlotIdAndOwnerSubOrderByIdDesc(UUID plotId,String ownerSub);}
-interface PlantingRepository extends JpaRepository<Planting,Long>{List<Planting> findAllByPlotIdAndOwnerSubOrderByPlantedOnDesc(UUID plotId,String ownerSub);Optional<Planting> findFirstByPlotIdAndOwnerSubOrderByPlantedOnDesc(UUID plotId,String ownerSub);Optional<Planting> findByPublicId(UUID publicId);List<Planting> findByPublicIdIsNull();boolean existsByActivePlotId(UUID plotId);}
+interface PlantingRepository extends JpaRepository<Planting,Long>{List<Planting> findAllByPlotIdAndOwnerSubOrderByPlantedOnDesc(UUID plotId,String ownerSub);Optional<Planting> findByActivePlotIdAndOwnerSub(UUID plotId,String ownerSub);Optional<Planting> findFirstByPlotIdAndOwnerSubOrderByPlantedOnDesc(UUID plotId,String ownerSub);Optional<Planting> findByPublicId(UUID publicId);List<Planting> findByPublicIdIsNull();boolean existsByActivePlotId(UUID plotId);}
 @io.swagger.v3.oas.annotations.tags.Tag(name="Crop Suitability",description="Catalogue, Kc stages, owner-scoped plantings, and assessments")
 @io.swagger.v3.oas.annotations.responses.ApiResponses(value={@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode="400",description="Required fields or validation rules were not satisfied"),@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode="401",description="A valid Keycloak bearer token is required"),@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode="404",description="Crop, stage, or owner plot was not found"),@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode="503",description="MS1 ownership lookup is unavailable"),@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode="500",description="Unexpected service or persistence failure")})
 @RestController @RequestMapping("/api/v1")
@@ -166,15 +166,65 @@ class CropController {
         return plantings.save(p);
     }
     @GetMapping("/plantings/plots/{plotId}") List<Planting> plantingHistory(@PathVariable UUID plotId,@AuthenticationPrincipal Jwt jwt){
+        var verified=farm.ownedPlot(plotId);
         var found=plantings.findAllByPlotIdAndOwnerSubOrderByPlantedOnDesc(plotId,jwt.getSubject());
         var old=found.stream().filter(p->p.farmId==null).toList(); // Saved before the farm was kept: ask MS1 once
         if(!old.isEmpty()){
-            Object farmId=farm.ownedPlot(plotId).get("farmId");
+            Object farmId=verified.get("farmId");
             if(farmId!=null){old.forEach(p->p.farmId=UUID.fromString(farmId.toString()));plantings.saveAll(old);}
         }
         return found;
     }
-    @GetMapping("/crops/plots/{plotId}/active") Map<String,Object> active(@PathVariable UUID plotId,@RequestParam String stage,@AuthenticationPrincipal Jwt jwt){var p=plantings.findFirstByPlotIdAndOwnerSubOrderByPlantedOnDesc(plotId,jwt.getSubject()).orElseThrow(()->new org.springframework.web.server.ResponseStatusException(HttpStatus.NOT_FOUND,"No planting recorded for this plot"));var c=crops.findById(p.cropId).orElseThrow();var k=kc.findByCropIdAndStageIgnoreCase(c.id,stage).orElseThrow(()->new org.springframework.web.server.ResponseStatusException(HttpStatus.NOT_FOUND,"Kc stage not found"));return Map.of("plotId",plotId,"cropId",c.id,"cropName",c.name,"plantedOn",p.plantedOn,"stage",k.stage,"kc",k.kc,"source",c.source);}
+    @GetMapping("/crops/search")
+    org.springframework.data.domain.Page<CropView> search(@RequestParam(defaultValue="") String query,
+            @RequestParam(defaultValue="0") int page, @RequestParam(defaultValue="20") int size) {
+        if (page < 0 || size < 1 || size > 100) throw error(HttpStatus.BAD_REQUEST,"Invalid page or size");
+        return crops.findByNameContainingIgnoreCaseOrderById(query.trim(),
+                org.springframework.data.domain.PageRequest.of(page,size)).map(this::cropView);
+    }
+
+    @GetMapping("/crops/{id}")
+    CropView detail(@PathVariable Long id) { return cropView(crop(id)); }
+
+    @GetMapping("/crops/{id}/kc-stages")
+    List<KcView> stages(@PathVariable Long id) { return detail(id).kcStages(); }
+
+    private Planting activePlanting(UUID plotId, Jwt jwt) {
+        farm.ownedPlot(plotId);
+        return plantings.findByActivePlotIdAndOwnerSub(plotId,jwt.getSubject())
+                .orElseThrow(() -> error(HttpStatus.NOT_FOUND,"No active planting"));
+    }
+
+    record DailyKcView(UUID plotId, Long cropId, String cropName, LocalDate plantedOn,
+                       int daysSincePlanting, String stage, BigDecimal kc) {}
+
+    @GetMapping("/crops/plots/{plotId}/daily-kc")
+    DailyKcView dailyKc(@PathVariable UUID plotId, @AuthenticationPrincipal Jwt jwt) {
+        var planting = activePlanting(plotId,jwt);
+        var crop = crop(planting.cropId);
+        var today = LocalDate.now(java.time.ZoneId.of("Africa/Tunis"));
+        var day = CropSeason.hasSeason(crop) ? CropSeason.day(crop,planting.plantedOn,today) : null;
+        if (day == null) throw error(HttpStatus.UNPROCESSABLE_CONTENT,"No coefficient for this day");
+        return new DailyKcView(plotId,crop.id,crop.name,planting.plantedOn,day.dayIndex()-1,day.stage(),day.kc());
+    }
+
+    @GetMapping(value="/crops/plots/{plotId}/active",params="!stage")
+    Map<String,Object> current(@PathVariable UUID plotId, @RequestParam(defaultValue="6") BigDecimal et0,
+                               @AuthenticationPrincipal Jwt jwt) {
+        if (et0.signum()<0) throw error(HttpStatus.BAD_REQUEST,"ET0 must be nonnegative");
+        var day = dailyKc(plotId,jwt);
+        return Map.of("plotId",plotId,"cropId",day.cropId(),"cropName",day.cropName(),"plantedOn",day.plantedOn(),
+                "daysSincePlanting",day.daysSincePlanting(),"currentStage",day.stage(),"kc",day.kc(),
+                "et0",et0,"et",day.kc().multiply(et0),"source",crop(day.cropId()).source);
+    }
+
+    @GetMapping(value="/crops/plots/{plotId}/active",params="stage")
+    Map<String,Object> active(@PathVariable UUID plotId,@RequestParam String stage,@AuthenticationPrincipal Jwt jwt) {
+        var p=activePlanting(plotId,jwt);
+        var c=crop(p.cropId);
+        var k=kc.findByCropIdAndStageIgnoreCase(c.id,stage).orElseThrow(()->error(HttpStatus.NOT_FOUND,"Kc stage not found"));
+        return Map.of("plotId",plotId,"cropId",c.id,"cropName",c.name,"plantedOn",p.plantedOn,"stage",k.stage,"kc",k.kc,"source",c.source);
+    }
 }
 
 @org.springframework.context.annotation.Configuration
