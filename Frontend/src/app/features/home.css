@@ -1,6 +1,7 @@
 :host {
   display: block;
-  max-width: 1120px;
+  isolation: isolate;
+  max-width: 1240px;
   margin: 0 auto;
   padding: 0 28px;
 }

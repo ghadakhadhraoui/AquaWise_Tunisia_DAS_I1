@@ -83,7 +83,7 @@ li i {
 }
 .cluster {
   position: relative;
-  flex: 1 0 72px;
+  flex: 1 0 var(--group, 72px);
   max-width: 200px;
   outline-offset: -2px;
   border-radius: 4px;

@@ -1,0 +1,93 @@
+/* The parent stays still and fades the lines: strong at the edges and corners, nothing behind the page title. */
+:host {
+  position: fixed;
+  inset: 0;
+  left: var(--side, 0px);
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  contain: strict;
+  mask-image:
+    radial-gradient(ellipse 46% 70% at 100% 100%, #000 15%, transparent 100%),
+    radial-gradient(ellipse 38% 62% at 0% 100%, #000 10%, transparent 100%),
+    radial-gradient(ellipse 42% 60% at 100% 0%, #000 5%, transparent 100%),
+    linear-gradient(to left, #000, transparent 15%),
+    linear-gradient(to right, rgb(0 0 0 / 70%), transparent 9%);
+}
+
+:host(.sides) {
+  mask-image:
+    linear-gradient(to left, #000, transparent max(8%, 50vw - 580px)),
+    linear-gradient(to right, #000, transparent max(8%, 50vw - 580px));
+}
+
+/* Each layer is larger than the screen, so its border never enters while it moves. */
+i {
+  position: absolute;
+  inset: -120px;
+  background: var(--contour-near);
+  mask: url('/assets/v2/contours.svg') 0 0 / 1500px 1100px;
+  animation: drift 48s linear infinite;
+  will-change: transform;
+}
+.far {
+  background: var(--contour-far);
+  mask-position: 420px 260px;
+  mask-size: 2100px 1540px;
+  animation: drift 60s linear infinite reverse;
+}
+
+/* A closed, slightly oval path: it never jumps and never turns back suddenly. */
+@keyframes drift {
+  0%,
+  100% {
+    transform: translate3d(64px, 0, 0) rotate(0deg);
+  }
+  12.5% {
+    transform: translate3d(45px, 34px, 0) rotate(0.5deg);
+  }
+  25% {
+    transform: translate3d(0, 48px, 0) rotate(0.7deg);
+  }
+  37.5% {
+    transform: translate3d(-45px, 34px, 0) rotate(0.5deg);
+  }
+  50% {
+    transform: translate3d(-64px, 0, 0) rotate(0deg);
+  }
+  62.5% {
+    transform: translate3d(-45px, -34px, 0) rotate(-0.5deg);
+  }
+  75% {
+    transform: translate3d(0, -48px, 0) rotate(-0.7deg);
+  }
+  87.5% {
+    transform: translate3d(45px, -34px, 0) rotate(-0.5deg);
+  }
+}
+
+:host-context([data-motion='off']) i {
+  animation: none;
+  will-change: auto;
+}
+@media (prefers-reduced-motion: reduce) {
+  .near,
+  .far {
+    animation: none;
+    will-change: auto;
+  }
+}
+/* Phones and small tablets: one still layer, for the battery and because the content fills the screen. */
+@media (max-width: 900px) {
+  :host {
+    opacity: 0.6;
+  }
+  .near,
+  .far {
+    animation: none;
+    will-change: auto;
+  }
+  .far {
+    display: none;
+  }
+}

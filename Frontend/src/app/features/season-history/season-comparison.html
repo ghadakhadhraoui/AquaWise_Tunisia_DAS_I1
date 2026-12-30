@@ -83,50 +83,52 @@
     }
   </p>
 
-  <aw-bar-chart
-    [title]="(volume() === 'grossM3' ? 'Water to apply' : 'Crop water use') + ', shared months'"
-    unit="m³"
-    [groups]="groups()"
-    [series]="series()"
-  />
+  <div class="chart-and-table">
+    <aw-bar-chart
+      [title]="(volume() === 'grossM3' ? 'Water to apply' : 'Crop water use') + ', shared months'"
+      unit="m³"
+      [groups]="groups()"
+      [series]="series()"
+    />
 
-  <div class="tablewrap">
-    <table>
-      <thead>
-        <tr>
-          <th>Month</th>
-          <th class="num">A (m³)</th>
-          <th class="num">B (m³)</th>
-          <th class="num">B − A (m³)</th>
-          <th class="num">B − A (%)</th>
-          <th>Inputs of the month that changed</th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (month of r.months; track month.firstMonth) {
-          @let d = month[volume()];
+    <div class="tablewrap">
+      <table>
+        <thead>
           <tr>
-            <td>{{ pair(month) }}</td>
-            <td class="num">{{ d.first == null ? 'Unknown' : (d.first | number: '1.2-2') }}</td>
-            <td class="num">{{ d.second == null ? 'Unknown' : (d.second | number: '1.2-2') }}</td>
-            <td class="num">{{ d.change == null ? 'Unknown' : (d.change | number: '1.2-2') }}</td>
-            <td class="num">
-              {{ d.changePercent == null ? '—' : (d.changePercent | number: '1.1-2') }}
-            </td>
-            <td class="wrap">
-              @for (change of month.changedInputs; track change.field) {
-                <div>
-                  {{ field(change) }}: {{ value(change, change.first) }} →
-                  {{ value(change, change.second) }}
-                </div>
-              } @empty {
-                None
-              }
-            </td>
+            <th>Month</th>
+            <th class="num">A (m³)</th>
+            <th class="num">B (m³)</th>
+            <th class="num">B − A (m³)</th>
+            <th class="num">B − A (%)</th>
+            <th>Inputs of the month that changed</th>
           </tr>
-        }
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          @for (month of r.months; track month.firstMonth) {
+            @let d = month[volume()];
+            <tr>
+              <td>{{ pair(month) }}</td>
+              <td class="num">{{ d.first == null ? 'Unknown' : (d.first | number: '1.2-2') }}</td>
+              <td class="num">{{ d.second == null ? 'Unknown' : (d.second | number: '1.2-2') }}</td>
+              <td class="num">{{ d.change == null ? 'Unknown' : (d.change | number: '1.2-2') }}</td>
+              <td class="num">
+                {{ d.changePercent == null ? '—' : (d.changePercent | number: '1.1-2') }}
+              </td>
+              <td class="wrap">
+                @for (change of month.changedInputs; track change.field) {
+                  <div>
+                    {{ field(change) }}: {{ value(change, change.first) }} →
+                    {{ value(change, change.second) }}
+                  </div>
+                } @empty {
+                  None
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
   </div>
 </aw-card>
 

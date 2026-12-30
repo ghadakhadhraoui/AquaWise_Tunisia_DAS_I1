@@ -3,11 +3,12 @@ import { Router, RouterLink } from '@angular/router';
 import { account } from '../core/login';
 import { ThemeService } from '../core/theme';
 import { MENU } from '../layout/menu';
+import { Backdrop } from '../layout/backdrop';
 import { Icon } from '../shared/icon';
 
 /** Public first page. It explains the application and leads to the workspace. */
 @Component({
-  imports: [RouterLink, Icon],
+  imports: [RouterLink, Icon, Backdrop],
   templateUrl: './home.html',
   styleUrl: './home.css',
 })

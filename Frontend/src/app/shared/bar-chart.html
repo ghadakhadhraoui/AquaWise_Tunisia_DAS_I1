@@ -19,7 +19,7 @@
       }
     </div>
     <div class="scroller" #scroller (scroll)="hide()">
-      <div class="canvas">
+      <div class="canvas" [style.--group]="groups().length > 7 ? '42px' : null">
         <div class="rules" aria-hidden="true">
           @for (value of ticks(); track value) {
             <i [class.zero]="value === 0" [style.bottom.%]="percent(value)"></i>

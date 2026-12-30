@@ -140,106 +140,108 @@
             >
           </aw-card>
 
-          <aw-card title="Next seven days">
-            @if (forecast(); as week) {
-              <span card-actions class="badge" [class.warn]="week.demoData || week.stale">{{
-                forecastLabel(week)
-              }}</span>
-            }
-            @if (forecastLoading()) {
-              <p class="loading" role="status">Loading the forecast…</p>
-            }
-            @if (forecastError()) {
-              <p class="notice warn" role="alert">
-                {{ forecastError() }}
-                <button class="btn small" (click)="loadForecast()">Try again</button>
-              </p>
-            }
-            @if (forecast(); as week) {
-              <div class="tablewrap">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>Day</th>
-                      <th class="num">Maximum (°C)</th>
-                      <th class="num">Rain (mm)</th>
-                      <th class="num">ET₀ (mm)</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    @for (day of week.days; track day.date) {
-                      <tr>
-                        <td>{{ day.date | date: 'EEE d MMM' }}</td>
-                        <td class="num">{{ day.temperatureC ?? '—' }}</td>
-                        <td class="num">{{ day.rainMm ?? '—' }}</td>
-                        <td class="num">{{ day.et0Mm ?? '—' }}</td>
-                      </tr>
-                    }
-                  </tbody>
-                </table>
-              </div>
-              <small class="source">
-                @if (week.demoData) {
-                  Source: {{ week.provider }}
-                } @else {
-                  Weather data by
-                  <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a
-                  >, {{ week.fetchedAt | date: 'd MMM y, HH:mm' : 'UTC' }} UTC
-                }
-              </small>
-            }
-          </aw-card>
-
-          <aw-card
-            title="Evapotranspiration of past years"
-            subtitle="ET₀ by month, in low, typical and high years. Past values, not a prediction."
-          >
-            @if (climateError()) {
-              <p class="notice warn" role="alert">{{ climateError() }}</p>
-            } @else if (!climate()) {
-              <p class="loading" role="status">Reading the past years…</p>
-            }
-            @if (climate(); as past) {
-              <aw-bar-chart
-                title="ET₀ by month"
-                unit="mm"
-                [groups]="climateGroups()"
-                [series]="climateSeries()"
-              />
-              <details>
-                <summary>Values and typical rain</summary>
+          <div class="side-by-side">
+            <aw-card title="Next seven days">
+              @if (forecast(); as week) {
+                <span card-actions class="badge" [class.warn]="week.demoData || week.stale">{{
+                  forecastLabel(week)
+                }}</span>
+              }
+              @if (forecastLoading()) {
+                <p class="loading" role="status">Loading the forecast…</p>
+              }
+              @if (forecastError()) {
+                <p class="notice warn" role="alert">
+                  {{ forecastError() }}
+                  <button class="btn small" (click)="loadForecast()">Try again</button>
+                </p>
+              }
+              @if (forecast(); as week) {
                 <div class="tablewrap">
                   <table>
                     <thead>
                       <tr>
-                        <th>Month</th>
-                        <th class="num">Low ET₀ (mm)</th>
-                        <th class="num">Typical ET₀ (mm)</th>
-                        <th class="num">High ET₀ (mm)</th>
-                        <th class="num">Typical rain (mm)</th>
+                        <th>Day</th>
+                        <th class="num">Maximum (°C)</th>
+                        <th class="num">Rain (mm)</th>
+                        <th class="num">ET₀ (mm)</th>
                       </tr>
                     </thead>
                     <tbody>
-                      @for (month of past.months; track month.month) {
+                      @for (day of week.days; track day.date) {
                         <tr>
-                          <td>{{ monthName(month.month) }}</td>
-                          <td class="num">{{ month.et0LowMm?.toFixed(0) ?? '—' }}</td>
-                          <td class="num">{{ month.et0TypicalMm?.toFixed(0) ?? '—' }}</td>
-                          <td class="num">{{ month.et0HighMm?.toFixed(0) ?? '—' }}</td>
-                          <td class="num">{{ month.rainTypicalMm?.toFixed(0) ?? '—' }}</td>
+                          <td>{{ day.date | date: 'EEE d MMM' }}</td>
+                          <td class="num">{{ day.temperatureC ?? '—' }}</td>
+                          <td class="num">{{ day.rainMm ?? '—' }}</td>
+                          <td class="num">{{ day.et0Mm ?? '—' }}</td>
                         </tr>
                       }
                     </tbody>
                   </table>
                 </div>
-              </details>
-              <small class="source"
-                >Source: {{ past.demoData ? 'Simulated, ' : '' }}{{ past.provider }},
-                {{ past.fromYear }}–{{ past.toYear }}</small
-              >
-            }
-          </aw-card>
+                <small class="source">
+                  @if (week.demoData) {
+                    Source: {{ week.provider }}
+                  } @else {
+                    Weather data by
+                    <a href="https://open-meteo.com/" target="_blank" rel="noopener"
+                      >Open-Meteo.com</a
+                    >, {{ week.fetchedAt | date: 'd MMM y, HH:mm' : 'UTC' }} UTC
+                  }
+                </small>
+              }
+            </aw-card>
 
+            <aw-card
+              title="Evapotranspiration of past years"
+              subtitle="ET₀ by month, in low, typical and high years. Past values, not a prediction."
+            >
+              @if (climateError()) {
+                <p class="notice warn" role="alert">{{ climateError() }}</p>
+              } @else if (!climate()) {
+                <p class="loading" role="status">Reading the past years…</p>
+              }
+              @if (climate(); as past) {
+                <aw-bar-chart
+                  title="ET₀ by month"
+                  unit="mm"
+                  [groups]="climateGroups()"
+                  [series]="climateSeries()"
+                />
+                <details>
+                  <summary>Values and typical rain</summary>
+                  <div class="tablewrap">
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>Month</th>
+                          <th class="num">Low ET₀ (mm)</th>
+                          <th class="num">Typical ET₀ (mm)</th>
+                          <th class="num">High ET₀ (mm)</th>
+                          <th class="num">Typical rain (mm)</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        @for (month of past.months; track month.month) {
+                          <tr>
+                            <td>{{ monthName(month.month) }}</td>
+                            <td class="num">{{ month.et0LowMm?.toFixed(0) ?? '—' }}</td>
+                            <td class="num">{{ month.et0TypicalMm?.toFixed(0) ?? '—' }}</td>
+                            <td class="num">{{ month.et0HighMm?.toFixed(0) ?? '—' }}</td>
+                            <td class="num">{{ month.rainTypicalMm?.toFixed(0) ?? '—' }}</td>
+                          </tr>
+                        }
+                      </tbody>
+                    </table>
+                  </div>
+                </details>
+                <small class="source"
+                  >Source: {{ past.demoData ? 'Simulated, ' : '' }}{{ past.provider }},
+                  {{ past.fromYear }}–{{ past.toYear }}</small
+                >
+              }
+            </aw-card>
+          </div>
           <aw-card title="Soil and usual rain">
             <a card-actions class="btn quiet" routerLink="/weather-soil">Weather &amp; Soil</a>
             <dl class="stats compact">

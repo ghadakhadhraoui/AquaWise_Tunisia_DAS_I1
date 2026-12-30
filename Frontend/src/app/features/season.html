@@ -304,54 +304,58 @@
                     >
                   </div>
                 </dl>
-                <aw-bar-chart
-                  [title]="planSeries()[0].name + ' by day'"
-                  unit="m³"
-                  [groups]="planGroups()"
-                  [series]="planSeries()"
-                />
-                <div class="tablewrap">
-                  <table>
-                    <thead>
-                      <tr>
-                        <th>Day</th>
-                        <th class="num">ET₀ (mm)</th>
-                        <th class="num">Kc</th>
-                        <th class="num">Rain (mm)</th>
-                        <th class="num">Crop use (m³)</th>
-                        <th class="num">Water to apply (m³)</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      @for (day of w.days; track day.date) {
+                <div class="chart-and-table">
+                  <aw-bar-chart
+                    [title]="planSeries()[0].name + ' by day'"
+                    unit="m³"
+                    [groups]="planGroups()"
+                    [series]="planSeries()"
+                  />
+                  <div class="tablewrap">
+                    <table>
+                      <thead>
                         <tr>
-                          <td>{{ day.date | date: 'EEE d MMM' }}</td>
-                          <td class="num">{{ day.et0Mm | number: '1.1-1' }}</td>
-                          <td class="num">{{ day.kc | number: '1.2-2' }}</td>
-                          <td class="num">
-                            {{ day.rainMm == null ? '—' : (day.rainMm | number: '1.0-1') }}
-                          </td>
-                          <td class="num">{{ day.cropUseM3 | number: '1.1-1' }}</td>
-                          <td class="num">
-                            {{ day.grossM3 == null ? 'Unknown' : (day.grossM3 | number: '1.1-1') }}
-                          </td>
+                          <th>Day</th>
+                          <th class="num">ET₀ (mm)</th>
+                          <th class="num">Kc</th>
+                          <th class="num">Rain (mm)</th>
+                          <th class="num">Crop use (m³)</th>
+                          <th class="num">Water to apply (m³)</th>
                         </tr>
-                      }
-                    </tbody>
-                    <tfoot>
-                      <tr>
-                        <th colspan="4">Total</th>
-                        <th class="num">{{ w.totals.cropUseM3 | number: '1.1-1' }}</th>
-                        <th class="num">
-                          {{
-                            w.totals.grossM3 == null
-                              ? 'Unknown'
-                              : (w.totals.grossM3 | number: '1.1-1')
-                          }}
-                        </th>
-                      </tr>
-                    </tfoot>
-                  </table>
+                      </thead>
+                      <tbody>
+                        @for (day of w.days; track day.date) {
+                          <tr>
+                            <td>{{ day.date | date: 'EEE d MMM' }}</td>
+                            <td class="num">{{ day.et0Mm | number: '1.1-1' }}</td>
+                            <td class="num">{{ day.kc | number: '1.2-2' }}</td>
+                            <td class="num">
+                              {{ day.rainMm == null ? '—' : (day.rainMm | number: '1.0-1') }}
+                            </td>
+                            <td class="num">{{ day.cropUseM3 | number: '1.1-1' }}</td>
+                            <td class="num">
+                              {{
+                                day.grossM3 == null ? 'Unknown' : (day.grossM3 | number: '1.1-1')
+                              }}
+                            </td>
+                          </tr>
+                        }
+                      </tbody>
+                      <tfoot>
+                        <tr>
+                          <th colspan="4">Total</th>
+                          <th class="num">{{ w.totals.cropUseM3 | number: '1.1-1' }}</th>
+                          <th class="num">
+                            {{
+                              w.totals.grossM3 == null
+                                ? 'Unknown'
+                                : (w.totals.grossM3 | number: '1.1-1')
+                            }}
+                          </th>
+                        </tr>
+                      </tfoot>
+                    </table>
+                  </div>
                 </div>
                 @if (versions().length) {
                   <div class="tablewrap revisions">
@@ -408,200 +412,202 @@
 
       @case ('supply') {
         @if (supply(); as s) {
-          <aw-card
-            [title]="s.source.name"
-            [subtitle]="
-              s.source.hasStorage
-                ? 'Basin' +
-                  (s.source.capacityM3 ? ' of ' + (s.source.capacityM3 | number) + ' m³' : '')
-                : 'Water turns, without storage'
-            "
-          >
-            <dl class="stats">
-              @if (s.source.hasStorage) {
-                <div>
-                  <dt>Water in the basin</dt>
-                  <dd>
+          <div class="side-by-side">
+            <aw-card
+              [title]="s.source.name"
+              [subtitle]="
+                s.source.hasStorage
+                  ? 'Basin' +
+                    (s.source.capacityM3 ? ' of ' + (s.source.capacityM3 | number) + ' m³' : '')
+                  : 'Water turns, without storage'
+              "
+            >
+              <dl class="stats">
+                @if (s.source.hasStorage) {
+                  <div>
+                    <dt>Water in the basin</dt>
+                    <dd>
+                      @if (s.latestReading; as r) {
+                        {{ r.volumeM3 | number: '1.0-1' }} <small>m³</small>
+                      } @else {
+                        Unknown
+                      }
+                    </dd>
                     @if (s.latestReading; as r) {
-                      {{ r.volumeM3 | number: '1.0-1' }} <small>m³</small>
-                    } @else {
-                      Unknown
+                      <span class="hint">{{ r.readAt | date: 'd MMM, HH:mm' : '+0100' }}</span>
                     }
-                  </dd>
-                  @if (s.latestReading; as r) {
-                    <span class="hint">{{ r.readAt | date: 'd MMM, HH:mm' : '+0100' }}</span>
+                  </div>
+                }
+                @if (s.storageProjection; as projection) {
+                  @if (projection.status === 'PROJECTED') {
+                    <div>
+                      <dt>With received water only</dt>
+                      <dd [class.short]="projection.confirmedOnly!.firstUncoveredDate">
+                        {{
+                          projection.confirmedOnly!.firstUncoveredDate
+                            ? 'Not enough on ' +
+                              (projection.confirmedOnly!.firstUncoveredDate | date: 'd MMM')
+                            : 'Lasts to the end of the plan'
+                        }}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>With expected deliveries</dt>
+                      <dd [class.short]="projection.withExpected!.firstUncoveredDate">
+                        {{
+                          projection.withExpected!.firstUncoveredDate
+                            ? 'Not enough on ' +
+                              (projection.withExpected!.firstUncoveredDate | date: 'd MMM')
+                            : 'Lasts to the end of the plan'
+                        }}
+                      </dd>
+                    </div>
                   }
-                </div>
-              }
-              @if (s.storageProjection; as projection) {
-                @if (projection.status === 'PROJECTED') {
+                }
+                @if (s.plannedDemandContext; as demand) {
                   <div>
-                    <dt>With received water only</dt>
-                    <dd [class.short]="projection.confirmedOnly!.firstUncoveredDate">
-                      {{
-                        projection.confirmedOnly!.firstUncoveredDate
-                          ? 'Not enough on ' +
-                            (projection.confirmedOnly!.firstUncoveredDate | date: 'd MMM')
-                          : 'Lasts to the end of the plan'
-                      }}
+                    <dt>Planned water</dt>
+                    <dd>
+                      @if (demand.grossM3 == null) {
+                        Unknown
+                      } @else {
+                        {{ demand.grossM3 | number: '1.0-1' }} <small>m³</small>
+                      }
                     </dd>
-                  </div>
-                  <div>
-                    <dt>With expected deliveries</dt>
-                    <dd [class.short]="projection.withExpected!.firstUncoveredDate">
-                      {{
-                        projection.withExpected!.firstUncoveredDate
-                          ? 'Not enough on ' +
-                            (projection.withExpected!.firstUncoveredDate | date: 'd MMM')
-                          : 'Lasts to the end of the plan'
-                      }}
-                    </dd>
+                    <span class="hint"
+                      >{{ demand.from | date: 'd MMM' }} to {{ demand.to | date: 'd MMM' }}</span
+                    >
                   </div>
                 }
+              </dl>
+              @if (s.storageProjection && s.storageProjection.status !== 'PROJECTED') {
+                @for (key of s.storageProjection.missing; track key) {
+                  <p class="notice warn">{{ missing(key) }}</p>
+                }
               }
-              @if (s.plannedDemandContext; as demand) {
-                <div>
-                  <dt>Planned water</dt>
-                  <dd>
-                    @if (demand.grossM3 == null) {
-                      Unknown
-                    } @else {
-                      {{ demand.grossM3 | number: '1.0-1' }} <small>m³</small>
-                    }
-                  </dd>
-                  <span class="hint"
-                    >{{ demand.from | date: 'd MMM' }} to {{ demand.to | date: 'd MMM' }}</span
-                  >
-                </div>
-              }
-            </dl>
-            @if (s.storageProjection && s.storageProjection.status !== 'PROJECTED') {
-              @for (key of s.storageProjection.missing; track key) {
-                <p class="notice warn">{{ missing(key) }}</p>
-              }
-            }
-            <div class="split">
-              @if (s.source.hasStorage) {
-                <form (ngSubmit)="read()">
+              <div class="split">
+                @if (s.source.hasStorage) {
+                  <form (ngSubmit)="read()">
+                    <label class="field"
+                      >Basin level now (m³)<input
+                        name="level"
+                        type="number"
+                        min="0"
+                        step="any"
+                        [(ngModel)]="level"
+                    /></label>
+                    <button class="btn" [disabled]="!!busy() || level == null">Save level</button>
+                  </form>
+                }
+                <form (ngSubmit)="addTurn()">
                   <label class="field"
-                    >Basin level now (m³)<input
-                      name="level"
-                      type="number"
-                      min="0"
-                      step="any"
-                      [(ngModel)]="level"
+                    >Next delivery<input name="date" type="date" [(ngModel)]="turn.date"
                   /></label>
-                  <button class="btn" [disabled]="!!busy() || level == null">Save level</button>
+                  <label class="field"
+                    >Volume (m³), if known<input
+                      name="volume"
+                      type="number"
+                      min="0.1"
+                      step="any"
+                      [(ngModel)]="turn.volume"
+                  /></label>
+                  <button class="btn" [disabled]="!!busy() || !turn.date">Add delivery</button>
                 </form>
-              }
-              <form (ngSubmit)="addTurn()">
-                <label class="field"
-                  >Next delivery<input name="date" type="date" [(ngModel)]="turn.date"
-                /></label>
-                <label class="field"
-                  >Volume (m³), if known<input
-                    name="volume"
-                    type="number"
-                    min="0.1"
-                    step="any"
-                    [(ngModel)]="turn.volume"
-                /></label>
-                <button class="btn" [disabled]="!!busy() || !turn.date">Add delivery</button>
-              </form>
-            </div>
-          </aw-card>
-          <aw-card title="Deliveries">
-            @if (s.deliveries.length) {
-              <div class="tablewrap stackable">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>Date</th>
-                      <th>Status</th>
-                      <th class="num">Volume (m³)</th>
-                      <th><span class="visually-hidden">Actions</span></th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    @for (item of s.deliveries; track item.id) {
-                      <tr>
-                        <td class="row-title">{{ item.expectedDate | date: 'EEE d MMM' }}</td>
-                        <td data-label="Status">
-                          <span
-                            class="badge"
-                            [class.ok]="item.status === 'RECEIVED'"
-                            [class.warn]="item.status === 'OVERDUE'"
-                            >{{ item.status | titlecase }}</span
-                          >
-                          @if (item.daysLate > 0) {
-                            <small
-                              >{{ item.daysLate }} day{{
-                                item.daysLate === 1 ? '' : 's'
-                              }}
-                              late</small
-                            >
-                          }
-                        </td>
-                        <td class="num" data-label="Volume (m³)">
-                          {{
-                            (item.status === 'RECEIVED'
-                              ? item.receivedVolumeM3
-                              : item.expectedVolumeM3) == null
-                              ? 'Unknown'
-                              : ((item.status === 'RECEIVED'
-                                  ? item.receivedVolumeM3
-                                  : item.expectedVolumeM3
-                                ) | number: '1.0-1')
-                          }}
-                        </td>
-                        <td>
-                          <div class="received">
-                            @if (item.status !== 'RECEIVED') {
-                              <input
-                                type="number"
-                                min="0.1"
-                                step="any"
-                                placeholder="m³"
-                                [attr.aria-label]="'Volume received for ' + item.expectedDate"
-                                [ngModel]="
-                                  item.id in received ? received[item.id] : item.expectedVolumeM3
-                                "
-                                (ngModelChange)="received[item.id] = $event"
-                              />
-                              <button
-                                class="btn small"
-                                [disabled]="!!busy()"
-                                (click)="confirmTurn(item.id, item.expectedVolumeM3)"
-                              >
-                                Received today
-                              </button>
-                            }
-                            <button
-                              class="btn small danger"
-                              [disabled]="!!busy()"
-                              (click)="removeTurn(item.id)"
-                            >
-                              Delete
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    }
-                  </tbody>
-                </table>
               </div>
-            } @else {
-              <p class="muted">No delivery declared.</p>
-            }
-            <details class="how">
-              <summary>How the supply is calculated</summary>
-              <ul class="notes">
-                @for (note of s.notes; track note) {
-                  <li>{{ note }}</li>
-                }
-              </ul>
-            </details>
-          </aw-card>
+            </aw-card>
+            <aw-card title="Deliveries">
+              @if (s.deliveries.length) {
+                <div class="tablewrap stackable">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Date</th>
+                        <th>Status</th>
+                        <th class="num">Volume (m³)</th>
+                        <th><span class="visually-hidden">Actions</span></th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      @for (item of s.deliveries; track item.id) {
+                        <tr>
+                          <td class="row-title">{{ item.expectedDate | date: 'EEE d MMM' }}</td>
+                          <td data-label="Status">
+                            <span
+                              class="badge"
+                              [class.ok]="item.status === 'RECEIVED'"
+                              [class.warn]="item.status === 'OVERDUE'"
+                              >{{ item.status | titlecase }}</span
+                            >
+                            @if (item.daysLate > 0) {
+                              <small
+                                >{{ item.daysLate }} day{{
+                                  item.daysLate === 1 ? '' : 's'
+                                }}
+                                late</small
+                              >
+                            }
+                          </td>
+                          <td class="num" data-label="Volume (m³)">
+                            {{
+                              (item.status === 'RECEIVED'
+                                ? item.receivedVolumeM3
+                                : item.expectedVolumeM3) == null
+                                ? 'Unknown'
+                                : ((item.status === 'RECEIVED'
+                                    ? item.receivedVolumeM3
+                                    : item.expectedVolumeM3
+                                  ) | number: '1.0-1')
+                            }}
+                          </td>
+                          <td>
+                            <div class="received">
+                              @if (item.status !== 'RECEIVED') {
+                                <input
+                                  type="number"
+                                  min="0.1"
+                                  step="any"
+                                  placeholder="m³"
+                                  [attr.aria-label]="'Volume received for ' + item.expectedDate"
+                                  [ngModel]="
+                                    item.id in received ? received[item.id] : item.expectedVolumeM3
+                                  "
+                                  (ngModelChange)="received[item.id] = $event"
+                                />
+                                <button
+                                  class="btn small"
+                                  [disabled]="!!busy()"
+                                  (click)="confirmTurn(item.id, item.expectedVolumeM3)"
+                                >
+                                  Received today
+                                </button>
+                              }
+                              <button
+                                class="btn small danger"
+                                [disabled]="!!busy()"
+                                (click)="removeTurn(item.id)"
+                              >
+                                Delete
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+              } @else {
+                <p class="muted">No delivery declared.</p>
+              }
+              <details class="how">
+                <summary>How the supply is calculated</summary>
+                <ul class="notes">
+                  @for (note of s.notes; track note) {
+                    <li>{{ note }}</li>
+                  }
+                </ul>
+              </details>
+            </aw-card>
+          </div>
         } @else if (loaded()) {
           <aw-card
             title="Declare your water source"
@@ -663,48 +669,50 @@
             @if (season(); as year) {
               @if (year.months.length) {
                 <div class="result">
-                  <aw-bar-chart
-                    [title]="
-                      year.volumeBasis === 'CROP_USE_M3'
-                        ? 'Crop water use by month'
-                        : 'Water to apply by month'
-                    "
-                    unit="m³"
-                    [groups]="seasonGroups()"
-                    [series]="seasonSeries()"
-                  />
-                  <div class="tablewrap">
-                    <table>
-                      <thead>
-                        <tr>
-                          <th>Month</th>
-                          <th class="num">Crop days</th>
-                          <th class="num">Low (m³)</th>
-                          <th class="num">Typical (m³)</th>
-                          <th class="num">High (m³)</th>
-                          <th class="num">Declared deliveries (m³)</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        @for (month of year.months; track month.month) {
+                  <div class="chart-and-table">
+                    <aw-bar-chart
+                      [title]="
+                        year.volumeBasis === 'CROP_USE_M3'
+                          ? 'Crop water use by month'
+                          : 'Water to apply by month'
+                      "
+                      unit="m³"
+                      [groups]="seasonGroups()"
+                      [series]="seasonSeries()"
+                    />
+                    <div class="tablewrap">
+                      <table>
+                        <thead>
                           <tr>
-                            <td>{{ monthName(month.month) }}</td>
-                            <td class="num">{{ month.seasonDays }}</td>
-                            <td class="num">{{ month.lowM3 | number: '1.0-0' }}</td>
-                            <td class="num">{{ month.typicalM3 | number: '1.0-0' }}</td>
-                            <td class="num">{{ month.highM3 | number: '1.0-0' }}</td>
-                            <td class="num">
-                              {{ month.declaredDeliveriesM3 | number: '1.0-1'
-                              }}{{
-                                month.deliveriesWithUnknownVolume
-                                  ? ' + ' + month.deliveriesWithUnknownVolume + ' unknown'
-                                  : ''
-                              }}
-                            </td>
+                            <th>Month</th>
+                            <th class="num">Crop days</th>
+                            <th class="num">Low (m³)</th>
+                            <th class="num">Typical (m³)</th>
+                            <th class="num">High (m³)</th>
+                            <th class="num">Declared deliveries (m³)</th>
                           </tr>
-                        }
-                      </tbody>
-                    </table>
+                        </thead>
+                        <tbody>
+                          @for (month of year.months; track month.month) {
+                            <tr>
+                              <td>{{ monthName(month.month) }}</td>
+                              <td class="num">{{ month.seasonDays }}</td>
+                              <td class="num">{{ month.lowM3 | number: '1.0-0' }}</td>
+                              <td class="num">{{ month.typicalM3 | number: '1.0-0' }}</td>
+                              <td class="num">{{ month.highM3 | number: '1.0-0' }}</td>
+                              <td class="num">
+                                {{ month.declaredDeliveriesM3 | number: '1.0-1'
+                                }}{{
+                                  month.deliveriesWithUnknownVolume
+                                    ? ' + ' + month.deliveriesWithUnknownVolume + ' unknown'
+                                    : ''
+                                }}
+                              </td>
+                            </tr>
+                          }
+                        </tbody>
+                      </table>
+                    </div>
                   </div>
                   <small class="source"
                     >Climate: {{ year.climateSource

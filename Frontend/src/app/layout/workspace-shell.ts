@@ -5,6 +5,7 @@ import { filter, map } from 'rxjs';
 import { account, signIn } from '../core/login';
 import { ThemeService } from '../core/theme';
 import { Icon } from '../shared/icon';
+import { Backdrop } from './backdrop';
 import { MENU } from './menu';
 
 export const SIDEBAR_KEY = 'aquawise-sidebar';
@@ -12,7 +13,7 @@ export const SIDEBAR_KEY = 'aquawise-sidebar';
 /** Sidebar and header around every page of the workspace. */
 @Component({
   selector: 'aw-workspace-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, Icon],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, Icon, Backdrop],
   templateUrl: './workspace-shell.html',
   styleUrl: './workspace-shell.css',
 })

@@ -12,6 +12,7 @@
 
 .shell {
   --side: var(--sidebar-width);
+  isolation: isolate; /* The background stays above the page colour and below everything else. */
 }
 .collapsed {
   --side: 60px;
@@ -176,9 +177,9 @@ header {
   text-overflow: ellipsis;
 }
 main {
-  max-width: 1280px;
+  max-width: 1600px;
   margin: 0 auto;
-  padding: 26px 32px 56px;
+  padding: 26px clamp(24px, 2.4vw, 44px) 56px;
 }
 
 .menu-button,
