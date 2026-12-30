@@ -12,6 +12,10 @@ import org.springframework.web.bind.annotation.*;
 /** The endpoint written by Emna Dridi, for the plans of the signed-in farmer only. */
 @RestController
 @RequestMapping("/api/water-plans")
+@io.swagger.v3.oas.annotations.responses.ApiResponses({
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Missing or invalid token", content = @io.swagger.v3.oas.annotations.media.Content),
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Access denied", content = @io.swagger.v3.oas.annotations.media.Content)
+})
 @Tag(name = "Water Plans", description = "Plans recus de MS4 par RabbitMQ")
 class WaterPlanController {
     private final PlanDayRepository days;
