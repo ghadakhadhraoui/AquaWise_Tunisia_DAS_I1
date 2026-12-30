@@ -99,6 +99,46 @@ class JournalContextTest {
     }
 
     @Test
+    void deletingAtTheSameRevisionRestoresOverlappingPlansAndPreservesJournal() throws Exception {
+        var messaging = new JournalMessaging(mock(RabbitTemplate.class), plans, processed, candidates, outbox, transactions);
+        UUID older = UUID.randomUUID(), newer = UUID.randomUUID();
+        messaging.receive(planMessage(older, 1, "WaterPlanCreated", 10));
+        messaging.receive(planMessage(newer, 1, "WaterPlanCreated", 11));
+        assertThat(plans.findByPlanId(newer)).hasSize(1);
+        mvc.perform(post("/api/v1/irrigation-records").contentType("application/json")
+            .content("""
+                {"plotId":"%s","date":"%s","volumeM3":12,"note":"applied"}
+                """.formatted(plot, YESTERDAY))).andExpect(status().isCreated());
+        var deletion = planMessage(newer, 1, "WaterPlanDeleted", 12);
+        messaging.receive(deletion);
+        messaging.receive(deletion);
+        messaging.receive(planMessage(newer, 1, "WaterPlanCreated", 11));
+        assertThat(plans.findByPlanId(newer)).isEmpty();
+        assertThat(candidates.findByPlanId(newer)).isEmpty();
+        assertThat(plans.findByPlanId(older)).hasSize(1);
+        messaging.receive(planMessage(older, 1, "WaterPlanDeleted", 13));
+        assertThat(plans.findByPlotIdAndDate(plot, YESTERDAY)).isEmpty();
+        mvc.perform(get("/api/v1/irrigation-records").param("plotId", plot.toString())
+            .param("from", YESTERDAY.toString()).param("to", YESTERDAY.toString()))
+            .andExpect(status().isOk()).andExpect(jsonPath("$[0].note").value("applied"));
+        messaging.receive(planMessage(newer, 2, "WaterPlanRevised", 14));
+        messaging.receive(planMessage(newer, 1, "WaterPlanDeleted", 12));
+        assertThat(plans.findByPlanId(newer)).hasSize(1);
+    }
+
+    private Message planMessage(UUID plan, int revision, String type, int hour) {
+        String days = type.equals("WaterPlanDeleted") ? "[]" :
+            """
+            [{"date":"%s","grossM3":20}]
+            """.formatted(YESTERDAY);
+        String json = """
+            {"eventId":"%s","eventType":"%s","schemaVersion":1,"planId":"%s","revision":%d,
+             "plotId":"%s","days":%s,"occurredAt":"2026-01-01T%d:00:00Z"}
+            """.formatted(UUID.randomUUID(), type, plan, revision, plot, days, hour);
+        return MessageBuilder.withBody(json.getBytes(java.nio.charset.StandardCharsets.UTF_8)).build();
+    }
+
+    @Test
     void aShorterRevisionRemovesItsOldDays() {
         var messaging = new JournalMessaging(mock(RabbitTemplate.class), plans, processed, candidates, outbox, transactions);
         UUID plan = UUID.randomUUID();

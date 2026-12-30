@@ -24,7 +24,8 @@ class JournalRabbitSetup {
         Queue queue = new Queue("ms6.water-plan", true);
         return new Declarables(exchange, queue,
             BindingBuilder.bind(queue).to(exchange).with("water.plan.created"),
-            BindingBuilder.bind(queue).to(exchange).with("water.plan.revised"));
+            BindingBuilder.bind(queue).to(exchange).with("water.plan.revised"),
+            BindingBuilder.bind(queue).to(exchange).with("water.plan.deleted"));
     }
 }
 
@@ -60,13 +61,20 @@ public class JournalMessaging {
         } catch (RuntimeException e) {
             throw new org.springframework.amqp.AmqpRejectAndDontRequeueException("Invalid plan JSON", e);
         }
-        if (event.eventId() == null || event.planId() == null || event.plotId() == null || event.days() == null
+        boolean deletion = event != null && "WaterPlanDeleted".equals(event.eventType());
+        if (event == null || event.eventId() == null || event.planId() == null || event.plotId() == null || event.days() == null
                 || event.schemaVersion() != 1 || event.revision() < 1
-                || !("WaterPlanCreated".equals(event.eventType()) || "WaterPlanRevised".equals(event.eventType()))) {
+                || (deletion && !event.days().isEmpty())
+                || !(deletion || "WaterPlanCreated".equals(event.eventType()) || "WaterPlanRevised".equals(event.eventType()))) {
             throw new org.springframework.amqp.AmqpRejectAndDontRequeueException("Invalid plan event");
         }
         if (processed.existsById(event.eventId())) return;
-        if (!processed.existsByPlanIdAndRevisionGreaterThanEqual(event.planId(), event.revision())) {
+        // A deletion shares the latest revision. Recompute the affected days from all
+        // other plans. Keep the receipt so late revisions cannot bring back deleted days.
+        boolean outdated = deletion
+            ? processed.existsByPlanIdAndRevisionGreaterThan(event.planId(), event.revision())
+            : processed.existsByPlanIdAndRevisionGreaterThanEqual(event.planId(), event.revision());
+        if (!outdated) {
             var previous = candidates.findByPlanId(event.planId());
             Set<LocalDate> affected = new HashSet<>();
             previous.forEach(row -> affected.add(row.date));
