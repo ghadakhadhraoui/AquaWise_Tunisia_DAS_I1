@@ -14,14 +14,12 @@ export class LeafPage {
   readonly result = signal('');
   readonly busy = signal(false);
   private http = inject(HttpClient);
-  readonly laboratory = new FormControl(false, {nonNullable:true});
   private file?: File;
   screen() {
     if (!this.file || this.busy() || !this.plot.value || !this.crop.value) return;
     selectPlot(this.plot.value);
     const body = new FormData();
     body.append('file', this.file);
-    body.append('laboratory', String(this.laboratory.value));
     body.append('plotId', this.plot.value);
     body.append('cropCode', this.crop.value.toUpperCase().replaceAll(' ', '_'));
     this.busy.set(true);

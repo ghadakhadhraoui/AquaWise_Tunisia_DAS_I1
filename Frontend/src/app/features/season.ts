@@ -75,6 +75,13 @@ export class SeasonPage {
   readonly checks = signal<Check[]>([]);
   readonly plantings = signal<Planting[]>([]);
   readonly plan = signal<WeekPlan | null>(null);
+  readonly plans = signal<WeekPlan[]>([]);
+  readonly versions = signal<WeekPlan[]>([]);
+  private readonly endpoint = '/api/ms4/api/v1/water-estimates/week';
+  days: number | null = 7;
+  validLength(): boolean {
+    return this.days !== null && Number.isInteger(this.days) && this.days >= 1 && this.days <= 7;
+  }
   readonly supply = signal<Supply | null>(null);
   readonly season = signal<Season | null>(null);
   readonly plotId = signal('');
@@ -124,13 +131,15 @@ export class SeasonPage {
     this.level = null;
     this.received = {};
     this.turn = {date:this.today,volume:null};
+    this.plans.set([]); this.versions.set([]); this.days = 7; this.startDate = this.today;
     this.checks.set([]); this.plantings.set([]); this.plan.set(null); this.supply.set(null); this.season.set(null);
     const [plantings, plans] = await Promise.all([
       this.get<Planting[]>(`/api/ms3/api/v1/plantings?plotId=${id}`),
       this.get<WeekPlan[]>(`/api/ms4/api/v1/water-estimates/week?plotId=${id}`),
     ]);
     this.plantings.set(plantings);
-    this.plan.set(plans.find(plan => plan.plantingId === this.active()?.publicId) ?? null);
+    this.plans.set(plans.filter(p => p.plantingId === this.active()?.publicId));
+    this.selectWeek(this.plans()[0]?.planId ?? '');
     await this.loadSupply();
   }
 
@@ -175,15 +184,52 @@ export class SeasonPage {
     });
   }
 
+  selectWeek(id: string): void {
+    const saved = this.plans().find(p => p.planId === id) ?? null;
+    this.plan.set(saved);
+    this.versions.set([]);
+    this.startDate = saved?.days[0]?.date ?? this.today;
+    this.days = saved?.days.length ?? 7;
+  }
+
   week(): void {
+    if (!this.validLength() || !this.active() || !this.startDate) return;
+    const date = this.startDate;
+    const current = this.plans().find(p => p.days[0]?.date === date);
+    if (current && !confirm('Recalculate the plan starting ' + date + ' and save a new revision?')) return;
     void this.run('Planning', async () => {
-      const plan = await this.send<WeekPlan>('POST', '/api/ms4/api/v1/water-estimates/week',
-        { plantingId: this.active()!.publicId, startDate: this.startDate, days: 7 });
-      this.plan.set(plan);
-      this.message.set(plan.revision === 1 ? 'Plan saved. MS5 and MS6 receive it from RabbitMQ.' : `Revision ${plan.revision} saved.`);
-      await new Promise(done => setTimeout(done, 1200)); // The event needs a moment to reach MS5
-      await this.loadSupply();
+      const plan = current
+        ? await this.send<WeekPlan>('PUT', this.endpoint + '/' + current.planId, {days: this.days})
+        : await this.send<WeekPlan>('POST', this.endpoint,
+            {plantingId: this.active()!.publicId, startDate: date, days: this.days});
+      this.plans.update(rows => [plan, ...rows.filter(row => row.planId !== plan.planId)]);
+      this.selectWeek(plan.planId);
+      this.message.set('Revision ' + plan.revision + ' saved. Budget and journal updates can take a moment.');
+      await this.refreshSupply();
     });
+  }
+
+  history(plan: WeekPlan): void {
+    void this.run('Loading history', async () => {
+      this.versions.set(await this.get<WeekPlan[]>(this.endpoint + '/' + plan.planId + '/revisions'));
+    });
+  }
+
+  removeWeek(plan: WeekPlan): void {
+    if (!confirm('Delete the plan starting ' + plan.days[0].date + '? Recorded irrigation will be kept.')) return;
+    void this.run('Deleting', async () => {
+      await this.send('DELETE', this.endpoint + '/' + plan.planId);
+      this.plans.update(rows => rows.filter(row => row.planId !== plan.planId));
+      this.selectWeek(this.plans()[0]?.planId ?? '');
+      this.message.set('Plan deleted. Refresh the budget after the change reaches MS5.');
+      await this.refreshSupply();
+    });
+  }
+
+  private async refreshSupply(): Promise<void> {
+    await new Promise(done => setTimeout(done, 1200));
+    try { await this.loadSupply(); }
+    catch { this.supply.set(null); this.error.set('MS5 could not refresh the budget. The plan change was saved.'); }
   }
 
   addSource(): void {

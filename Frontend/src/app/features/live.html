@@ -1,6 +1,7 @@
 <aw-heading [title]="planner ? 'Water Planner' : journal ? 'Irrigation Journal' : 'Live irrigation'" description="Compare a daily plan with the water you applied.">
   @if (account()) { <a class="btn" href="/ms2-environment">Environment &amp; alerts</a> <button class="btn" (click)="signOut()">Sign out · {{ account() }}</button> }
 </aw-heading>
+@if (planner) { <a class="btn" routerLink="/season-supply">Weekly plans and revision history</a> }
 @if (error()) { <strong class="alert" role="alert">{{ error() }}</strong> }
 @if (!account()) {
   <section class="welcome">

@@ -39,14 +39,39 @@
   </aw-card>
 
   @if (active()) {
-    <aw-card title="3 · Water plan for 7 days" subtitle="MS4 multiplies the ET₀ of MS2 by the daily Kc of MS3. Rain is shown separately and is not deducted from gross demand.">
+    <aw-card title="3 · Weekly water plans" subtitle="MS4 multiplies the ET₀ of MS2 by the daily Kc of MS3. Rain is shown separately and is not deducted from gross demand.">
       <div class="fields">
-        <label class="field">First day<input type="date" [min]="today" [(ngModel)]="startDate"></label>
-        <button class="btn primary" [disabled]="!!busy() || !startDate" (click)="week()">{{ plan() ? 'Compute again' : 'Compute the plan' }}</button>
+        <label class="field">Saved plan
+          <select [disabled]="!!busy()" [ngModel]="plan()?.planId ?? ''" (ngModelChange)="selectWeek($event)">
+            <option value="">New plan</option>
+            @for (row of plans(); track row.planId) {
+              <option [value]="row.planId">{{ row.days[0].date }} · {{ row.days.length }} day(s) · v{{ row.revision }}</option>
+            }
+          </select>
+        </label>
+        <label class="field">First day<input type="date" [min]="today" [disabled]="!!busy() || !!plan()" [(ngModel)]="startDate"></label>
+        <label class="field">Days (1–7)<input type="number" min="1" max="7" step="1" [disabled]="!!busy()" [(ngModel)]="days"></label>
+        <button class="btn primary" [disabled]="!!busy() || !startDate || startDate < today || !validLength()" (click)="week()">{{ plan() ? 'Recalculate and save' : 'Save plan' }}</button>
       </div>
       @if (plan(); as w) {
+        <div class="fields">
+          <strong>Saved · {{ w.days[0].date }} · {{ w.days.length }} day(s) · Revision {{ w.revision }}</strong>
+          <button class="btn" [disabled]="!!busy()" (click)="selectWeek('')">New plan</button>
+          <button class="btn" [disabled]="!!busy()" (click)="history(w)">Revision history</button>
+          <button class="btn alert" [disabled]="!!busy()" (click)="removeWeek(w)">Delete plan</button>
+        </div>
+        @if (versions().length) {
+          <div class="tablewrap"><table>
+            <caption>Revision history</caption>
+            <thead><tr><th>Revision</th><th>Days</th><th>Crop use (m³)</th><th>Gross (m³)</th></tr></thead>
+            <tbody>@for (v of versions(); track v.revision) {
+              <tr><td>{{ v.revision }}</td><td>{{ v.days.length }}</td><td>{{ v.totals.cropUseM3 | number:'1.1-2' }}</td>
+              <td>{{ v.totals.grossM3 == null ? 'Unknown' : (v.totals.grossM3 | number:'1.1-2') }}</td></tr>
+            }</tbody>
+          </table></div>
+        }
         <div class="tablewrap"><table>
-          <thead><tr><th>Day</th><th>ET₀ (mm)</th><th>Kc</th><th>Rain (mm)</th><th>Crop use (m³)</th><th>To apply (m³)</th></tr></thead>
+          <thead><tr><th>Day</th><th>ET₀ (mm)</th><th>Kc</th><th>Rain (mm)</th><th>Crop use (m³)</th><th>Estimated gross (m³)</th></tr></thead>
           <tbody>@for (day of w.days; track day.date) {
             <tr><td>{{ day.date | date:'EEE d MMM' }}</td><td>{{ day.et0Mm | number:'1.1-1' }}</td><td>{{ day.kc | number:'1.2-2' }}</td><td>{{ day.rainMm == null ? '—' : (day.rainMm | number:'1.0-1') }}</td>
               <td>{{ day.cropUseM3 | number:'1.1-1' }}</td><td>{{ day.grossM3 == null ? 'Unknown' : (day.grossM3 | number:'1.1-1') }}</td></tr>
