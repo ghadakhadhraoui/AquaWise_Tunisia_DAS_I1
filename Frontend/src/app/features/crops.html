@@ -1,23 +1,76 @@
-<aw-heading title="Crop Advisor" description="Compare crops and check planting conditions on your plot." />
-@if (!account()) { <button class="btn" (click)="signIn('/crop-advisor')">Sign in</button> }
-@else if (error()) { <p role="alert">{{error()}}</p> }
-@else if (!loaded()) { <p>Loading crops…</p> }
-@else {
+<aw-heading
+  title="Crop Advisor"
+  description="Compare crops, then check one against the date, the climate and the soil of your plot."
+/>
+@if (!account()) {
+  <aw-sign-in />
+} @else if (error()) {
+  <p class="notice bad" role="alert">{{ error() }}</p>
+} @else if (!loaded()) {
+  <p class="loading" role="status">Loading crops…</p>
+} @else {
   <aw-card title="Crop catalogue">
-    @if (plots().length) {
-      <label class="field">Plot<select [(ngModel)]="plotId" (ngModelChange)="selectPlot($event)">
-        @for (plot of plots(); track plot.id) { <option [value]="plot.id">{{plot.name}}</option> }
-      </select></label>
-    } @else { <a routerLink="/my-farm">Add a plot to check suitability</a> }
-    <label class="field">Search crops<input type="search" [(ngModel)]="query"></label>
-    <div style="overflow:auto"><table><thead><tr><th>Crop</th><th>Planting months</th><th>Season (days)</th><th>Suitability</th></tr></thead>
-    <tbody>
-    @for (crop of crops(); track crop.id) {
-      @if (crop.name.toLowerCase().includes(query.trim().toLowerCase())) {
-        <tr><td>{{crop.name}}</td><td>{{crop.plantingMonths || 'Unknown'}}</td><td>{{crop.seasonDays ?? 'Unknown'}}</td>
-        <td>@if (plotId && crop.code) { <a routerLink="/season-supply" [queryParams]="{cropId:crop.id}" (click)="selectPlot(plotId)">Check and plant</a> } @else { — }</td></tr>
+    <div class="fields">
+      @if (plots().length) {
+        <label class="field"
+          >Plot
+          <select [(ngModel)]="plotId" (ngModelChange)="selectPlot($event)">
+            @for (plot of plots(); track plot.id) {
+              <option [value]="plot.id">{{ plot.name }}</option>
+            }
+          </select>
+        </label>
       }
-    } @empty { <tr><td colspan="4">No crops available</td></tr> }
-    </tbody></table></div>
+      <label class="field"
+        >Search<input
+          type="search"
+          placeholder="Crop name"
+          [ngModel]="query()"
+          (ngModelChange)="query.set($event)"
+      /></label>
+    </div>
+    @if (!plots().length) {
+      <p class="notice">
+        <a routerLink="/my-farm">Add a plot</a> to check whether a crop suits it.
+      </p>
+    }
+    <div class="tablewrap stackable">
+      <table>
+        <thead>
+          <tr>
+            <th>Crop</th>
+            <th>Planting months</th>
+            <th class="num">Season (days)</th>
+            <th><span class="visually-hidden">Action</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (crop of found(); track crop.id) {
+            <tr>
+              <td class="row-title">{{ crop.name }}</td>
+              <td data-label="Planting months">{{ months(crop.plantingMonths) }}</td>
+              <td class="num" data-label="Season (days)">{{ crop.seasonDays ?? 'Unknown' }}</td>
+              <td>
+                @if (plotId && crop.code) {
+                  <a
+                    class="btn small"
+                    routerLink="/season-supply"
+                    [queryParams]="{ cropId: crop.id }"
+                    (click)="selectPlot(plotId)"
+                    >Check on my plot</a
+                  >
+                } @else {
+                  <span class="muted">No season data</span>
+                }
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="4" class="muted">No crop matches this search.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
   </aw-card>
 }

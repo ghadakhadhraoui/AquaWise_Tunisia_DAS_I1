@@ -41,14 +41,14 @@ describe('seasonProblem', () => {
     expect(seasonProblem(failure(403))).toBe('A farmer account is required.');
     expect(seasonProblem(failure(403, { code: 'ESTIMATE_NOT_OWNED' }))).toContain('another farmer');
     expect(seasonProblem(failure(404, { code: 'ESTIMATE_NOT_FOUND' }))).toContain('no longer');
-    expect(seasonProblem(failure(422, { code: 'CROP_DATA_REFUSED' }))).toContain('closed planting');
+    expect(seasonProblem(failure(422, { code: 'CROP_DATA_REFUSED' }))).toContain('planting is closed');
     expect(
       seasonProblem(
         failure(422, { code: 'KC_MISSING', missing: ['kc 1', 'kc 2', 'kc 3', 'kc 4', 'kc 5'] }),
       ),
     ).toContain('kc 1, kc 2, kc 3 and 2 more');
     const down = seasonProblem(failure(503, { code: 'CLIMATE_SERVICE_UNAVAILABLE' }));
-    expect(down).toContain('MS2');
+    expect(down).toContain('climate service');
     expect(down).toContain('Nothing was saved');
     expect(seasonProblem(failure(0))).toContain('cannot be reached');
   });

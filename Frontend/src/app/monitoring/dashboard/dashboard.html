@@ -1,18 +1,10 @@
 @let summary = store.summary();
-<header class="topbar">
-  <div class="topbar-inner">
-    <div class="brand">
-      <span class="logo" aria-hidden="true">
-        <svg viewBox="0 0 24 24">
-          <path d="M12 2.5c3.6 4.6 6.5 8.4 6.5 11.7a6.5 6.5 0 0 1-13 0C5.5 10.9 8.4 7.1 12 2.5z" />
-        </svg>
-      </span>
-      <div>
-        <h1>AquaWise Tunisia</h1>
-        <p>Microservices observability · local development</p>
-      </div>
-    </div>
-
+<div class="topbar">
+  <nav aria-label="Dashboard sections">
+    @for (section of sections; track section.id) {
+      <a routerLink="/technical/system-monitor" [fragment]="section.id">{{ section.label }}</a>
+    }
+  </nav>
     <div class="controls" role="group" aria-label="Refresh controls">
       <button
         type="button"
@@ -40,14 +32,7 @@
         Refresh now
       </button>
     </div>
-  </div>
-
-  <nav aria-label="Dashboard sections">
-    @for (section of sections; track section.id) {
-      <a routerLink="/technical/system-monitor" [fragment]="section.id">{{ section.label }}</a>
-    }
-  </nav>
-</header>
+</div>
 
 <div class="page">
   @if (!settings.autoRefresh()) {
@@ -60,7 +45,6 @@
   <section id="overview" class="section first" aria-labelledby="overview-title">
     <div class="section-head">
       <div>
-        <p class="eyebrow">System overview</p>
         <h2 id="overview-title">Live status of the AquaWise platform</h2>
         <p>
           Measured from this browser through the API Gateway. Nothing on this page is
@@ -155,7 +139,6 @@
   <section id="services" class="section" aria-labelledby="services-title">
     <div class="section-head">
       <div>
-        <p class="eyebrow">Services</p>
         <h2 id="services-title">Microservices</h2>
         <p>
           Each card checks three independent signals. A service can be reachable yet absent from the
@@ -170,10 +153,14 @@
     </div>
   </section>
 
+  <section class="section" aria-labelledby="connection-title">
+    <div class="section-head"><h2 id="connection-title">Service to service</h2></div>
+    <app-connection-test />
+  </section>
+
   <section id="architecture" class="section" aria-labelledby="architecture-title">
     <div class="section-head">
       <div>
-        <p class="eyebrow">Architecture</p>
         <h2 id="architecture-title">Runtime topology</h2>
         <p>
           Drawn from the live Eureka registry. Select any node for details. The Gateway selects each service instance using the registry.
@@ -196,7 +183,7 @@
 
   <footer class="foot">
     <p>
-      <strong>Local monitoring.</strong> Sign in on Live irrigation. The Gateway checks your farmer token before forwarding monitoring requests.
+      <strong>Local monitoring.</strong> The Gateway checks your farmer token before forwarding monitoring requests.
     </p>
   </footer>
 </div>

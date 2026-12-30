@@ -1,0 +1,59 @@
+<header>
+  <a class="brand" routerLink="/" aria-label="AquaWise Tunisia home"
+    ><img src="assets/v2/mark.svg" alt="" width="30" height="30" />AquaWise
+    <small>Tunisia</small></a
+  >
+  <button
+    class="btn quiet square"
+    type="button"
+    [attr.aria-label]="themes.theme() === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'"
+    (click)="themes.toggle()"
+  >
+    <aw-icon [name]="themes.theme() === 'dark' ? 'sun' : 'moon'" />
+  </button>
+  <a class="btn" routerLink="/overview">{{ account() ? 'Open workspace' : 'Sign in' }}</a>
+</header>
+
+<main>
+  <section class="intro">
+    <div>
+      <h1>Know how much water your crop needs, and until when you have it.</h1>
+      <p>
+        AquaWise puts the weather, the soil, the crop and your water supply of each plot side by
+        side, so that you can plan irrigation in Tunisia with real numbers.
+      </p>
+      <div class="actions">
+        <a class="btn primary" routerLink="/overview">Open workspace</a>
+        <a class="btn" routerLink="/my-farm">Add your land</a>
+      </div>
+    </div>
+    <img src="assets/v2/fields.svg" alt="" width="600" height="520" />
+  </section>
+
+  @for (group of groups; track group.label) {
+    <section class="list" [attr.aria-label]="group.label">
+      <h2>{{ group.label }}</h2>
+      <ul>
+        @for (item of group.items; track item.path) {
+          <li>
+            <a [routerLink]="item.path"><aw-icon [name]="item.icon" />{{ item.label }}</a>
+            <p>{{ about[item.path] }}</p>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+
+  <section class="list">
+    <h2>What the numbers mean</h2>
+    <div class="honest">
+      <p>
+        Volumes are estimates from the FAO-56 method, not pumping orders. Rain is shown and never
+        deducted for you.
+      </p>
+      <p>Seasonal scenarios come from past years. They are not a weather forecast.</p>
+      <p>When a value is unknown, AquaWise says so. It is never replaced by zero.</p>
+    </div>
+  </section>
+</main>
+<footer><span>AquaWise Tunisia</span><span>ESPRIT, a six-student academic project</span></footer>

@@ -1,0 +1,706 @@
+<aw-heading
+  title="Weather Alerts"
+  description="Set your own limits for the weather, and see when the next days cross them."
+>
+  @if (account() && selectedFarmId()) {
+    @switch (tab()) {
+      @case ('rules') {
+        <button class="btn primary" (click)="newRule()" [disabled]="busy()">
+          <aw-icon name="plus" [size]="16" />Add condition
+        </button>
+      }
+      @case ('forecast') {
+        <button class="btn primary" (click)="newForecastAlert()" [disabled]="busy()">
+          <aw-icon name="plus" [size]="16" />Add forecast alert
+        </button>
+      }
+      @default {
+        <button class="btn" (click)="evaluate()" [disabled]="busy() || environmentLoading()">
+          {{ busy() ? 'Checking…' : 'Check weather now' }}
+        </button>
+      }
+    }
+  }
+</aw-heading>
+
+@if (!account()) {
+  <aw-sign-in />
+} @else {
+  @if (environmentError()) {
+    <p class="notice bad" role="alert">
+      {{ environmentError() }}
+      <button class="btn small" (click)="loadEnvironment()">Try again</button>
+    </p>
+  }
+  @if (managementError() && !showRuleForm() && !showForecastForm()) {
+    <p class="notice bad" role="alert">{{ managementError() }}</p>
+  }
+  <p class="ok" role="status" [class.notice]="actionMessage()">{{ actionMessage() }}</p>
+
+  @if (farms().length) {
+    <div class="toolbar">
+      <label class="field"
+        >Plot
+        <select
+          [ngModel]="selectedFarmId()"
+          (ngModelChange)="selectFarm($event)"
+          [disabled]="busy() || environmentLoading()"
+        >
+          @for (farm of farms(); track farm.id) {
+            <option [value]="farm.id">{{ farm.name }} · {{ farm.location }}</option>
+          }
+        </select>
+      </label>
+      <button class="btn" (click)="loadEnvironment()" [disabled]="environmentLoading() || busy()">
+        {{ environmentLoading() ? 'Refreshing…' : 'Refresh' }}
+      </button>
+    </div>
+    <aw-tabs
+      label="Weather alert sections"
+      [tabs]="tabs()"
+      [selected]="tab()"
+      (chosen)="setSection($event)"
+    />
+  }
+
+  @if (environmentLoading()) {
+    <p class="loading" role="status">Loading the weather of your plot…</p>
+  }
+
+  <div
+    class="stack"
+    role="tabpanel"
+    [id]="'panel-' + tab()"
+    [attr.aria-labelledby]="'tab-' + tab()"
+  >
+    @switch (tab()) {
+      @case ('overview') {
+        @if (environment(); as data) {
+          <aw-card title="Open alerts">
+            <button card-actions class="btn quiet" (click)="setSection('rules')">
+              Manage conditions
+            </button>
+            @for (alert of activeAlerts(); track alert.id) {
+              <article class="item">
+                <aw-icon name="alert" class="warn-text" />
+                <div>
+                  <h3>{{ alert.ruleName }}</h3>
+                  <p>{{ alert.message }}</p>
+                  <small>{{ alert.triggeredAt | date: 'd MMM y, HH:mm' : 'UTC' }} UTC</small>
+                </div>
+                <span class="badge" [class.warn]="alert.status === 'ACTIVE'">{{
+                  alert.status === 'ACKNOWLEDGED' ? 'Acknowledged' : 'Condition matched'
+                }}</span>
+              </article>
+            } @empty {
+              <p class="muted">
+                No open alert.
+                {{
+                  rules().length
+                    ? 'Your conditions are not met now.'
+                    : 'Add a condition to be warned.'
+                }}
+              </p>
+            }
+          </aw-card>
+
+          <aw-card
+            [title]="data.demoData ? 'Simulated weather' : 'Weather now'"
+            [subtitle]="weatherDay(data.weatherSnapshot.weatherDate)"
+          >
+            <dl class="stats">
+              <div>
+                <dt>Temperature</dt>
+                <dd>{{ data.weatherSnapshot.temperatureC ?? '—' }} <small>°C</small></dd>
+                <span class="hint"
+                  >Maximum {{ data.weatherSnapshot.dailyMaximumTemperatureC ?? 'unknown' }} °C</span
+                >
+              </div>
+              <div>
+                <dt>Rain today</dt>
+                <dd>{{ data.weatherSnapshot.dailyRainMm ?? '—' }} <small>mm</small></dd>
+              </div>
+              <div>
+                <dt>Wind</dt>
+                <dd>{{ data.weatherSnapshot.windSpeedKmh ?? '—' }} <small>km/h</small></dd>
+              </div>
+              <div>
+                <dt>Humidity</dt>
+                <dd>{{ data.weatherSnapshot.humidityPercent ?? '—' }} <small>%</small></dd>
+              </div>
+              <div>
+                <dt>ET₀ today</dt>
+                <dd>{{ data.weatherSnapshot.et0Mm ?? '—' }} <small>mm</small></dd>
+              </div>
+            </dl>
+            <small class="source"
+              >Source: {{ data.weatherSnapshot.provider }},
+              {{ data.weatherSnapshot.fetchedAt | date: 'd MMM y, HH:mm' : 'UTC' }} UTC.
+              {{ data.notice }}</small
+            >
+          </aw-card>
+
+          <aw-card title="Next seven days">
+            @if (forecast(); as week) {
+              <span card-actions class="badge" [class.warn]="week.demoData || week.stale">{{
+                forecastLabel(week)
+              }}</span>
+            }
+            @if (forecastLoading()) {
+              <p class="loading" role="status">Loading the forecast…</p>
+            }
+            @if (forecastError()) {
+              <p class="notice warn" role="alert">
+                {{ forecastError() }}
+                <button class="btn small" (click)="loadForecast()">Try again</button>
+              </p>
+            }
+            @if (forecast(); as week) {
+              <div class="tablewrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Day</th>
+                      <th class="num">Maximum (°C)</th>
+                      <th class="num">Rain (mm)</th>
+                      <th class="num">ET₀ (mm)</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (day of week.days; track day.date) {
+                      <tr>
+                        <td>{{ day.date | date: 'EEE d MMM' }}</td>
+                        <td class="num">{{ day.temperatureC ?? '—' }}</td>
+                        <td class="num">{{ day.rainMm ?? '—' }}</td>
+                        <td class="num">{{ day.et0Mm ?? '—' }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+              <small class="source">
+                @if (week.demoData) {
+                  Source: {{ week.provider }}
+                } @else {
+                  Weather data by
+                  <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a
+                  >, {{ week.fetchedAt | date: 'd MMM y, HH:mm' : 'UTC' }} UTC
+                }
+              </small>
+            }
+          </aw-card>
+
+          <aw-card
+            title="Evapotranspiration of past years"
+            subtitle="ET₀ by month, in low, typical and high years. Past values, not a prediction."
+          >
+            @if (climateError()) {
+              <p class="notice warn" role="alert">{{ climateError() }}</p>
+            } @else if (!climate()) {
+              <p class="loading" role="status">Reading the past years…</p>
+            }
+            @if (climate(); as past) {
+              <aw-bar-chart
+                title="ET₀ by month"
+                unit="mm"
+                [groups]="climateGroups()"
+                [series]="climateSeries()"
+              />
+              <details>
+                <summary>Values and typical rain</summary>
+                <div class="tablewrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Month</th>
+                        <th class="num">Low ET₀ (mm)</th>
+                        <th class="num">Typical ET₀ (mm)</th>
+                        <th class="num">High ET₀ (mm)</th>
+                        <th class="num">Typical rain (mm)</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      @for (month of past.months; track month.month) {
+                        <tr>
+                          <td>{{ monthName(month.month) }}</td>
+                          <td class="num">{{ month.et0LowMm?.toFixed(0) ?? '—' }}</td>
+                          <td class="num">{{ month.et0TypicalMm?.toFixed(0) ?? '—' }}</td>
+                          <td class="num">{{ month.et0HighMm?.toFixed(0) ?? '—' }}</td>
+                          <td class="num">{{ month.rainTypicalMm?.toFixed(0) ?? '—' }}</td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+              </details>
+              <small class="source"
+                >Source: {{ past.demoData ? 'Simulated, ' : '' }}{{ past.provider }},
+                {{ past.fromYear }}–{{ past.toYear }}</small
+              >
+            }
+          </aw-card>
+
+          <aw-card title="Soil and usual rain">
+            <a card-actions class="btn quiet" routerLink="/weather-soil">Weather &amp; Soil</a>
+            <dl class="stats compact">
+              <div>
+                <dt>Soil pH</dt>
+                <dd>{{ data.soilObservation.pH ?? 'Unknown' }}</dd>
+              </div>
+              <div>
+                <dt>Texture</dt>
+                <dd>
+                  {{
+                    data.soilObservation.texture ? texture[data.soilObservation.texture] : 'Unknown'
+                  }}
+                </dd>
+              </div>
+              <div>
+                <dt>Clay and sand</dt>
+                <dd>
+                  {{
+                    data.soilObservation.clayPercent == null
+                      ? 'Unknown'
+                      : data.soilObservation.clayPercent +
+                        ' % and ' +
+                        data.soilObservation.sandPercent +
+                        ' %'
+                  }}
+                </dd>
+              </div>
+              <div>
+                <dt>Usual rain in {{ monthName(data.climateSummary.month) }}</dt>
+                <dd>{{ data.climateSummary.rainMm ?? '—' }} <small>mm</small></dd>
+              </div>
+            </dl>
+            <small class="source"
+              >Soil: {{ data.soilObservation.source }}, estimated from a map. Rain:
+              {{ data.climateSummary.source }}.</small
+            >
+          </aw-card>
+        }
+      }
+
+      @case ('rules') {
+        <aw-card
+          title="Weather conditions"
+          subtitle="Checked when you save them and when you check the weather. A match creates one alert and one notification."
+        >
+          @if (rules().length) {
+            <div class="toolbar filters">
+              <label class="field"
+                >Search<input
+                  type="search"
+                  placeholder="Name or weather value"
+                  [ngModel]="conditionSearch()"
+                  (ngModelChange)="conditionSearch.set($event)"
+              /></label>
+              <label class="field"
+                >Show<select
+                  [ngModel]="conditionFilter()"
+                  (ngModelChange)="conditionFilter.set($event)"
+                >
+                  <option value="all">All conditions</option>
+                  <option value="enabled">Enabled only</option>
+                  <option value="disabled">Disabled only</option>
+                </select></label
+              >
+            </div>
+          }
+          @for (rule of filteredRules(); track rule.id) {
+            <article class="item">
+              <aw-icon [name]="metricIcon(rule.metric)" />
+              <div>
+                <h3>{{ rule.name }}</h3>
+                <p>
+                  {{ metricLabel(rule.metric) }} {{ operatorLabel(rule.operator) }}
+                  {{ rule.threshold }}
+                </p>
+                <small
+                  >Now {{ observedMetricValue(rule.metric) ?? 'unavailable' }}
+                  {{ metricUnit(rule.metric) }} · {{ ruleAlertState(rule) }}</small
+                >
+              </div>
+              <div class="actions">
+                <button
+                  class="switch"
+                  role="switch"
+                  [attr.aria-checked]="rule.enabled"
+                  [attr.aria-label]="'Enable ' + rule.name"
+                  [disabled]="busy()"
+                  (click)="toggleRule(rule)"
+                >
+                  <i></i>
+                </button>
+                <button
+                  class="btn small quiet square"
+                  [attr.aria-label]="'Edit ' + rule.name"
+                  (click)="editRule(rule)"
+                  [disabled]="busy()"
+                >
+                  <aw-icon name="edit" [size]="16" />
+                </button>
+                <button
+                  class="btn small quiet square"
+                  [attr.aria-label]="'Delete ' + rule.name"
+                  (click)="askDelete('rule', rule.id, rule.name)"
+                  [disabled]="busy()"
+                >
+                  <aw-icon name="trash" [size]="16" />
+                </button>
+              </div>
+            </article>
+          } @empty {
+            <div class="empty">
+              <h3>
+                {{ rules().length ? 'No condition matches this search' : 'No condition yet' }}
+              </h3>
+              @if (!rules().length) {
+                <p>For example: tell me when the temperature is at least 35 °C.</p>
+                <button class="btn" (click)="newRule()" [disabled]="!selectedFarmId() || busy()">
+                  Add condition
+                </button>
+              }
+            </div>
+          }
+        </aw-card>
+      }
+
+      @case ('forecast') {
+        <aw-card
+          [title]="riskHeading()"
+          subtitle="Your limits, compared with the next seven days. Checked every hour, with one notification per risk."
+        >
+          <div card-actions class="actions">
+            @if (riskReport(); as report) {
+              <span
+                class="badge"
+                [class.warn]="report.forecast.demoData || report.forecast.stale"
+                >{{ forecastLabel(report.forecast) }}</span
+              >
+            }
+            <button
+              class="btn"
+              (click)="checkRisks()"
+              [disabled]="busy() || !forecastAlerts().length"
+            >
+              Check now
+            </button>
+          </div>
+          @if (riskError()) {
+            <p class="notice warn" role="alert">{{ riskError() }}</p>
+          }
+          @for (alert of forecastAlerts(); track alert.id) {
+            <article class="item risk" [class.off]="!alert.enabled">
+              <aw-icon [name]="alertType(alert.type).icon" />
+              <div>
+                <h3>
+                  {{ alert.name }}
+                  <span
+                    class="badge"
+                    [class.warn]="
+                      riskLabel(alert) === 'Risk ahead' || riskLabel(alert) === 'Data missing'
+                    "
+                    [class.ok]="riskLabel(alert) === 'No risk found'"
+                    >{{ riskLabel(alert) }}</span
+                  >
+                </h3>
+                <p>{{ alertSentence(alert.type, alert.threshold) }}</p>
+              </div>
+              <div class="actions">
+                <button
+                  class="switch"
+                  role="switch"
+                  [attr.aria-checked]="alert.enabled"
+                  [attr.aria-label]="'Enable ' + alert.name"
+                  [disabled]="busy()"
+                  (click)="toggleForecastAlert(alert)"
+                >
+                  <i></i>
+                </button>
+                <button
+                  class="btn small quiet square"
+                  [attr.aria-label]="'Edit ' + alert.name"
+                  (click)="editForecastAlert(alert)"
+                  [disabled]="busy()"
+                >
+                  <aw-icon name="edit" [size]="16" />
+                </button>
+                <button
+                  class="btn small quiet square"
+                  [attr.aria-label]="'Delete ' + alert.name"
+                  (click)="askDelete('forecast', alert.id, alert.name)"
+                  [disabled]="busy()"
+                >
+                  <aw-icon name="trash" [size]="16" />
+                </button>
+              </div>
+              @if (riskReport(); as report) {
+                <ol class="week" [attr.aria-label]="alertType(alert.type).label + ', next 7 days'">
+                  @for (day of report.forecast.days; track day.date) {
+                    <li [class.at-risk]="isRiskDay(alert, day.date)">
+                      <span>{{ day.date | date: 'EEE d' }}</span
+                      ><strong>{{ riskValue(alert, day) }}</strong
+                      ><small>{{
+                        isRiskDay(alert, day.date)
+                          ? 'Risk'
+                          : alert.type === 'HIGH_TEMPERATURE'
+                            ? 'max'
+                            : 'mm'
+                      }}</small>
+                    </li>
+                  }
+                </ol>
+              }
+            </article>
+          } @empty {
+            <div class="empty">
+              <h3>No forecast alert yet</h3>
+              <p>
+                Choose a limit for heat, heavy rain or a dry spell, and be warned before it happens.
+              </p>
+              <button
+                class="btn"
+                (click)="newForecastAlert()"
+                [disabled]="busy() || !selectedFarmId()"
+              >
+                Add forecast alert
+              </button>
+            </div>
+          }
+        </aw-card>
+      }
+
+      @case ('alerts') {
+        <aw-card
+          title="Alert history"
+          subtitle="Every match of your conditions. It is kept when a condition is deleted."
+        >
+          @for (alert of alerts(); track alert.id) {
+            <article class="item">
+              <aw-icon
+                [name]="alert.status === 'RESOLVED' ? 'check' : 'alert'"
+                [class.warn-text]="alert.status !== 'RESOLVED'"
+              />
+              <div>
+                <h3>
+                  {{ alert.ruleName }}
+                  <span class="badge" [class.warn]="alert.status === 'ACTIVE'">{{
+                    alert.status === 'ACTIVE'
+                      ? 'Condition matched'
+                      : alert.status === 'ACKNOWLEDGED'
+                        ? 'Acknowledged'
+                        : 'Resolved'
+                  }}</span>
+                </h3>
+                <p>{{ alert.message }}</p>
+                <small
+                  >{{ alert.triggeredAt | date: 'd MMM y, HH:mm' : 'UTC' }} UTC · {{ alert.source }}
+                  @if (alert.resolvedAt) {
+                    · Resolved {{ alert.resolvedAt | date: 'd MMM y, HH:mm' : 'UTC' }} UTC,
+                    {{ alert.resolutionReason }}
+                  }
+                </small>
+              </div>
+              @if (alert.status === 'ACTIVE') {
+                <button class="btn small" (click)="acknowledge(alert.id)" [disabled]="busy()">
+                  Acknowledge
+                </button>
+              }
+            </article>
+          } @empty {
+            <p class="empty">No condition has matched yet.</p>
+          }
+        </aw-card>
+      }
+
+      @case ('notifications') {
+        <aw-card title="Notifications">
+          <div card-actions class="actions">
+            <label class="check"
+              ><input
+                type="checkbox"
+                [checked]="unreadOnly()"
+                (change)="unreadOnly.set(!unreadOnly())"
+              />Unread only</label
+            >
+            <button class="btn" (click)="markAllRead()" [disabled]="busy() || !unreadCount()">
+              Mark all as read
+            </button>
+          </div>
+          @for (item of visibleNotifications(); track item.id) {
+            <article class="item" [class.read]="item.read">
+              <aw-icon [name]="notificationResolved(item) ? 'check' : 'bell'" />
+              <div>
+                <h3>
+                  {{ item.title }}
+                  @if (!item.read) {
+                    <span class="badge info">Unread</span>
+                  }
+                  @if (notificationResolved(item)) {
+                    <span class="badge">Resolved</span>
+                  }
+                </h3>
+                <p>{{ item.message }}</p>
+                <small>{{ item.createdAt | date: 'd MMM y, HH:mm' : 'UTC' }} UTC</small>
+              </div>
+              <div class="actions">
+                @if (!item.read) {
+                  <button class="btn small" (click)="markRead(item.id)" [disabled]="busy()">
+                    Mark as read
+                  </button>
+                }
+                <button
+                  class="btn small quiet square"
+                  [attr.aria-label]="'Delete ' + item.title"
+                  (click)="askDelete('notification', item.id, item.title)"
+                  [disabled]="busy()"
+                >
+                  <aw-icon name="trash" [size]="16" />
+                </button>
+              </div>
+            </article>
+          } @empty {
+            <p class="empty">
+              {{
+                unreadOnly()
+                  ? 'No unread notification.'
+                  : 'No notification yet. They appear here when a condition matches.'
+              }}
+            </p>
+          }
+        </aw-card>
+      }
+    }
+  </div>
+}
+
+@if (showRuleForm()) {
+  <dialog
+    #ruleDialog
+    aria-labelledby="rule-title"
+    (cancel)="$event.preventDefault(); closeRuleForm()"
+  >
+    <form (ngSubmit)="saveRule()" novalidate class="stack">
+      <h2 id="rule-title">{{ editingRule ? 'Edit condition' : 'Add condition' }}</h2>
+      <label class="field"
+        >Name<input
+          id="condition-name"
+          name="ruleName"
+          [(ngModel)]="ruleForm.name"
+          maxlength="80"
+          placeholder="For example: too hot for the tomatoes"
+          required
+          [attr.aria-invalid]="ruleValidation() ? true : null"
+      /></label>
+      <label class="field"
+        >Weather value<select name="metric" [(ngModel)]="ruleForm.metric">
+          @for (metric of metricOptions; track metric.key) {
+            <option [value]="metric.key">{{ metric.label }} ({{ metric.unit }})</option>
+          }
+        </select></label
+      >
+      <div class="pair">
+        <label class="field"
+          >Comparison<select name="operator" [(ngModel)]="ruleForm.operator">
+            <option value="GT">Greater than</option>
+            <option value="GTE">At least</option>
+            <option value="LT">Less than</option>
+            <option value="LTE">At most</option>
+          </select></label
+        >
+        <label class="field"
+          >Limit ({{ metricInfo().unit }})<input
+            name="threshold"
+            type="number"
+            [(ngModel)]="ruleForm.threshold"
+            [min]="metricInfo().min"
+            [max]="metricInfo().max"
+            step="0.001"
+            required
+            [attr.aria-invalid]="ruleValidation() ? true : null"
+        /></label>
+      </div>
+      <p class="notice">
+        {{ conditionPreview() }} Now: {{ observedMetricValue(ruleForm.metric) ?? 'unavailable' }}
+        {{ metricInfo().unit }}.
+      </p>
+      <label class="check"
+        ><input name="enabled" type="checkbox" [(ngModel)]="ruleForm.enabled" />Enable this
+        condition</label
+      >
+      @if (ruleValidation() || managementError()) {
+        <p class="notice bad" role="alert">{{ ruleValidation() || managementError() }}</p>
+      }
+      <div class="actions end">
+        <button type="button" class="btn" (click)="closeRuleForm()" [disabled]="busy()">
+          Cancel</button
+        ><button type="submit" class="btn primary" [disabled]="busy()">
+          {{ busy() ? 'Saving…' : 'Save condition' }}
+        </button>
+      </div>
+    </form>
+  </dialog>
+}
+@if (showForecastForm()) {
+  <dialog
+    #forecastDialog
+    aria-labelledby="forecast-title"
+    (cancel)="$event.preventDefault(); closeForecastForm()"
+  >
+    <form (ngSubmit)="saveForecastAlert()" novalidate class="stack">
+      <h2 id="forecast-title">
+        {{ editingForecast ? 'Edit forecast alert' : 'Add forecast alert' }}
+      </h2>
+      <label class="field"
+        >Name<input
+          id="forecast-name"
+          name="forecastName"
+          [(ngModel)]="forecastForm.name"
+          maxlength="80"
+          placeholder="For example: protect my olive trees"
+          required
+          [attr.aria-invalid]="forecastValidation() ? true : null"
+      /></label>
+      <div class="pair">
+        <label class="field"
+          >Risk<select
+            name="forecastType"
+            [ngModel]="forecastForm.type"
+            (ngModelChange)="changeForecastType($event)"
+          >
+            @for (type of alertTypes; track type.key) {
+              <option [value]="type.key">{{ type.label }}</option>
+            }
+          </select></label
+        >
+        <label class="field"
+          >Limit ({{ alertType(forecastForm.type).unit }})<input
+            name="forecastThreshold"
+            type="number"
+            [(ngModel)]="forecastForm.threshold"
+            [min]="alertType(forecastForm.type).min"
+            [max]="alertType(forecastForm.type).max"
+            [step]="alertType(forecastForm.type).step"
+            required
+            [attr.aria-invalid]="forecastValidation() ? true : null"
+        /></label>
+      </div>
+      <p class="notice">{{ alertSentence(forecastForm.type, forecastForm.threshold) }}</p>
+      <label class="check"
+        ><input name="forecastEnabled" type="checkbox" [(ngModel)]="forecastForm.enabled" />Enable
+        this alert</label
+      >
+      @if (forecastValidation() || managementError()) {
+        <p class="notice bad" role="alert">{{ forecastValidation() || managementError() }}</p>
+      }
+      <div class="actions end">
+        <button type="button" class="btn" (click)="closeForecastForm()" [disabled]="busy()">
+          Cancel</button
+        ><button type="submit" class="btn primary" [disabled]="busy()">
+          {{ busy() ? 'Saving…' : 'Save alert' }}
+        </button>
+      </div>
+    </form>
+  </dialog>
+}

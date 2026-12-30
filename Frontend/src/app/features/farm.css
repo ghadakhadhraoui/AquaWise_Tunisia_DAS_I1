@@ -1,0 +1,66 @@
+:host {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+}
+.land {
+  display: grid;
+  grid-template-columns: minmax(200px, 280px) minmax(0, 1fr);
+  gap: 20px;
+}
+.farms {
+  max-height: 420px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.farms button {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 10px;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  background: none;
+  text-align: start;
+}
+.farms button:hover {
+  background: var(--surface-2);
+}
+.farms button[aria-pressed='true'] {
+  background: var(--accent-soft);
+  box-shadow: inset 2px 0 0 var(--accent);
+  font-weight: 500;
+}
+.farms span {
+  overflow-wrap: anywhere;
+}
+.farms small {
+  flex: none;
+}
+.new {
+  margin-top: 18px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
+}
+.new.first {
+  margin: 0 0 14px;
+  padding: 0 0 18px;
+  border-top: 0;
+  border-bottom: 1px solid var(--border);
+}
+.edit {
+  padding: 6px 0 10px;
+}
+.archived td:not(:last-child) {
+  color: var(--text-3);
+}
+@media (max-width: 760px) {
+  .land {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .farms {
+    max-height: 210px;
+  }
+}

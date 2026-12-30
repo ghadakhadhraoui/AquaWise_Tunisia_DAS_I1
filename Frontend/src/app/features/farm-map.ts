@@ -7,24 +7,29 @@ type Point = {latitude:number; longitude:number};
 @Component({
   selector:'aw-farm-map',
   template: `
-    <div class="map-tools">
-      <button type="button" class="btn" (click)="overview()">All farms</button>
-      <button type="button" class="btn" (click)="center()">Use map centre</button>
-      <button type="button" class="btn" (click)="locate()">Use my location</button>
-    </div>
     <div #canvas class="farm-map" aria-label="Farm locations. Click to choose coordinates or pan with arrow keys and use map centre."></div>
-    <p aria-live="polite">{{status()}}</p>
-    @if (offline()) { <p role="alert">Map tiles unavailable. You can still enter coordinates below.</p> }
+    <div class="map-tools">
+      <p aria-live="polite">{{status()}}</p>
+      <button type="button" class="btn small" (click)="overview()">All farms</button>
+      @if (picking) {
+        <button type="button" class="btn small" (click)="center()">Use map centre</button>
+        <button type="button" class="btn small" (click)="locate()">Use my location</button>
+      }
+    </div>
+    @if (offline()) { <p class="notice warn" role="alert">The map cannot be loaded. You can still enter coordinates.</p> }
   `,
   styles:`
-    .farm-map{height:clamp(280px,42vh,460px);border-radius:14px;border:2px solid #163749;isolation:isolate;z-index:0}
-    .map-tools{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
-    p{margin:8px 0;font-size:.9rem}
+    :host{display:block;min-width:0}
+    .farm-map{height:380px;border:1px solid var(--border);border-radius:var(--radius-s);isolation:isolate;z-index:0}
+    .map-tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px}
+    p{flex:1;min-width:200px;font-size:13px}
   `
 })
 export class FarmMap implements AfterViewInit, OnChanges, OnDestroy {
   @Input() places:Place[]=[];
   @Input() selected='';
+  /** True while a new farm is added: only then a click on the map chooses its coordinates. */
+  @Input() picking=false;
   @Input() latitude:number|null=null;
   @Input() longitude:number|null=null;
   @Output() picked=new EventEmitter<Point>();
@@ -35,7 +40,7 @@ export class FarmMap implements AfterViewInit, OnChanges, OnDestroy {
   private saved=L.layerGroup();
   private draft?:L.CircleMarker;
   private observer?:ResizeObserver;
-  status=signal('Blue dots mark saved farms. Click the map to set the orange point for a new farm.');
+  status=signal('Select a farm in the list or on the map.');
   offline=signal(false);
 
   ngAfterViewInit(){
@@ -45,13 +50,14 @@ export class FarmMap implements AfterViewInit, OnChanges, OnDestroy {
       attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',maxZoom:19
     }).on('tileerror',()=>this.offline.set(true)).on('tileload',()=>this.offline.set(false)).addTo(map);
     this.saved.addTo(map);
-    map.on('click',e=>this.pick(e.latlng));
+    map.on('click',e=>{if(this.picking)this.pick(e.latlng);});
     this.observer=new ResizeObserver(()=>map.invalidateSize());
     this.observer.observe(el);
     this.render(true);
   }
   ngOnChanges(changes:import('@angular/core').SimpleChanges){
     this.render(!!changes['places'] || !!changes['selected']);
+    if(changes['picking'])this.status.set(this.picking?'Click the map to place the new farm.':'Select a farm in the list or on the map.');
   }
   private render(focus:boolean){
     if(!this.map)return;
@@ -63,19 +69,17 @@ export class FarmMap implements AfterViewInit, OnChanges, OnDestroy {
         const ll=L.latLng(farm.latitude,farm.longitude);
         const label=document.createElement('strong');
         label.textContent=farm.name;
-        const dot=L.circleMarker(ll,{color:'white',weight:3,fillOpacity:1,fillColor:'#076799',
+        const dot=L.circleMarker(ll,{color:'var(--surface)',weight:2,fillOpacity:1,fillColor:'var(--accent)',
           radius:farm.id===this.selected?10:7,bubblingMouseEvents:false}).addTo(this.saved).bindTooltip(label);
         dot.on('click',()=>{this.choose.emit(farm.id);map.setView(ll,14);});
         if(farm.id===this.selected){map.setView(ll,13);dot.openTooltip();}
       }
     }
     this.draft?.remove();
-    if(this.latitude!=null && this.longitude!=null && Math.abs(this.latitude)<=90 && Math.abs(this.longitude)<=180){
+    if(this.picking && this.latitude!=null && this.longitude!=null && Math.abs(this.latitude)<=90 && Math.abs(this.longitude)<=180){
       const ll=L.latLng(this.latitude,this.longitude);
-      this.draft=L.circleMarker(ll,{color:'#fff',fillColor:'#d74d09',radius:9,fillOpacity:1,interactive:false}).addTo(map);
+      this.draft=L.circleMarker(ll,{color:'var(--surface)',weight:2,fillColor:'var(--chart-b)',radius:9,fillOpacity:1,interactive:false}).addTo(map);
       if(!map.getBounds().contains(ll))map.panTo(ll);
-    }else if(this.latitude==null && this.longitude==null){
-      this.status.set('Blue dots mark saved farms. Click the map to choose a new location.');
     }
   }
   overview(){

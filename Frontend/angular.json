@@ -47,10 +47,12 @@
             "assets": [{"glob": "**/*", "input": "public"}],
             "allowedCommonJsDependencies": ["leaflet"],
             "styles": [
+              "node_modules/@fontsource-variable/ibm-plex-sans/index.css",
               "node_modules/leaflet/dist/leaflet.css",
-              "src/styles.css",
-              "src/product.css",
-              "src/blue.css"
+              "src/styles/tokens.css",
+              "src/styles/base.css",
+              "src/styles/components.css",
+              "src/styles/monitor.css"
             ]
           },
           "configurations": {
@@ -67,7 +69,15 @@
                   "maximumError": "8kB"
                 }
               ],
-              "outputHashing": "all"
+              "outputHashing": "all",
+              "optimization": {
+                "scripts": true,
+                "fonts": true,
+                "styles": {
+                  "minify": true,
+                  "inlineCritical": false
+                }
+              }
             },
             "development": {
               "optimization": false,

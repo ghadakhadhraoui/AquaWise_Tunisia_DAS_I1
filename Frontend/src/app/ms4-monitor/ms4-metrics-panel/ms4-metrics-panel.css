@@ -46,7 +46,7 @@
   height: 6px;
   margin-top: 0.5rem;
   overflow: hidden;
-  border-radius: 999px;
+  border-radius: var(--radius-s);
   background: var(--water-100);
 }
 
@@ -60,7 +60,7 @@
 
 .charts {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(22rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
   gap: 0.85rem;
   margin-top: 0.85rem;
 }

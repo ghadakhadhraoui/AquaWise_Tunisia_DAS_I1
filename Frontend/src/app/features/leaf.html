@@ -1,23 +1,82 @@
-<aw-heading title="Leaf Check" description="Measure visible colour in a well-lit close-up. This check cannot diagnose disease." />
-<aw-card title="Leaf image">
-  @if (plots().length) {
-    <label class="field">Your plot
-      <select [formControl]="plot">@for (item of plots(); track item.id) { <option [value]="item.id">{{ item.name }}</option> }</select>
-    </label>
-  } @else if (account()) { <p>Create a plot in <a routerLink="/my-farm">My Farm</a> first: MS6 keeps each check with its plot.</p> }
-  <label class="field">Crop on the photo
-    <select [formControl]="crop"><option value="" disabled>Choose crop</option>@for (name of crops(); track name) { <option [value]="name">{{ name }}</option> }</select>
-  </label>
-  <label class="field">Choose an image<input type="file" accept="image/jpeg,image/png,image/webp" [disabled]="busy()" (change)="preview($any($event.target).files?.[0])" /></label>
-  <div class="img-preview">
-    @if (message()) { <p role="status">{{ message() }}</p> }
-    @if (image(); as url) { <img [src]="url" alt="Selected leaf" (load)="loaded()" (error)="failed()" /> }
+<aw-heading
+  title="Leaf Check"
+  description="Measures the visible colours of a leaf in a close, well-lit photo. It does not diagnose a disease."
+/>
+@if (!account()) {
+  <aw-sign-in reason="Each check is saved with one of your plots." />
+} @else {
+  <div class="columns">
+    <aw-card title="Photo">
+      <div class="stack">
+        @if (plots().length) {
+          <label class="field"
+            >Plot
+            <select [formControl]="plot">
+              @for (item of plots(); track item.id) {
+                <option [value]="item.id">{{ item.name }}</option>
+              }
+            </select>
+          </label>
+        } @else {
+          <p class="notice">
+            <a routerLink="/my-farm">Add a plot</a> first: each check is saved with its plot.
+          </p>
+        }
+        <label class="field"
+          >Crop
+          <select [formControl]="crop">
+            <option value="" disabled>Choose the crop on the photo</option>
+            @for (name of crops(); track name) {
+              <option [value]="name">{{ name.replaceAll('_', ' ') | titlecase }}</option>
+            }
+          </select>
+        </label>
+        <label class="field"
+          >Image
+          <input
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            [disabled]="busy()"
+            (change)="preview($any($event.target).files?.[0])"
+          />
+          <small>JPEG, PNG or WebP, up to 5 MB. The photo is not kept.</small>
+        </label>
+        <button
+          class="btn primary"
+          [disabled]="!crop.value || !image() || busy() || !plots().length"
+          (click)="screen()"
+        >
+          {{ busy() ? 'Checking…' : 'Check leaf' }}
+        </button>
+      </div>
+    </aw-card>
+    <aw-card title="Result">
+      @if (message()) {
+        <p role="status">{{ message() }}</p>
+      }
+      @if (image(); as url) {
+        <img [src]="url" alt="Selected leaf" (load)="loaded()" (error)="failed()" />
+      }
+      @if (colours(); as c) {
+        <dl class="stats">
+          <div>
+            <dt>Green</dt>
+            <dd>{{ c.green }} <small>%</small></dd>
+          </div>
+          <div>
+            <dt>Yellow</dt>
+            <dd>{{ c.yellow }} <small>%</small></dd>
+          </div>
+          <div>
+            <dt>Brown</dt>
+            <dd>{{ c.brown }} <small>%</small></dd>
+          </div>
+        </dl>
+      }
+      <p role="status" [class.notice]="result()">{{ result() }}</p>
+      @if (!image() && !result() && !message()) {
+        <p class="empty">Choose a photo to see its colours here.</p>
+      }
+    </aw-card>
   </div>
-</aw-card>
-<aw-card title="Screening result">
-  <p>JPEG, PNG or WebP, up to 5 MB. MS6 saves the result and discards the photo. The analysis reports visible colours only.</p>
-  @if (account()) {
-    <button class="btn primary" [disabled]="!crop.value || !image() || busy() || !plots().length" (click)="screen()">Screen leaf</button>
-  } @else { <button class="btn primary" (click)="signIn()">Sign in with Keycloak</button> }
-  <p role="status">{{ result() }}</p>
-</aw-card>
+}

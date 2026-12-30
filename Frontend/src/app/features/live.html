@@ -1,78 +1,239 @@
-<aw-heading [title]="planner ? 'Water Planner' : journal ? 'Irrigation Journal' : 'Live irrigation'" description="Compare a daily plan with the water you applied.">
-  @if (account()) { <a class="btn" href="/ms2-environment">Environment &amp; alerts</a> <button class="btn" (click)="signOut()">Sign out · {{ account() }}</button> }
+<aw-heading
+  [title]="planner ? 'Water Planner' : journal ? 'Irrigation Journal' : 'Live Irrigation'"
+  [description]="
+    planner
+      ? 'Estimate the water of one day for your plot.'
+      : journal
+        ? 'Record the water you applied, and compare it with the plan.'
+        : 'Plan one day of water, record what you applied and see the difference.'
+  "
+>
+  @if (account() && planner) {
+    <a class="btn" routerLink="/season-supply">Weekly plans</a>
+  }
+  @if (account() && journal) {
+    <a class="btn" routerLink="/water-planner">Plan water</a>
+  }
 </aw-heading>
-@if (planner) { <a class="btn" routerLink="/season-supply">Weekly plans and revision history</a> }
-@if (error()) { <strong class="alert" role="alert">{{ error() }}</strong> }
+@if (error()) {
+  <p class="notice bad" role="alert">{{ error() }}</p>
+}
+
 @if (!account()) {
-  <section class="welcome">
-    <h2>Your irrigation journal</h2>
-    <p>Sign in to manage your plots and compare planned and recorded water use.</p>
-    <button class="btn" (click)="signIn()">Sign in with Keycloak</button>
-  </section>
+  <aw-sign-in reason="Your plans and your irrigation journal are private." />
+} @else if (!plots().length) {
+  @if (busy()) {
+    <p class="loading" role="status">Loading your plots…</p>
+  } @else if (!error()) {
+    <div class="panel empty">
+      <h3>No plot yet</h3>
+      <p>Add a plot to plan and record its water.</p>
+      <a class="btn primary" routerLink="/my-farm">Add land</a>
+    </div>
+  }
 } @else {
-  <aw-card title="Plot and date">
-    <a class="btn" routerLink="/my-farm">Manage farms and plots</a>
-    @if (plots().length) {
-      <div class="fields">
-        <label class="field">Your plot<select [(ngModel)]="plotId" [disabled]="busy()" (ngModelChange)="reload()">
-          @for (plot of plots(); track plot.id) { <option [value]="plot.id">{{ plot.name }} · {{ plot.areaM2 }} m²</option> }
-        </select></label>
-        <label class="field">Day<input type="date" [(ngModel)]="date" [disabled]="busy()" (ngModelChange)="reload()"></label>
-        <button class="btn" [disabled]="busy() || !date" (click)="reload()">Refresh</button>
-      </div>
-      <small>Plot ID {{ plotId }}</small>
+  <section class="panel" aria-label="Plot and day">
+    <div class="toolbar">
+      <label class="field"
+        >Plot
+        <select [(ngModel)]="plotId" [disabled]="busy()" (ngModelChange)="reload()">
+          @for (plot of plots(); track plot.id) {
+            <option [value]="plot.id">{{ plot.name }} · {{ plot.areaM2 | number }} m²</option>
+          }
+        </select>
+      </label>
+      <label class="field"
+        >Day<input type="date" [(ngModel)]="date" [disabled]="busy()" (ngModelChange)="reload()"
+      /></label>
+      <button class="btn" [disabled]="busy() || !date" (click)="reload()">Refresh</button>
+    </div>
+    @if (day(); as d) {
+      <dl class="stats result">
+        <div>
+          <dt>Planned</dt>
+          <dd>
+            {{ d.plannedGrossM3 == null ? '—' : (d.plannedGrossM3 | number: '1.2-2') }}
+            <small>m³</small>
+          </dd>
+        </div>
+        <div>
+          <dt>Recorded</dt>
+          <dd>
+            {{ d.recordedM3 == null ? '—' : (d.recordedM3 | number: '1.2-2') }} <small>m³</small>
+          </dd>
+        </div>
+        <div>
+          <dt>Difference</dt>
+          <dd>
+            {{
+              d.differenceM3 == null
+                ? '—'
+                : (d.differenceM3 > 0 ? '+' : '') + (d.differenceM3 | number: '1.2-2')
+            }}
+            <small>m³</small>
+          </dd>
+          @if (d.flag) {
+            <span class="badge warn">{{ sentence(d.flag) }}</span>
+          }
+        </div>
+      </dl>
     }
-  </aw-card>
-  @if (plotId) {
-    @if (!journal) {
-    <aw-card title="Daily water plan" subtitle="MS4 can take reference evapotranspiration (ET₀) from the MS2 forecast, from today to 15 days ahead. Gross demand excludes any rain adjustment.">
-      <p>Today’s Kc comes from the active planting when available. Enter a coefficient for other dates or <a routerLink="/season-supply">create a weekly crop plan</a>.</p>
+    <p class="ok flag" role="status" [class.notice]="busy() || message()">{{ busy() ? 'Updating…' : message() }}</p>
+    <p class="note" role="status">{{ receipt() }}</p>
+  </section>
+
+  @if (plotId && !journal) {
+    <aw-card
+      title="Daily water plan"
+      subtitle="The weather forecast covers today and the next 15 days. Rain is not deducted."
+    >
       <form class="fields" (ngSubmit)="plan()" #estimate="ngForm">
-        <label class="field">ET₀ source<select name="et0Source" [(ngModel)]="forecastEt0"><option [ngValue]="true">MS2 weather forecast</option><option [ngValue]="false">Enter it myself</option></select></label>
-        @if (!forecastEt0) { <label class="field">ET₀ (mm)<input type="number" name="et0" step="any" min="0" max="100" required [(ngModel)]="et0"></label> }
-        <label class="field">Kc<input type="number" name="kc" step="any" min="0.001" max="10" required [(ngModel)]="kc"></label>
-        <label class="field">Efficiency (%)<input type="number" name="efficiency" min="1" max="100" required [(ngModel)]="efficiency"></label>
-        <button class="btn primary" [disabled]="busy() || estimate.invalid || !date">Save plan</button>
-      </form>
-    </aw-card>
-    } @else { <a routerLink="/water-planner">Plan water for this plot</a> }
-    <aw-card [title]="planner ? 'Daily comparison' : 'Irrigation journal'">
-      @if (!planner) {
-      <form class="fields" (ngSubmit)="save()" #record="ngForm">
-        <label class="field">Measurement<select name="measurement" [(ngModel)]="byDuration">
-          <option [ngValue]="false">Measured volume</option><option [ngValue]="true">Duration and optional flow</option>
-        </select></label>
-        @if (byDuration) {
-          <label class="field">Minutes<input name="minutes" type="number" step="0.001" min="0.001" required [(ngModel)]="minutes"></label>
-          <label class="field">Flow (L/s, optional)<input name="flow" type="number" step="0.001" min="0.001" [(ngModel)]="flow"></label>
-          <small>Without flow, the journal leaves the volume unknown.</small>
-        } @else {
-          <label class="field">Applied (m³)<input name="volume" type="number" step="any" min="0" required [(ngModel)]="volume"></label>
+        <label class="field"
+          >Reference evapotranspiration (ET₀)
+          <select name="et0Source" [(ngModel)]="forecastEt0">
+            <option [ngValue]="true">From the forecast</option>
+            <option [ngValue]="false">Enter it myself</option>
+          </select>
+        </label>
+        @if (!forecastEt0) {
+          <label class="field"
+            >ET₀ (mm)<input
+              type="number"
+              name="et0"
+              step="any"
+              min="0"
+              max="100"
+              required
+              [(ngModel)]="et0"
+          /></label>
         }
-        <label class="field">Note<input name="note" maxlength="500" [(ngModel)]="note"></label>
-        <button class="btn primary" [disabled]="busy() || record.invalid || !date">{{ editing ? 'Update entry' : 'Record irrigation' }}</button>
-        @if (editing) { <button type="button" class="btn" (click)="cancelEdit()">Cancel</button> }
+        <label class="field"
+          >Crop coefficient (Kc)<input
+            type="number"
+            name="kc"
+            step="any"
+            min="0.001"
+            max="10"
+            required
+            [(ngModel)]="kc"
+        /></label>
+        <label class="field"
+          >Efficiency (%)<input
+            type="number"
+            name="efficiency"
+            min="1"
+            max="100"
+            step="any"
+            required
+            [(ngModel)]="efficiency"
+        /></label>
+        <button class="btn primary" [disabled]="busy() || estimate.invalid || !date">
+          Save plan
+        </button>
       </form>
-      } @else { <a routerLink="/irrigation-journal">Record irrigation</a> }
-      <p role="status">{{ busy() ? 'Updating…' : message() }}</p>
-      <small>{{ receipt() }}</small>
-      @if (day(); as d) {
-        <div class="values">
-          <div>Planned<strong>{{ d.plannedGrossM3?.toFixed(2) ?? '—' }} m³</strong></div>
-          <div>Recorded<strong>{{ d.recordedM3?.toFixed(2) ?? '—' }} m³</strong></div>
-          <div>Difference<strong>{{ d.differenceM3?.toFixed(2) ?? '—' }} m³</strong></div>
+      <p class="note">
+        The coefficient is filled in for today when a crop is planted. For several days, use a
+        <a routerLink="/season-supply">weekly plan</a>.
+      </p>
+    </aw-card>
+  }
+
+  @if (plotId && !planner) {
+    <aw-card title="Recorded irrigation" [subtitle]="(date | date: 'EEEE d MMMM y') ?? ''">
+      <a card-actions class="btn quiet" routerLink="/leaf-check">Check a leaf photo</a>
+      <form class="fields" (ngSubmit)="save()" #record="ngForm">
+        <label class="field"
+          >I know the
+          <select name="measurement" [(ngModel)]="byDuration">
+            <option [ngValue]="false">Volume</option>
+            <option [ngValue]="true">Duration</option>
+          </select>
+        </label>
+        @if (byDuration) {
+          <label class="field"
+            >Minutes<input
+              name="minutes"
+              type="number"
+              step="0.001"
+              min="0.001"
+              required
+              [(ngModel)]="minutes"
+          /></label>
+          <label class="field"
+            >Flow (L/s), if known<input
+              name="flow"
+              type="number"
+              step="0.001"
+              min="0.001"
+              [(ngModel)]="flow"
+          /></label>
+        } @else {
+          <label class="field"
+            >Water applied (m³)<input
+              name="volume"
+              type="number"
+              step="any"
+              min="0"
+              required
+              [(ngModel)]="volume"
+          /></label>
+        }
+        <label class="field">Note<input name="note" maxlength="500" [(ngModel)]="note" /></label>
+        <div class="actions">
+          <button class="btn primary" [disabled]="busy() || record.invalid || !date">
+            {{ editing ? 'Update entry' : 'Record irrigation' }}
+          </button>
+          @if (editing) {
+            <button type="button" class="btn" (click)="cancelEdit()">Cancel</button>
+          }
         </div>
-        @if (d.flag) { <p>{{ d.flag.replaceAll('_', ' ') }}</p> }
+      </form>
+      @if (byDuration) {
+        <p class="note">Without a flow, the volume stays unknown.</p>
       }
-      @if (!planner) {
-      @for (row of entries(); track row.id) {
-        <div class="entry"><span>{{ row.volumeM3 == null ? 'Volume unknown' : row.volumeM3 + ' m³' }} @if (row.durationMin != null) { · {{row.durationMin}} min } @if (row.volumeKind === 'ESTIMATED') { · estimated } · {{ row.note }}</span>
-          <button class="btn" [disabled]="busy()" (click)="edit(row)">Edit</button>
-          <button class="btn" [disabled]="busy()" (click)="remove(row.id)">Delete</button>
-        </div>
-      }
-      <div class="tools"><a class="btn link" routerLink="/leaf-check">Check a leaf photo</a></div>
-      }
+
+      <div class="entries tablewrap stackable">
+        @if (entries().length) {
+          <table>
+            <thead>
+              <tr>
+                <th>Volume (m³)</th>
+                <th>Duration</th>
+                <th>Note</th>
+                <th><span class="visually-hidden">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of entries(); track row.id) {
+                <tr>
+                  <td data-label="Volume (m³)">
+                    {{ row.volumeM3 == null ? 'Unknown' : (row.volumeM3 | number: '1.0-2') }}
+                    @if (row.volumeKind === 'ESTIMATED') {
+                      <small>estimated</small>
+                    }
+                  </td>
+                  <td data-label="Duration">
+                    {{ row.durationMin == null ? '—' : row.durationMin + ' min' }}
+                  </td>
+                  <td class="wrap" data-label="Note">{{ row.note || '—' }}</td>
+                  <td>
+                    <div class="actions">
+                      <button class="btn small" [disabled]="busy()" (click)="edit(row)">
+                        Edit
+                      </button>
+                      <button class="btn small danger" [disabled]="busy()" (click)="remove(row.id)">
+                        Delete
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        } @else if (!busy()) {
+          <p class="muted">Nothing recorded for this day.</p>
+        }
+      </div>
     </aw-card>
   }
 }

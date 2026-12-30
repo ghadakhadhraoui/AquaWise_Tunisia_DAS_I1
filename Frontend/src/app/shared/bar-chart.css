@@ -6,22 +6,26 @@ figure {
   margin: 0;
 }
 figcaption {
-  font-size: 14px;
-  color: #071f35;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 20px;
+  font-size: 13.5px;
 }
 .unit {
   margin-left: 5px;
-  color: #365a70;
+  color: var(--text-3);
 }
 ul {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 16px;
-  margin: 6px 0 0;
+  gap: 4px 14px;
+  margin: 0;
   padding: 0;
   list-style: none;
-  font-size: 13px;
-  color: #365a70;
+  font-size: 12.5px;
+  color: var(--text-2);
 }
 li {
   display: flex;
@@ -29,22 +33,22 @@ li {
   gap: 6px;
 }
 li i {
-  width: 12px;
-  height: 12px;
-  border-radius: 3px;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
 }
 .chart-frame {
   position: relative;
-  padding: 14px 0 0 46px;
+  padding: 18px 0 0 48px;
 }
 .scale {
   position: absolute;
   left: 0;
-  top: 14px;
+  top: 18px;
   width: 40px;
-  height: 200px;
+  height: 190px;
   font-size: 12px;
-  color: #365a70;
+  color: var(--text-3);
   font-variant-numeric: tabular-nums;
 }
 .scale span {
@@ -54,92 +58,95 @@ li i {
 }
 .scroller {
   overflow-x: auto;
+  scrollbar-width: thin;
 }
 .canvas {
   position: relative;
   display: flex;
-  height: 250px;
+  justify-content: space-around;
   min-width: min-content;
 }
-/* The lines and the bars use the first 200 px of the plot; the names use the rest. */
+/* The lines and the bars use the first 190 px of the plot; the names use the rest. */
 .rules {
   position: absolute;
   inset: 0 0 auto;
-  height: 200px;
+  height: 190px;
 }
 .rules i {
   position: absolute;
   inset-inline: 0;
   height: 1px;
-  background: #d3e4ec;
+  background: var(--chart-grid);
 }
 .rules .zero {
-  background: #365a70;
+  background: var(--chart-axis);
 }
 .cluster {
   position: relative;
-  flex: 1 0 86px;
-  outline-offset: -3px;
-  border-radius: 8px;
+  flex: 1 0 72px;
+  max-width: 200px;
+  outline-offset: -2px;
+  border-radius: 4px;
 }
 .cluster.active {
-  background: #0369a112;
+  background: color-mix(in srgb, var(--text) 5%, transparent);
 }
 .columns {
-  height: 200px;
   display: flex;
   align-items: flex-end;
   justify-content: center;
   gap: 2px;
+  height: 190px;
+  padding-inline: 12%;
 }
 .column {
   flex: 0 1 22px;
   min-height: 1px;
-  border-radius: 4px 4px 0 0;
+  border-radius: 3px 3px 0 0;
 }
 .no-value {
-  flex: 0 1 22px;
+  flex: 0 1 20px;
   text-align: center;
   font-size: 12px;
-  color: #365a70;
+  color: var(--text-3);
 }
 .caption {
-  padding-top: 6px;
+  padding-top: 7px;
   text-align: center;
-  font-size: 13px;
-  line-height: 1.25;
-  color: #071f35;
+  font-size: 12.5px;
+  line-height: 1.3;
+  color: var(--text-2);
 }
 .caption small {
   display: block;
-  font-size: 11.5px;
-  color: #365a70;
+  font-size: 12px;
 }
 .readout-tip {
   position: absolute;
-  top: 0;
-  margin-left: 46px;
+  top: 2px;
+  z-index: 2;
+  margin-left: 48px;
   transform: translateX(-50%);
   width: 190px;
   padding: 8px 11px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-s);
+  background: var(--surface);
+  color: var(--text-2);
+  box-shadow: var(--shadow-pop);
   font-size: 12.5px;
-  color: #365a70;
-  background: #fff;
-  border: 1.5px solid #071f35;
-  border-radius: 12px;
-  box-shadow: 3px 3px 0 #b3d3e2;
   pointer-events: none;
 }
 .readout-tip b,
 .readout-tip strong {
-  color: #071f35;
+  color: var(--text);
 }
 .readout-tip small {
   display: block;
 }
 .readout-tip i {
   display: inline-block;
-  width: 12px;
+  width: 10px;
   height: 3px;
   margin-right: 6px;
   vertical-align: middle;

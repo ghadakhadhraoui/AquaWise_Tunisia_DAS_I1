@@ -1,0 +1,104 @@
+/*
+ * AquaWise design tokens. Every colour of the application is defined here, once per theme.
+ * Components use only the semantic names (--surface, --text, --accent...), never a hex value.
+ * core/theme.ts writes data-theme="light" or "dark" on <html>.
+ */
+:root {
+  color-scheme: light;
+
+  /* Neutral surfaces, with a trace of navy */
+  --bg: #f6f8f9;
+  --surface: #ffffff;
+  --surface-2: #f1f5f6;
+  --surface-3: #e7edef;
+  --sidebar: #fbfcfc;
+  --border: #e1e8eb;
+  --border-strong: #c4d0d6;
+
+  /* Text: deep navy, then two quieter levels (all at least 4.5:1 on --surface) */
+  --text: #10253a;
+  --text-2: #465b6b;
+  --text-3: #5a6e7d;
+
+  /* Turquoise is kept for actions, selection and focus */
+  --accent: #0b7871;
+  --accent-hover: #086059;
+  --accent-soft: #e2f3f0;
+  --accent-line: #8fd0c6;
+  --on-accent: #ffffff;
+  --focus: #109a90;
+
+  /* Status: always used with a text or an icon, never alone */
+  --ok: #2d7143;
+  --ok-soft: #e6f2e8;
+  --warn: #8a5a08;
+  --warn-soft: #fbf1dc;
+  --bad: #b03a32;
+  --bad-soft: #fbeceb;
+  --info: #1c659b;
+  --info-soft: #e6f0f8;
+
+  /* Charts. Low, typical and high are three steps of one hue; A and B are two different hues. */
+  --chart-low: #6fb1ac;
+  --chart-typical: #1f8a83;
+  --chart-high: #0c3f4f;
+  --chart-a: #1f6fa8;
+  --chart-b: #c2741a;
+  --chart-grid: #e6ecef;
+  --chart-axis: #9fb0b9;
+
+  --shadow-pop: 0 1px 2px rgb(16 37 58 / 8%), 0 8px 24px rgb(16 37 58 / 12%);
+  --scrim: rgb(16 37 58 / 38%);
+  --scroll-hint: rgb(16 37 58 / 14%);
+
+  --radius: 8px;
+  --radius-s: 6px;
+  --sidebar-width: 232px;
+  --header-height: 52px;
+  --font: 'IBM Plex Sans Variable', 'Segoe UI', system-ui, sans-serif;
+  --mono: 'Cascadia Code', Consolas, ui-monospace, monospace;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --bg: #0d151b;
+  --surface: #131d25;
+  --surface-2: #19252e;
+  --surface-3: #22313b;
+  --sidebar: #0f181f;
+  --border: #22303a;
+  --border-strong: #3b4e5a;
+
+  --text: #e4ebee;
+  --text-2: #a6b6bf;
+  --text-3: #8798a3;
+
+  --accent: #4cc3b5;
+  --accent-hover: #6fd4c8;
+  --accent-soft: #143430;
+  --accent-line: #2a6a62;
+  --on-accent: #06211e;
+  --focus: #4cc3b5;
+
+  --ok: #7cc08d;
+  --ok-soft: #16301f;
+  --warn: #dfb163;
+  --warn-soft: #33270f;
+  --bad: #ee938a;
+  --bad-soft: #3a1c1b;
+  --info: #7db9e6;
+  --info-soft: #132c40;
+
+  --chart-low: #2f7f86;
+  --chart-typical: #58b9b2;
+  --chart-high: #c4ece6;
+  --chart-a: #4a9fd8;
+  --chart-b: #d08a3c;
+  --chart-grid: #22303a;
+  --chart-axis: #4a5e6a;
+
+  --shadow-pop: 0 1px 2px rgb(0 0 0 / 40%), 0 10px 28px rgb(0 0 0 / 45%);
+  --scrim: rgb(3 8 12 / 62%);
+  --scroll-hint: rgb(0 0 0 / 45%);
+}

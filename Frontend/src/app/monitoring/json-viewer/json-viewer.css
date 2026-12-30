@@ -41,8 +41,8 @@ h4 {
   padding: 1rem;
   overflow: auto;
   border-radius: var(--radius-sm);
-  background: #0b2228;
-  color: #d4e4e2;
+  background: var(--surface-2);
+  color: var(--text);
   font-family: var(--mono);
   font-size: 0.8rem;
   line-height: 1.55;
@@ -56,23 +56,23 @@ h4 {
 }
 
 .t-key {
-  color: #7fd4c8;
+  color: var(--accent);
 }
 
 .t-string {
-  color: #f3c98b;
+  color: var(--warn);
 }
 
 .t-number {
-  color: #9ecbff;
+  color: var(--info);
 }
 
 .t-literal {
-  color: #f59fb0;
+  color: var(--bad);
 }
 
 .t-punct {
-  color: #7d9a9c;
+  color: var(--text-3);
 }
 
 .empty {

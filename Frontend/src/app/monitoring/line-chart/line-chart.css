@@ -10,11 +10,11 @@
 }
 
 .chart[data-tone='amber'] {
-  --tone: #b5650d;
+  --tone: var(--chart-b);
 }
 
 .chart[data-tone='violet'] {
-  --tone: #6750a4;
+  --tone: var(--chart-a);
 }
 
 .chart-head {
@@ -96,7 +96,7 @@ svg {
   z-index: 1;
   padding: 0 0.3rem;
   border-radius: 4px;
-  background: rgb(255 255 255 / 85%);
+  background: var(--surface);
   color: var(--ink-500);
   font-size: 0.68rem;
 }
@@ -116,8 +116,9 @@ svg {
   display: grid;
   padding: 0.3rem 0.55rem;
   border-radius: 7px;
-  background: var(--teal-950);
-  color: #fff;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
   font-size: 0.75rem;
   pointer-events: none;
   transform: translateX(8px);

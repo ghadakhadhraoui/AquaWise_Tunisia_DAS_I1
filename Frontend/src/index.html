@@ -1,15 +1,37 @@
 <!doctype html>
 <html lang="en">
-<head>
-  <meta charset="utf-8">
-  <title>AquaWise Tunisia</title>
-  <base href="/">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#e5f2fc">
-  <link rel="icon" type="image/svg+xml" href="assets/v2/mark.svg">
-
-</head>
-<body>
-  <app-root></app-root>
-</body>
+  <head>
+    <meta charset="utf-8" />
+    <title>AquaWise Tunisia</title>
+    <base href="/" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f6f8f9" />
+    <link rel="icon" type="image/svg+xml" href="assets/v2/mark.svg" />
+    <script>
+      // Before the first paint, so that a dark page never flashes white. core/theme.ts takes over afterwards.
+      (function () {
+        var theme;
+        try {
+          theme = localStorage.getItem('aquawise-theme');
+        } catch (e) {
+          /* storage blocked */
+        }
+        if (theme !== 'light' && theme !== 'dark')
+          theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        document.documentElement.dataset.theme = theme;
+      })();
+    </script>
+    <style>
+      html {
+        background: #f6f8f9;
+      }
+      html[data-theme='dark'] {
+        background: #0d151b;
+        color-scheme: dark;
+      }
+    </style>
+  </head>
+  <body>
+    <app-root></app-root>
+  </body>
 </html>

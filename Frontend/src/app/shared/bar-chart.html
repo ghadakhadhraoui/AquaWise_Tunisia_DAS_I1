@@ -1,7 +1,9 @@
 <figure>
   <figcaption>
-    <strong>{{ title() }}</strong
-    ><span class="unit">({{ unit() }})</span>
+    <span
+      ><strong>{{ title() }}</strong
+      ><span class="unit">({{ unit() }})</span></span
+    >
     @if (series().length > 1) {
       <ul>
         @for (item of series(); track item.name) {

@@ -5,6 +5,13 @@ import { firstValueFrom } from 'rxjs';
 /** The JSON of MS4 "Seasonal estimate history". Volumes are in m³, depths in mm. A null value means unknown. */
 export type Scenario = 'LOW' | 'TYPICAL' | 'HIGH';
 export const SCENARIOS: readonly Scenario[] = ['LOW', 'TYPICAL', 'HIGH'];
+export const SCENARIO_NAMES: Record<Scenario, string> = { LOW: 'Low', TYPICAL: 'Typical', HIGH: 'High' };
+/** Three steps of one hue, because the scenarios are ordered. The values are in styles/tokens.css. */
+export const SCENARIO_COLORS: Record<Scenario, string> = {
+  LOW: 'var(--chart-low)',
+  TYPICAL: 'var(--chart-typical)',
+  HIGH: 'var(--chart-high)',
+};
 
 export interface SeasonTotals {
   etcMm: number;
@@ -149,17 +156,17 @@ export class SeasonApi {
 }
 
 const EXPLANATIONS: Record<string, string> = {
-  CROP_DATA_REFUSED: 'MS3 refused this planting. A closed planting cannot be calculated again.',
+  CROP_DATA_REFUSED: 'This planting is closed or has no season data, so it cannot be calculated again.',
   OUTSIDE_SEASON: 'The crop is not in the field in these months.',
-  KC_MISSING: 'MS3 did not give a crop coefficient for every day.',
-  ET0_MISSING: 'MS2 has no past climate for one or more months.',
+  KC_MISSING: 'The crop coefficient is missing for some days.',
+  ET0_MISSING: 'The past climate is missing for one or more months.',
   ESTIMATE_NOT_FOUND: 'This estimate is no longer in your history.',
   ESTIMATE_NOT_OWNED: 'This estimate belongs to another farmer.',
   CROP_NOT_OWNED: 'This planting belongs to another farmer.',
   FARM_NOT_OWNED: 'This plot belongs to another farmer.',
-  CROP_SERVICE_UNAVAILABLE: 'The crop service (MS3) does not answer.',
-  FARM_SERVICE_UNAVAILABLE: 'The farm service (MS1) does not answer.',
-  CLIMATE_SERVICE_UNAVAILABLE: 'The climate service (MS2) does not answer.',
+  CROP_SERVICE_UNAVAILABLE: 'The crop service does not answer.',
+  FARM_SERVICE_UNAVAILABLE: 'The farm service does not answer.',
+  CLIMATE_SERVICE_UNAVAILABLE: 'The climate service does not answer.',
 };
 
 /** One clear sentence for the farmer. MS4 sends {code, message, missing}; the Gateway sends no body. */
@@ -182,7 +189,7 @@ export function seasonProblem(error: unknown): string {
   return (known ?? `Request failed (HTTP ${error.status}).`) + details;
 }
 
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+export const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 /** 2027-01 → Jan 2027. No Date object: a time zone can never move the month. */
 export function monthName(month: string): string {

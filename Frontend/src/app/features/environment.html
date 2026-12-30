@@ -1,50 +1,145 @@
-<aw-heading title="Weather &amp; Soil" description="Current conditions, soil estimates and forecasts for your plot." />
-@if (account()) {
-  @if (error()) { <strong class="alert" role="alert">{{ error() }}</strong> <button class="btn" (click)="load()">Try again</button> }
-  @if (loading()) { <p role="status">Loading your plot…</p> }
-  @if (farms().length) {
-    <label class="field">Your plot<select [ngModel]="farmId()" [disabled]="loading()" (ngModelChange)="open($event)">
-      @for (farm of farms(); track farm.id) { <option [value]="farm.id">{{ farm.name }} · {{ farm.location }}</option> }
-    </select></label>
+<aw-heading
+  title="Weather & Soil"
+  description="Current conditions, the next seven days and the soil of your plot."
+>
+  @if (account()) {
+    <a class="btn" routerLink="/ms2-environment">Weather alerts</a>
   }
-  @if (now(); as data) {
-    <div class="envhero"><aw-icon [name]="(data.weatherSnapshot.dailyRainMm ?? 0) >= 1 ? 'water' : 'sun'" [size]="56" /><div>
-      <h2>{{ data.weatherSnapshot.temperatureC ?? '—' }}°C{{ data.demoData ? ' · sample' : ' now' }}</h2>
-      <p>{{ farm()?.name }} · {{ farm()?.latitude }}° N, {{ farm()?.longitude }}° E</p></div></div>
-    <aw-card title="Your soil" subtitle="From the SoilGrids map of ISRIC, about 10 cm deep.">
-      @if (data.soilObservation; as soil) {
-        <div class="facts">
-          <div><label>Soil pH</label><strong>{{ soil.pH ?? 'Unknown' }}</strong></div>
-          <div><label>Texture</label><strong>{{ soil.texture ? texture[soil.texture] : 'Unknown' }}</strong></div>
-          <div><label>Clay</label><strong>{{ soil.clayPercent == null ? 'Unknown' : soil.clayPercent + ' %' }}</strong></div>
-          <div><label>Sand</label><strong>{{ soil.sandPercent == null ? 'Unknown' : soil.sandPercent + ' %' }}</strong></div>
-        </div>
-        @if (soil.pH != null) { <p>{{ soil.pH < 6.5 ? 'Acid soil' : soil.pH <= 7.5 ? 'Neutral soil' : 'Alkaline soil' }}. MS3 uses this pH when you check a crop in <a routerLink="/season-supply">Season &amp; Supply</a>.</p> }
-        <small>{{ soil.dataKind === 'ESTIMATED' ? 'Estimated by a model, not measured on your plot. ' : soil.dataKind === 'SIMULATED' ? 'Simulated value of the sample farm. ' : 'No value is invented. ' }}Source: {{ soil.source }}@if (soil.dataKind === 'ESTIMATED') { · <a href="https://docs.isric.org/globaldata/soilgrids/" target="_blank" rel="noopener">SoilGrids</a>, CC BY 4.0 }</small>
-      }
-    </aw-card>
-    <aw-card title="Water and weather indicators" [subtitle]="'Source: ' + data.weatherSnapshot.provider">
-      <div class="facts">
-        <div><label>Humidity</label><strong>{{ data.weatherSnapshot.humidityPercent ?? '—' }} %</strong></div><div><label>Wind</label><strong>{{ data.weatherSnapshot.windSpeedKmh ?? '—' }} km/h</strong></div>
-        <div><label>Rainfall</label><strong>{{ data.weatherSnapshot.dailyRainMm ?? '—' }} mm</strong></div><div><label>Reference ET₀</label><strong>{{ data.weatherSnapshot.et0Mm ?? '—' }} mm/day</strong></div>
+</aw-heading>
+@if (!account()) {
+  <aw-sign-in />
+} @else {
+  @if (error()) {
+    <p class="notice bad" role="alert">
+      {{ error() }} <button class="btn small" (click)="load()">Try again</button>
+    </p>
+  }
+  @if (!loading() && !error() && !farms().length) {
+    <div class="panel empty">
+      <h3>No plot with a location</h3>
+      <p>Weather and soil need the coordinates of a plot.</p>
+      <a class="btn primary" routerLink="/my-farm">Add land</a>
+    </div>
+  }
+  @if (farms().length) {
+    <section class="panel" aria-label="Current weather">
+      <div class="panel-head">
+        <label class="field"
+          >Plot
+          <select [ngModel]="farmId()" [disabled]="loading()" (ngModelChange)="open($event)">
+            @for (farm of farms(); track farm.id) {
+              <option [value]="farm.id">{{ farm.name }} · {{ farm.location }}</option>
+            }
+          </select>
+        </label>
+        @if (farm(); as f) {
+          <p class="place">{{ f.latitude }}° N, {{ f.longitude }}° E</p>
+        }
       </div>
-    </aw-card>
+      @if (loading()) {
+        <p class="loading" role="status">Loading your plot…</p>
+      }
+      @if (now(); as data) {
+        <dl class="stats">
+          <div>
+            <dt>{{ data.demoData ? 'Sample temperature' : 'Temperature now' }}</dt>
+            <dd>{{ data.weatherSnapshot.temperatureC ?? '—' }} <small>°C</small></dd>
+          </div>
+          <div>
+            <dt>ET₀ today</dt>
+            <dd>{{ data.weatherSnapshot.et0Mm ?? '—' }} <small>mm</small></dd>
+          </div>
+          <div>
+            <dt>Rain today</dt>
+            <dd>{{ data.weatherSnapshot.dailyRainMm ?? '—' }} <small>mm</small></dd>
+          </div>
+          <div>
+            <dt>Humidity</dt>
+            <dd>{{ data.weatherSnapshot.humidityPercent ?? '—' }} <small>%</small></dd>
+          </div>
+          <div>
+            <dt>Wind</dt>
+            <dd>{{ data.weatherSnapshot.windSpeedKmh ?? '—' }} <small>km/h</small></dd>
+          </div>
+        </dl>
+        <small class="source">Source: {{ data.weatherSnapshot.provider }}</small>
+      }
+    </section>
   }
   @if (forecast(); as week) {
-    <aw-card title="Next seven days" [subtitle]="(week.demoData ? 'Simulated forecast' : week.stale ? 'Saved forecast' : 'Real forecast') + ' from ' + week.provider + '. ET₀ is the water the field loses each day.'">
-      <ol class="weekdays">
+    <aw-card
+      title="Next seven days"
+      subtitle="ET₀ is the water that a reference grass field loses in one day."
+    >
+      <span card-actions class="badge" [class.warn]="week.demoData || week.stale">{{
+        week.demoData ? 'Simulated forecast' : week.stale ? 'Saved forecast' : 'Forecast'
+      }}</span>
+      <ol class="days">
         @for (day of week.days; track day.date) {
-          <li [class.wet]="(day.rainMm ?? 0) >= 1">
-            <h3>{{ day.date | date:'EEE' }}<small>{{ day.date | date:'d MMM' }}</small></h3>
-            <span class="weekday-icon"><aw-icon [name]="(day.rainMm ?? 0) >= 1 ? 'water' : 'sun'" [size]="30" /></span>
-            <p class="weekday-et0"><strong>{{ day.et0Mm == null ? '—' : (day.et0Mm | number:'1.1-1') }}</strong> mm<small>ET₀ per day</small></p>
-            <span class="weekday-bar" aria-hidden="true"><i [style.width.%]="(day.et0Mm ?? 0) / highest() * 100"></i></span>
-            <span class="weekday-rain">{{ day.rainMm == null ? 'Rain unavailable' : day.rainMm > 0 ? day.rainMm + ' mm rain' : 'No rain' }}<br>{{ day.temperatureC ?? '—' }}°C</span>
+          <li>
+            <span class="date"
+              >{{ day.date | date: 'EEE' }} <small>{{ day.date | date: 'd MMM' }}</small></span
+            >
+            <aw-icon [name]="(day.rainMm ?? 0) >= 1 ? 'rain' : 'sun'" [size]="20" />
+            <span>{{ day.temperatureC ?? '—' }}<small> °C max</small></span>
+            <span class="et0">
+              <span
+                >{{ day.et0Mm == null ? '—' : (day.et0Mm | number: '1.1-1')
+                }}<small> mm ET₀</small></span
+              >
+              <i aria-hidden="true"
+                ><b [style.width.%]="((day.et0Mm ?? 0) / highest()) * 100"></b
+              ></i>
+            </span>
+            <span>{{ day.rainMm == null ? 'Unknown' : day.rainMm }}<small> mm rain</small></span>
           </li>
         }
       </ol>
-      <a class="btn link" href="/ms2-environment#rules">Set a weather alert</a>
+      <small class="source">Source: {{ week.provider }}</small>
     </aw-card>
   }
-  @if (!loading() && !error() && !farms().length) { <a routerLink="/my-farm">Add a plot with coordinates to see its forecast.</a> }
-} @else { <button class="btn" (click)="signIn('/weather-soil')">Sign in</button> }
+  @if (now()?.soilObservation; as soil) {
+    <aw-card title="Soil" subtitle="About 10 cm deep.">
+      @if (soil.dataKind === 'ESTIMATED') {
+        <span card-actions class="badge">Estimated, not measured</span>
+      }
+      @if (soil.dataKind === 'SIMULATED') {
+        <span card-actions class="badge warn">Simulated</span>
+      }
+      <dl class="stats compact">
+        <div>
+          <dt>pH</dt>
+          <dd>{{ soil.pH ?? 'Unknown' }}</dd>
+          @if (soil.pH != null) {
+            <span class="hint">{{
+              soil.pH < 6.5 ? 'Acid' : soil.pH <= 7.5 ? 'Neutral' : 'Alkaline'
+            }}</span>
+          }
+        </div>
+        <div>
+          <dt>Texture</dt>
+          <dd>{{ soil.texture ? texture[soil.texture] : 'Unknown' }}</dd>
+        </div>
+        <div>
+          <dt>Clay</dt>
+          <dd>{{ soil.clayPercent == null ? 'Unknown' : soil.clayPercent + ' %' }}</dd>
+        </div>
+        <div>
+          <dt>Sand</dt>
+          <dd>{{ soil.sandPercent == null ? 'Unknown' : soil.sandPercent + ' %' }}</dd>
+        </div>
+      </dl>
+      <small class="source"
+        >Source: {{ soil.source }}
+        @if (soil.dataKind === 'ESTIMATED') {
+          ·
+          <a href="https://docs.isric.org/globaldata/soilgrids/" target="_blank" rel="noopener"
+            >SoilGrids</a
+          >
+          by ISRIC, CC BY 4.0
+        }
+        . The pH is used when you check a crop.</small
+      >
+    </aw-card>
+  }
+}

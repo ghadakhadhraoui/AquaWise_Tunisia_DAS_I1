@@ -1,13 +1,189 @@
-<aw-heading title="Overview" description="Active plots and their irrigation settings">
-<a class="btn primary" href="/my-farm">Manage land</a></aw-heading>
-@if (!account()) {<button class="btn" (click)="login('/overview')">Sign in</button>}
-@else if(error()){<p role="alert">{{error()}}</p>}
-@else if(plots(); as rows){
-  @for(p of rows;track p.id){
-    <aw-card [title]="p.name" [subtitle]="p.areaM2+' m² · '+(p.efficiencyFraction ? (p.efficiencyFraction*100)+'% efficiency':'Efficiency unknown')">
-      <a class="btn" href="/weather-soil" (click)="select(p.id)">Weather & soil</a>
-      <a class="btn" href="/season-supply" (click)="select(p.id)">Season & supply</a>
-      <a class="btn" href="/irrigation-journal" (click)="select(p.id)">Journal</a>
-    </aw-card>
-  } @empty { <p>Add a farm and plot to begin.</p> }
-} @else {<p>Loading plots…</p>}
+<aw-heading title="Overview" description="Your plots, and what the selected one needs now.">
+  @if (account()) {
+    <a class="btn" routerLink="/my-farm">Manage land</a>
+  }
+</aw-heading>
+
+@if (!account()) {
+  <aw-sign-in />
+} @else if (error()) {
+  <p class="notice bad" role="alert">{{ error() }}</p>
+} @else if (plots(); as rows) {
+  @if (plot(); as p) {
+    <section class="panel" aria-label="Selected plot">
+      <div class="panel-head">
+        <label class="field">
+          Plot
+          <select [value]="plotId()" (change)="open($any($event.target).value)">
+            @for (row of rows; track row.id) {
+              <option [value]="row.id" [selected]="row.id === plotId()">{{ row.name }}</option>
+            }
+          </select>
+        </label>
+        <div class="actions">
+          <a class="btn" routerLink="/season-supply">Plan water</a>
+          <a class="btn" routerLink="/irrigation-journal">Record irrigation</a>
+        </div>
+      </div>
+      <dl class="stats">
+        <div>
+          <dt>Water planned</dt>
+          @if (plan(); as part) {
+            @if (part.state === 'ready' && part.value; as value) {
+              <dd>{{ value.volume | number: '1.1-1' }} <small>m³</small></dd>
+              <span class="hint"
+                >{{ value.gross ? 'To apply' : 'Crop use' }}, {{ value.days }} day{{
+                  value.days > 1 ? 's' : ''
+                }}
+                to {{ value.until | date: 'd MMM' }}</span
+              >
+            } @else {
+              <dd>—</dd>
+              <span class="hint">{{
+                part.state === 'loading'
+                  ? 'Loading…'
+                  : part.state === 'failed'
+                    ? 'Not available now'
+                    : 'No plan for the coming days'
+              }}</span>
+            }
+          }
+        </div>
+        <div>
+          <dt>Water supply</dt>
+          @if (supply(); as part) {
+            @if (part.state === 'ready' && part.value; as value) {
+              <dd>
+                @if (value.latestReading; as reading) {
+                  {{ reading.volumeM3 | number: '1.0-1' }} <small>m³ in the basin</small>
+                } @else {
+                  —
+                }
+              </dd>
+              <span class="hint">
+                @if (value.storageProjection?.confirmedOnly; as cover) {
+                  {{
+                    cover.firstUncoveredDate
+                      ? 'Not enough from ' + (cover.firstUncoveredDate | date: 'd MMM')
+                      : 'Covers the whole plan'
+                  }}
+                } @else {
+                  {{ value.source.name }}
+                }
+              </span>
+            } @else {
+              <dd>—</dd>
+              <span class="hint">{{
+                part.state === 'loading'
+                  ? 'Loading…'
+                  : part.state === 'failed'
+                    ? 'Not available now'
+                    : 'No water source declared'
+              }}</span>
+            }
+          }
+        </div>
+        <div>
+          <dt>Weather today</dt>
+          @if (weather(); as part) {
+            @if (part.state === 'ready' && part.value; as value) {
+              <dd>{{ value.weatherSnapshot.temperatureC ?? '—' }} <small>°C now</small></dd>
+              <span class="hint"
+                >ET₀ {{ value.weatherSnapshot.et0Mm ?? '—' }} mm · Rain
+                {{ value.weatherSnapshot.dailyRainMm ?? '—' }} mm</span
+              >
+            } @else {
+              <dd>—</dd>
+              <span class="hint">{{
+                part.state === 'loading' ? 'Loading…' : 'Not available now'
+              }}</span>
+            }
+          }
+        </div>
+        <div>
+          <dt>Irrigation</dt>
+          <dd>
+            {{ percent(p) == null ? '—' : (percent(p) | number: '1.0-1') }}
+            <small>% efficiency</small>
+          </dd>
+          <span class="hint"
+            >{{ p.irrigationMethod ? (p.irrigationMethod | titlecase) : 'Method not declared'
+            }}{{ p.flowLps == null ? '' : ' · ' + p.flowLps + ' L/s' }}</span
+          >
+        </div>
+      </dl>
+    </section>
+  }
+
+  <aw-card
+    title="All plots"
+    [subtitle]="
+      rows.length
+        ? rows.length +
+          ' active plot' +
+          (rows.length > 1 ? 's' : '') +
+          ', ' +
+          (area() / 10000 | number: '1.0-2') +
+          ' ha'
+        : ''
+    "
+  >
+    @if (rows.length) {
+      <div class="tablewrap stackable">
+        <table>
+          <thead>
+            <tr>
+              <th>Plot</th>
+              <th class="num">Area (m²)</th>
+              <th>Method</th>
+              <th class="num">Efficiency</th>
+              <th class="num">Flow (L/s)</th>
+              <th><span class="visually-hidden">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of rows; track row.id) {
+              <tr>
+                <td class="row-title">
+                  {{ row.name }}
+                  @if (row.id === plotId()) {
+                    <span class="badge ok">Selected</span>
+                  }
+                </td>
+                <td class="num" data-label="Area (m²)">{{ row.areaM2 | number }}</td>
+                <td data-label="Method">
+                  {{ row.irrigationMethod ? (row.irrigationMethod | titlecase) : 'Not declared' }}
+                </td>
+                <td class="num" data-label="Efficiency">
+                  {{ percent(row) == null ? 'Unknown' : (percent(row) | number: '1.0-1') + ' %' }}
+                </td>
+                <td class="num" data-label="Flow (L/s)">{{ row.flowLps ?? 'Unknown' }}</td>
+                <td>
+                  <div class="actions">
+                    @if (row.id !== plotId()) {
+                      <button type="button" class="btn small" (click)="open(row.id)">Select</button>
+                    }
+                    <a class="btn small quiet" routerLink="/weather-soil" (click)="open(row.id)"
+                      >Weather</a
+                    >
+                    <a class="btn small quiet" routerLink="/season-supply" (click)="open(row.id)"
+                      >Season</a
+                    >
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <div class="empty">
+        <h3>No plot yet</h3>
+        <p>Add a farm and a plot to begin.</p>
+        <a class="btn primary" routerLink="/my-farm">Add land</a>
+      </div>
+    }
+  </aw-card>
+} @else {
+  <p class="loading" role="status">Loading your plots…</p>
+}

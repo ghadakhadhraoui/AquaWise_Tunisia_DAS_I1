@@ -1,0 +1,38 @@
+:host {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+}
+.toolbar {
+  display: grid;
+  grid-template-columns: minmax(0, 320px) 170px auto;
+  gap: 14px;
+  align-items: end;
+  justify-content: start;
+}
+.result {
+  margin-top: 18px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
+}
+.flag {
+  margin-top: 12px;
+}
+form + p,
+p + form {
+  margin-top: 12px;
+}
+.note {
+  font-size: 13.5px;
+}
+.entries {
+  margin-top: 18px;
+}
+@media (max-width: 640px) {
+  .toolbar {
+    grid-template-columns: 1fr 1fr;
+  }
+  .toolbar > :first-child {
+    grid-column: 1 / -1;
+  }
+}

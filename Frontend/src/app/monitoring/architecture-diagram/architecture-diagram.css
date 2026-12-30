@@ -27,12 +27,12 @@ svg {
 }
 
 .link--down {
-  stroke: #c9d4d2;
+  stroke: var(--border-strong);
   stroke-dasharray: 2 5;
 }
 
 .link--reg {
-  stroke: #b8c6c4;
+  stroke: var(--border-strong);
   stroke-dasharray: 2 6;
 }
 
@@ -48,13 +48,13 @@ svg {
 }
 
 .link--registry-read {
-  stroke: #8aa3a6;
+  stroke: var(--text-3);
   stroke-dasharray: 1 5;
   stroke-linecap: round;
 }
 
 .link--planned {
-  stroke: #b8c6c4;
+  stroke: var(--border-strong);
   stroke-dasharray: 6 6;
 }
 
@@ -63,7 +63,7 @@ svg {
 }
 
 .arrow-head {
-  fill: #6f8b8e;
+  fill: var(--text-3);
 }
 
 .link-label {
@@ -77,7 +77,7 @@ svg {
 }
 
 .node rect {
-  fill: #fff;
+  fill: var(--surface);
   stroke: var(--line);
   stroke-width: 1.5;
   transition:
@@ -97,7 +97,7 @@ svg {
 }
 
 .node--infra rect {
-  fill: #f4f8f8;
+  fill: var(--surface-2);
 }
 
 .node--planned rect {
@@ -131,7 +131,7 @@ svg {
 }
 
 .dot {
-  fill: #b8c6c4;
+  fill: var(--border-strong);
 }
 
 [data-status='reachable'] .dot {
@@ -162,7 +162,7 @@ svg {
 }
 
 .key--down {
-  border-top: 2px dotted #b8c6c4;
+  border-top: 2px dotted var(--border-strong);
 }
 
 .key--reg {
@@ -170,11 +170,11 @@ svg {
 }
 
 .key--none {
-  border-top: 2px dotted #8aa3a6;
+  border-top: 2px dotted var(--text-3);
 }
 
 .key--planned {
-  border-top: 2px dashed #b8c6c4;
+  border-top: 2px dashed var(--border-strong);
 }
 
 .details {

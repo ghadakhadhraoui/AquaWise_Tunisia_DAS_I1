@@ -1,43 +1,122 @@
-<div class="aw-app" [attr.data-view]="page()">
-  <a class="skip" href="#product-main" (click)="skip($event)">Skip to content</a>
-  <aside #drawer aria-label="Workspace navigation" [class.open]="menu()" (keydown)="drawerKeys($event, drawer)">
-    <a class="logo" href="/" aria-label="AquaWise Tunisia home">
-      <img src="assets/v2/mark.svg" alt="" />
-      <span aria-hidden="true">AquaWise<small>T U N I S I A</small></span>
-    </a>
-    <button #closeMenu class="drawerclose icon" type="button" aria-label="Close navigation" (click)="close()"><aw-icon name="close" /></button>
-    <div class="group">WORKSPACE</div>
-    @for (item of farmer; track item.path) {
-      <a class="nav" [routerLink]="item.path" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="close(false)">
-        <aw-icon [name]="item.icon" />{{ item.label }}
+<a class="skip" href="#product-main" (click)="skip($event)">Skip to content</a>
+<div class="shell" [class.collapsed]="collapsed()">
+  <aside
+    #drawer
+    aria-label="Main navigation"
+    [class.open]="menu()"
+    (keydown)="drawerKeys($event, drawer)"
+  >
+    <div class="brand">
+      <a routerLink="/" aria-label="AquaWise Tunisia home">
+        <img src="assets/v2/mark.svg" alt="" width="28" height="28" />
+        <span class="text">AquaWise <small>Tunisia</small></span>
       </a>
-    }
-    <a class="nav" [href]="weather.path"><aw-icon [name]="weather.icon" />{{ weather.label }}</a>
-    <div class="group tech-group">TECHNICAL</div>
-    <a class="nav" routerLink="/technical/system-monitor" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="close(false)">
-      <aw-icon name="monitor" />System Monitor
-    </a>
-    <div class="asidefoot">
-      <a class="nav" routerLink="/settings" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="close(false)">
-        <aw-icon name="settings" />Settings
-      </a>
-
-        <a class="account" routerLink="/live" (click)="close(false)">
-          <b>{{ (account() || 'A').slice(0,1).toUpperCase() }}</b>
-          <span>{{ account() || 'Sign in' }}<small>Keycloak</small></span>
-        </a>
-
+      <button
+        #closeMenu
+        class="btn quiet square drawer-close"
+        type="button"
+        aria-label="Close navigation"
+        (click)="close()"
+      >
+        <aw-icon name="close" />
+      </button>
     </div>
+
+    <nav>
+      @for (group of groups; track group.label) {
+        <div class="group">
+          @if (group.label) {
+            <p class="text">{{ group.label }}</p>
+          }
+          @for (item of group.items; track item.path) {
+            <a
+              [routerLink]="item.path"
+              routerLinkActive="active"
+              ariaCurrentWhenActive="page"
+              [attr.title]="collapsed() ? item.label : null"
+              (click)="close(false)"
+            >
+              <aw-icon [name]="item.icon" /><span class="text">{{ item.label }}</span>
+            </a>
+          }
+        </div>
+      }
+    </nav>
+
+    @if (account()) {
+      <a
+        class="account"
+        routerLink="/settings"
+        [attr.title]="collapsed() ? account() : null"
+        (click)="close(false)"
+      >
+        <b aria-hidden="true">{{ account().slice(0, 1).toUpperCase() }}</b>
+        <span class="text">{{ account() }}<small>Farmer account</small></span>
+      </a>
+    } @else {
+      <button type="button" class="btn primary sign-in" (click)="login()">Sign in</button>
+    }
   </aside>
-  @if (menu()) { <button class="scrim" type="button" tabindex="-1" aria-label="Close navigation" (click)="close()"></button> }
+  @if (menu()) {
+    <button
+      class="scrim"
+      type="button"
+      tabindex="-1"
+      aria-label="Close navigation"
+      (click)="close()"
+    ></button>
+  }
+
   <div class="workspace">
     <header>
-      <button #openMenu class="mobile icon" type="button" aria-label="Open menu" [attr.aria-expanded]="menu()" (click)="open()"><aw-icon name="menu" /></button>
-      <strong class="crumb">AquaWise <i>/</i> {{ page() }}</strong>
-      <span class="demo"><i></i>{{ account() || "Sign in" }}</span>
-      <a class="icon" aria-label="Notifications" href="/ms2-environment#notifications"><aw-icon name="bell" /></a>
+      <button
+        #openMenu
+        class="btn quiet square menu-button"
+        type="button"
+        aria-label="Open menu"
+        [attr.aria-expanded]="menu()"
+        (click)="open()"
+      >
+        <aw-icon name="menu" />
+      </button>
+      <button
+        class="btn quiet square collapse-button"
+        type="button"
+        [attr.aria-label]="collapsed() ? 'Expand sidebar' : 'Collapse sidebar'"
+        [attr.aria-expanded]="!collapsed()"
+        (click)="collapse()"
+      >
+        <aw-icon name="collapse" />
+      </button>
+      <p class="crumb">
+        @if (group()?.label) {
+          <span>{{ group()?.label }}</span
+          ><span aria-hidden="true">/</span>
+        }
+        <strong>{{ page() }}</strong>
+      </p>
+      <a
+        class="btn quiet square"
+        routerLink="/ms2-environment"
+        fragment="notifications"
+        aria-label="Notifications"
+        title="Notifications"
+      >
+        <aw-icon name="bell" />
+      </a>
+      <button
+        class="btn quiet square"
+        type="button"
+        [attr.aria-label]="
+          themes.theme() === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'
+        "
+        [attr.title]="themes.theme() === 'dark' ? 'Light mode' : 'Dark mode'"
+        (click)="themes.toggle()"
+      >
+        <aw-icon [name]="themes.theme() === 'dark' ? 'sun' : 'moon'" />
+      </button>
     </header>
-    <main #main id="product-main" class="product-main" tabindex="-1">
+    <main #main id="product-main" tabindex="-1">
       <router-outlet />
     </main>
   </div>
