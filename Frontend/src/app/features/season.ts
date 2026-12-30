@@ -1,11 +1,11 @@
 import { chosenPlot, selectPlot } from '../core/farm-api';
-import { DatePipe, DecimalPipe } from '@angular/common';
+import { DatePipe, DecimalPipe, TitleCasePipe } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import { loadPlots, Plot, problem } from '../core/farm-api';
+import { efficiencyPercent, loadPlots, Plot, problem, saveEfficiency } from '../core/farm-api';
 import { account, signIn, token } from '../core/login';
 import { Card, Heading } from '../shared/presentation';
 
@@ -39,7 +39,7 @@ const MISSING: Record<string, string> = {
 
 /** From the crop to the water supply: MS1, MS3, MS4 (with MS2) and MS5, for one plot. */
 @Component({
-  imports: [Card, Heading, FormsModule, RouterLink, DatePipe, DecimalPipe],
+  imports: [Card, Heading, FormsModule, RouterLink, DatePipe, DecimalPipe, TitleCasePipe],
   templateUrl: './season.html',
   styles: `
     :host {display:grid;gap:18px}
@@ -125,8 +125,7 @@ export class SeasonPage {
   private async open(id: string): Promise<void> {
     selectPlot(id);
     this.plotId.set(id);
-    const fraction = this.plot()?.efficiencyFraction;
-    this.efficiency = fraction ? fraction * 100 : null;
+    this.efficiency = efficiencyPercent(this.plot());
     this.source = {name: '', hasStorage: true, capacityM3: null, levelM3: null};
     this.level = null;
     this.received = {};
@@ -154,9 +153,10 @@ export class SeasonPage {
 
   setEfficiency(): void {
     void this.run('Saving', async () => {
-      const saved = await this.send<Plot>('PUT', `/api/ms1/api/v1/plots/${this.plotId()}/irrigation-setup`,
-        { irrigationMethod: 'DRIP', efficiencyFraction: this.efficiency! / 100 });
+      const saved = await saveEfficiency(this.http, this.plotId(), this.efficiency!);
       this.plots.update(plots => plots.map(plot => plot.id === saved.id ? saved : plot));
+      this.efficiency = efficiencyPercent(saved);
+      this.message.set('Efficiency saved. The irrigation method and the flow did not change.');
     });
   }
 

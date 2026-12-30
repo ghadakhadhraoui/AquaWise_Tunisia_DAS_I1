@@ -11,10 +11,11 @@
       <label class="field">Your plot<select [ngModel]="plotId()" [disabled]="!!busy()" (ngModelChange)="choose($event)">
         @for (item of plots(); track item.id) { <option [value]="item.id">{{ item.name }} · {{ item.areaM2 }} m²</option> }
       </select></label>
-      <label class="field">Drip efficiency (%)<input type="number" min="1" max="100" [(ngModel)]="efficiency"></label>
+      <label class="field">Irrigation efficiency (%)<input type="number" min="1" max="100" [(ngModel)]="efficiency"></label>
       <button class="btn" [disabled]="!!busy() || !efficiency" (click)="setEfficiency()">Save efficiency</button>
     </div>
-    <small>{{ p.efficiencyFraction ? 'Declared efficiency: ' + (p.efficiencyFraction * 100 | number:'1.0-1') + ' %' : 'Efficiency unknown: the water to apply cannot be computed, only the crop use.' }}</small>
+    <small>{{ p.efficiencyFraction ? 'Declared efficiency: ' + (p.efficiencyFraction * 100 | number:'1.0-1') + ' %' : 'Efficiency unknown: the water to apply cannot be computed, only the crop use.' }}
+      Method: {{ p.irrigationMethod ? (p.irrigationMethod | titlecase) : 'not declared' }} · Flow: {{ p.flowLps == null ? 'not declared' : p.flowLps + ' L/s' }}. Change them in <a routerLink="/my-farm">My Farm</a>.</small>
   </aw-card>
 
   @if (!budgetOnly) {
