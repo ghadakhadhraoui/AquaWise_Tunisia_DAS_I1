@@ -29,6 +29,8 @@ if errorlevel 1 (
   %COMPOSE% ps -a
   exit /b 1
 )
+echo Waiting until the Gateway finds every service...
+%RUN% python -B -u /validation/api/wait_ready.py || exit /b 1
 echo.
 echo AquaWise is ready: http://localhost:4200
 echo Accounts farmer, farmer2 and viewer: see "users" in Documentation\aquawise-realm.json

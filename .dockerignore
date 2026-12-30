@@ -7,3 +7,7 @@
 !Backend/*/src/main/**
 Backend/leaf-screening/
 !Backend/local-build-ca.crt
+# Only what Maven needs. Old build output and documents would start a new build each time, and could end up in the images.
+Backend/*/target/
+Backend/*/docs/
+Backend/*/src/test/
