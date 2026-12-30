@@ -1,9 +1,16 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 
-export interface Plot { id: string; farmId: string; name: string; areaM2: number; efficiencyFraction: number | null; archived: boolean }
+export type IrrigationMethod = 'DRIP' | 'SPRINKLER' | 'SURFACE' | 'OTHER';
+
+export interface Plot { irrigationMethod?: IrrigationMethod | null; flowLps?: number | null; id: string; farmId: string; name: string; areaM2: number; efficiencyFraction: number | null; archived: boolean }
 
 /** The plots of the signed-in farmer, from MS1. */
+export function chosenPlot(plots: {id:string}[]): string {
+  return plots.find(p => p.id === sessionStorage.getItem('selectedPlot'))?.id ?? plots[0]?.id ?? '';
+}
+export function selectPlot(id: string) { sessionStorage.setItem('selectedPlot',id); }
+
 export async function loadPlots(http: HttpClient): Promise<Plot[]> {
   const farms = await firstValueFrom(http.get<{ id: string }[]>('/api/ms1/api/v1/farms'));
   const plots = await Promise.all(farms.map(farm => firstValueFrom(http.get<Plot[]>(`/api/ms1/api/v1/farms/${farm.id}/plots`))));

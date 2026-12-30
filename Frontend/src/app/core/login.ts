@@ -64,7 +64,7 @@ export async function finishLogin() {
 
 export function signOut() {
   const id = sessionStorage.getItem('idToken');
-  for (const key of ['user', 'access', 'expires', 'idToken']) sessionStorage.removeItem(key);
+  for (const key of ['user', 'access', 'expires', 'selectedPlot', 'idToken']) sessionStorage.removeItem(key);
   location.assign(oidc + 'logout?' + new URLSearchParams({
     client_id: client, id_token_hint: id ?? '', post_logout_redirect_uri: location.origin + '/'
   }));
