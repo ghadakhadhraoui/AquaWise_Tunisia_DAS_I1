@@ -1,5 +1,9 @@
 # Proposed RabbitMQ contract
 
+> **Status, 30 December 2026.** The service is implemented. This page is the first design of the team, so words such as
+> "proposed" or "not executed" describe that moment. The exact current API is in Swagger, and the test results are in
+> [TEST-RESULTS.md](../Final/TEST-RESULTS.md).
+
 ## 4. Events (asynchronous)
 
 "Asynchronous" means: the sender says "this happened" and does not wait.

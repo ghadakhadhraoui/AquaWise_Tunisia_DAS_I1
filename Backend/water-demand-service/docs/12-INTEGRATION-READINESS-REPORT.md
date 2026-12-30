@@ -1,5 +1,7 @@
 # 12 · MS4 integration readiness report (29 Dec 2026, branch `feature/ms4-water-demand-final`, base 29bcdae)
 
+> Written on 29 December 2026, before the final integration. The current state is in [CHECKPOINT-2-AUDIT.md](../../../Documentation/Final/CHECKPOINT-2-AUDIT.md).
+
 Evidence words: **AUTOMATED** = an MS4 test, executed on 29 Dec 2026 · **RUN** = started and checked by hand on
 29 Dec 2026 · **CODE** = read in the code of both sides, not executed · **NOT RUN** = written, never executed.
 

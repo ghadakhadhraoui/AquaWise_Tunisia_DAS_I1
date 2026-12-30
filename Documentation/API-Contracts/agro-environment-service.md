@@ -1,5 +1,9 @@
 # MS2 Agro-Environment
 
+> **Status, 30 December 2026.** The service is implemented. This page is the first design of the team, so words such as
+> "proposed" or "not executed" describe that moment. The exact current API is in Swagger, and the test results are in
+> [TEST-RESULTS.md](../Final/TEST-RESULTS.md).
+
 PROPOSED business contract. Only GET /hello and GET /actuator/health are implemented. The reference handbook's statement that no endpoints exist refers to its proposed business paths.
 
 Database ownership is environment_db (MySQL proposed). See [source handbook](../References/02_MS2_Agro_Environment_Student_Handbook.md).
@@ -135,4 +139,4 @@ EnvironmentContext is the diagram name for the PROPOSED GET environment response
 
 ## Planned alert-rule and notification extension
 
-Only GET /hello and health are implemented. The canonical [updated MS2 handbook](../References/02_MS2_Agro_Environment_Student_Handbook.md#environmental-alerts-and-notifications-design-extension) now includes the planned POST/GET/PUT/DELETE rule endpoints, GET plot alerts and PATCH read endpoint, request validation, proposed tables, ownership, provider and Angular workflow. These business endpoints do not exist in the runnable main submission.
+The canonical [updated MS2 handbook](../References/02_MS2_Agro_Environment_Student_Handbook.md#environmental-alerts-and-notifications-design-extension) now includes the planned POST/GET/PUT/DELETE rule endpoints, GET plot alerts and PATCH read endpoint, request validation, proposed tables, ownership, provider and Angular workflow. These business endpoints do not exist in the runnable main submission.

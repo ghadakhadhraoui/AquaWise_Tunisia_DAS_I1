@@ -1,5 +1,7 @@
 # 10 · Defense Guide (simple English)
 
+> Start with the shorter [MS4-DEFENSE-GUIDE.md](../../../Documentation/Final/MS4-DEFENSE-GUIDE.md). This page has more detail.
+
 Open the folder `Backend/water-demand-service` in VS Code. `Ctrl+P` opens a file by name.
 
 ## 1. What MS4 does

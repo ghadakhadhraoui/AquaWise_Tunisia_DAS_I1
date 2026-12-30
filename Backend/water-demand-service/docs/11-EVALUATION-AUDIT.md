@@ -1,5 +1,7 @@
 # 11 · MS4 Evaluation Audit (Checkpoint 2 grid)
 
+> Written on 29 December 2026, before the final integration. The current state is in [CHECKPOINT-2-AUDIT.md](../../../Documentation/Final/CHECKPOINT-2-AUDIT.md).
+
 Legend: ✅ done and verified · 🟡 done, not verified end-to-end here · ❌ missing.
 "Verified" means executed on 29 Dec 2026 (tests or local Eureka + Gateway + MS4 run).
 

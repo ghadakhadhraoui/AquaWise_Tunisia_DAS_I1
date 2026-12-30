@@ -1,5 +1,9 @@
 # MS3 Crop Suitability & Seasons
 
+> **Status, 30 December 2026.** The service is implemented. This page is the first design of the team, so words such as
+> "proposed" or "not executed" describe that moment. The exact current API is in Swagger, and the test results are in
+> [TEST-RESULTS.md](../Final/TEST-RESULTS.md).
+
 PROPOSED business contract. Only GET /hello and GET /actuator/health are implemented. The reference handbook's statement that no endpoints exist refers to its proposed business paths.
 
 Database ownership is crop_db (MySQL proposed). See [source handbook](../References/03_MS3_Crop_Suitability_and_Seasons_Student_Handbook.md).

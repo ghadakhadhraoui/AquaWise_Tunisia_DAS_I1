@@ -1,5 +1,9 @@
 # MS5 Seasonal Water Budget & Supply
 
+> **Status, 30 December 2026.** The service is implemented. This page is the first design of the team, so words such as
+> "proposed" or "not executed" describe that moment. The exact current API is in Swagger, and the test results are in
+> [TEST-RESULTS.md](../Final/TEST-RESULTS.md).
+
 Business contract of MS5. **Implemented** (every endpoint needs a JWT with the role `farmer`):
 
 - `GET, POST /api/v1/water-sources`, `GET, PUT, DELETE /api/v1/water-sources/{id}`, `GET /api/v1/water-sources/summary`

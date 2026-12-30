@@ -39,36 +39,19 @@ The project runs **six independent Spring Boot services** behind an API Gateway,
 
 ## Start AquaWise on a Windows PC
 
-Docker is enough: no Java, Node, Python or MySQL installation is needed.
+Docker Desktop is enough: no Java, Node, Python or MySQL. In PowerShell or CMD, in this folder:
 
-**1. Prepare the PC, once**
-
-- Windows 10 or 11 with [Docker Desktop](https://www.docker.com/products/docker-desktop/) started. Give it at least 6 GB of memory and 15 GB of free disk space.
-- [Git for Windows](https://git-scm.com/download/win).
-- Internet access: the first build downloads its base images and libraries, and the forecasts come from Open-Meteo.
-- Free ports: 4200, 8180, 8761, 15672 and 18080.
-
-**2. Get the project and start it**, in CMD:
-
-```cmd
-git clone -b feature/omar-aquawise-final https://github.com/ghadakhadhraoui/AquaWise_Tunisia_DAS_I1.git AquaWise
-cd AquaWise
-docker compose -f Backend/docker-compose.yml up --build -d --wait
+```
+.\aquawise start
+.\aquawise demo-data
 ```
 
-The command returns when all 14 containers are healthy. The first build takes much longer than the next ones.
+Then open <http://localhost:4200>. The demo accounts `farmer`, `farmer2` and `viewer` are under `"users"` in
+`Documentation/aquawise-realm.json`. `.\aquawise stop` keeps all data; never use `docker compose down -v`.
+Requirements, settings and problems: [SECOND-PC-SETUP.md](Documentation/Final/SECOND-PC-SETUP.md).
 
-**3. Open <http://localhost:4200>** and sign in. The demo accounts `farmer`, `farmer2` and `viewer`, with their passwords, are in `Documentation/aquawise-realm.json`. A new PC starts with an empty database: add a farm in **My Farm** first.
-
-**4. Check it and stop it**
-
-```cmd
-validation\ms4\check.cmd status
-validation\ms4\check.cmd test
-docker compose -f Backend/docker-compose.yml stop
-```
-
-`test` needs the running application. It creates its own test farms and checks the six services, RabbitMQ, the access rules and the leaf photos with real data. `stop` keeps all data, and the `up` command starts it again. Never add `-v` to `docker compose down`: it deletes the databases.
+**All final documents:** [Documentation/Final](Documentation/Final/FINAL-README.md): architecture, API, communication, data sources,
+demonstration, MS4 defense guide, Checkpoint 2 audit and test results.
 
 | Address | What it is |
 | --- | --- |
@@ -77,8 +60,6 @@ docker compose -f Backend/docker-compose.yml stop
 | http://localhost:8761 | Eureka |
 | http://localhost:8180 | Keycloak |
 | http://localhost:15672 | RabbitMQ |
-
-The passwords in the Compose file are for a local demonstration only. To change the three administrator passwords, copy `.env.example` to `Backend/.env` before the first start.
 
 ### Model file of the leaf suggestion
 
@@ -271,8 +252,11 @@ AquaWise_Tunisia/
     package-lock.json
 
   validation/
-    ms4/                 start, test and backup commands
-    leaf-ai/             leaf scenario and notes for the oral
+    api/ ms4/ leaf-ai/   live checks
+    demo/                demonstration farm
+
+  monitoring/            Prometheus and Grafana, optional
+  aquawise.cmd           start, stop, status, test
 
   Documentation/
     API-Contracts/
@@ -313,7 +297,7 @@ Each Spring Boot service retains its own `pom.xml`, `src/main/java`, `src/main/r
 
 The original architecture proposal and supplied global PNG retain older assumptions. For MS2, the updated handbook specifies dataset-based soil information and planned environmental alerts and notifications. A diagram or contract does not establish that its functionality is implemented.
 
-The folder `Infrastructure/eureka-server` is an older copy that is not built or started; the running one is `Backend/eureka-server`. `monitoring/` is an optional Prometheus and Grafana setup for MS5, outside the normal start.
+The folder `Infrastructure/eureka-server` is an older copy that is not built or started; the running one is `Backend/eureka-server`. `monitoring/` is an optional Prometheus and Grafana setup for MS4 and MS5: `.\aquawise monitoring`.
 
 `Documentation/References/MANIFEST.json` records source provenance and the original/amended MS2 handbook hashes. The final presentation is managed externally; the local Presentation folder currently contains only a placeholder. The previous report files have been removed from this checkout.
 

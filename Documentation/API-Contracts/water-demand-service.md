@@ -1,5 +1,9 @@
 # MS4 Water Demand Estimates
 
+> **Status, 30 December 2026.** The service is implemented. This page is the first design of the team, so words such as
+> "proposed" or "not executed" describe that moment. The exact current API is in Swagger, and the test results are in
+> [TEST-RESULTS.md](../Final/TEST-RESULTS.md).
+
 Business contract of MS4. **Implemented** in `Backend/water-demand-service` (every endpoint needs a JWT with the role `farmer`).
 The sections below were written as the design. Where they differ, Swagger shows the real API:
 `http://localhost:18080/ms4/swagger-ui/index.html`.
