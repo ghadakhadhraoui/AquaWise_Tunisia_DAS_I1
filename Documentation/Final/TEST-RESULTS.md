@@ -27,9 +27,9 @@ Real Keycloak tokens, Gateway, Eureka, MySQL, RabbitMQ, Open-Meteo, SoilGrids an
 
 | Script | Checks | Result |
 |---|---:|---|
-| `validation/ms4/scenario.py`: plan, revision, deletion, season, events | 14 | passed |
-| `validation/leaf-ai/leaf_scenario.py`: photos, limits, access | 20 | passed |
-| `validation/api/api_audit.py`: every service, CRUD, rules, 401, 403, 404, 409 | 37 | passed |
+| `validation/ms4/scenario.py`: plan, revision, deletion, season, events | 13 | passed |
+| `validation/leaf-ai/leaf_scenario.py`: photos, limits, access | 19 | passed |
+| `validation/api/api_audit.py`: every service, CRUD, rules, 401, 403, 404, 409 | 36 | passed |
 | `.\validation\ms4\check.cmd test no-model`: colours without the model | 3 | passed |
 
 ## Real browser (Microsoft Edge, no mocks except where noted)
