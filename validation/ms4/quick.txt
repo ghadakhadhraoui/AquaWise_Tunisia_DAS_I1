@@ -1,6 +1,7 @@
-From PowerShell at the integration worktree root, run each step separately.
+From the project root, in CMD or PowerShell, run each step separately.
 .\validation\ms4\check.cmd build
 .\validation\ms4\check.cmd start
 .\validation\ms4\check.cmd test
-The start action temporarily stops aquawise-cp2. The test action creates QA records on the isolated project and deletes only its test plan.
-Use .\validation\ms4\check.cmd restore to stop the new stack and restart the old containers.
+.\validation\ms4\check.cmd test no-model
+The test action creates its own QA records and deletes only its own plan. "test no-model" hides the leaf model for a moment.
+On a PC that still has the old aquawise-cp2 containers, start stops them first and restore brings them back.

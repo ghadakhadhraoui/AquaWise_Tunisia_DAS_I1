@@ -1,4 +1,4 @@
-"""Live check of Gateway -> MS6 -> FastAPI -> ONNX, with real Keycloak tokens and real photos. Started by run.sh.
+"""Live check of Gateway -> MS6 -> FastAPI -> ONNX, with real Keycloak tokens and real photos. Started by validation/ms4/check.cmd test.
 It creates its own farm and plot. Argument "no-model": only the colour fallback is checked."""
 import io
 import json

@@ -74,7 +74,7 @@ One topic exchange for all: `aquawise.events` (PROPOSED). `schemaVersion` is `1`
 
 
 
-No broker or publisher/consumer is implemented. The exact illustrative payloads above are design examples. See [decisions](../REFERENCE-DECISIONS.md) for event ID and revision tie cases.
+RabbitMQ now carries these events between MS4, MS5 and MS6. The payloads above are the design examples of the first proposal.
 
 ## Shared proposed data and error conventions
 

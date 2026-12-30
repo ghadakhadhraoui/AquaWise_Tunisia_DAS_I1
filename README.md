@@ -30,29 +30,67 @@ The project runs **six independent Spring Boot services** behind an API Gateway,
 | Calls between services | OpenFeign | Synchronous questions, with the farmer's token |
 | Events | RabbitMQ 4 | Plans of MS4 and records of MS6 |
 | Databases | MySQL 8 | One database per service |
-| Leaf photos | Python 3 / FastAPI | Measures colours; it has no disease model |
+| Leaf photos | Python 3 / FastAPI / ONNX Runtime | Measures colours; an optional, experimental model suggests a disease |
 | Frontend | Angular 21 and TypeScript | Farmer pages and service status |
 | Frontend tooling | Node.js 24 and npm | Dependency installation, development server and build |
 | Java build | Maven Wrapper 3.9.11 | Build and test without a separate Maven installation |
 | Health checks | Spring Boot Actuator | `/actuator/health` |
 | Tests | JUnit, Spring Boot Test and AssertJ | Business rules, HTTP and events |
 
-## Run Everything with Docker
+## Start AquaWise on a Windows PC
 
-Docker Desktop is enough: no Java, Node or MySQL installation is needed.
+Docker is enough: no Java, Node, Python or MySQL installation is needed.
+
+**1. Prepare the PC, once**
+
+- Windows 10 or 11 with [Docker Desktop](https://www.docker.com/products/docker-desktop/) started. Give it at least 6 GB of memory and 15 GB of free disk space.
+- [Git for Windows](https://git-scm.com/download/win).
+- Internet access: the first build downloads its base images and libraries, and the forecasts come from Open-Meteo.
+- Free ports: 4200, 8180, 8761, 15672 and 18080.
+
+**2. Get the project and start it**, in CMD:
 
 ```cmd
-docker compose -f Backend/docker-compose.yml up --build -d
+git clone -b feature/omar-aquawise-final https://github.com/ghadakhadhraoui/AquaWise_Tunisia_DAS_I1.git AquaWise
+cd AquaWise
+docker compose -f Backend/docker-compose.yml up --build -d --wait
 ```
 
-Open **http://localhost:4200/**. The demo accounts are in `Documentation/aquawise-realm.json`.
+The command returns when all 14 containers are healthy. The first build takes much longer than the next ones.
+
+**3. Open <http://localhost:4200>** and sign in. The demo accounts `farmer`, `farmer2` and `viewer`, with their passwords, are in `Documentation/aquawise-realm.json`. A new PC starts with an empty database: add a farm in **My Farm** first.
+
+**4. Check it and stop it**
+
+```cmd
+validation\ms4\check.cmd status
+validation\ms4\check.cmd test
+docker compose -f Backend/docker-compose.yml stop
+```
+
+`test` needs the running application. It creates its own test farms and checks the six services, RabbitMQ, the access rules and the leaf photos with real data. `stop` keeps all data, and the `up` command starts it again. Never add `-v` to `docker compose down`: it deletes the databases.
 
 | Address | What it is |
 | --- | --- |
 | http://localhost:4200 | Site |
 | http://localhost:18080/ms1/swagger-ui/index.html | Swagger of MS1 through the Gateway (same path for ms2 to ms6) |
 | http://localhost:8761 | Eureka |
+| http://localhost:8180 | Keycloak |
 | http://localhost:15672 | RabbitMQ |
+
+The passwords in the Compose file are for a local demonstration only. To change the three administrator passwords, copy `.env.example` to `Backend/.env` before the first start.
+
+### Model file of the leaf suggestion
+
+It is in the repository, so nothing is downloaded when the application runs.
+
+| | |
+| --- | --- |
+| File | `Backend/leaf-screening/app/model/convnext-tiny-field-int8.onnx` (34 MB) |
+| SHA-256 | `cb649236a8efedfd91870e4619f5c46b207d711d90c9755e52d832af4db1243c`, checked at every start |
+| Source | [Artikbayevich/crop-disease-hybrid](https://huggingface.co/Artikbayevich/crop-disease-hybrid), revision `ef5d1fa6`, branch A, converted by us |
+| Licence | MIT, in `LICENSE-model.txt` beside the file. Details in [NOTICE.md](Backend/leaf-screening/app/model/NOTICE.md) |
+| Use | Experimental, optional, off by default. It did not pass our field test: [RESULTS.md](Backend/leaf-screening/RESULTS.md) |
 
 ## What Works
 
@@ -61,7 +99,7 @@ Open **http://localhost:4200/**. The demo accounts are in `Documentation/aquawis
 | MS1 | Farms and plots of one owner, irrigation efficiency, archived plots, access check for the other services |
 | MS2 | Open-Meteo forecast and weather now, low / typical / high month from ten past years, soil pH and texture from SoilGrids, weather conditions, forecast alerts, notifications |
 | MS3 | Crop catalogue, three explained checks (planting window, season temperature, soil pH), one active planting per plot, daily Kc |
-| MS4 | Daily plan, 7-day plan with revisions, season scenarios for MS5, events sent again when RabbitMQ was stopped |
+| MS4 | Daily plan, 7-day plan with revisions, season scenarios for MS5, saved seasonal estimates with their comparison, events sent again when RabbitMQ was stopped |
 | MS5 | Water sources, deliveries and lateness, basin readings, how long the basin lasts, season scenarios |
 | MS6 | Irrigation journal, comparison with the plan, the farmer's note and the weather as context, leaf photos |
 
@@ -76,7 +114,7 @@ The page **Season & Supply** of the site follows one plot through MS1, MS3, MS4 
 | MS4 | MS3, MS2 | Daily Kc, ET0 and climate |
 | MS5 | MS4 | Season scenarios |
 | MS6 | MS2, Python | Weather of a past day, leaf photo |
-| MS4 → RabbitMQ | MS5, MS6 | `water.plan.created`, `water.plan.revised` |
+| MS4 → RabbitMQ | MS5, MS6 | `water.plan.created`, `water.plan.revised`, `water.plan.deleted` |
 | MS6 → RabbitMQ | MS5 | `irrigation.recorded`, `irrigation.deleted` |
 
 ### Known Limits
@@ -84,10 +122,9 @@ The page **Season & Supply** of the site follows one plot through MS1, MS3, MS4 
 - Soil pH and texture are estimates of a 250 m map (SoilGrids 2.0, ISRIC, CC BY 4.0), not measurements. Without the map server, or farther than 5 km from mapped soil, they are `UNKNOWN`.
 - The leaf check measures visible colours. Its disease suggestion is an experiment, off by default: it did not pass our field test ([results](Backend/leaf-screening/RESULTS.md)).
 - Forecast rain is shown, not subtracted from the water plan.
-- The pages marked "Demo data" in the site use sample data kept in the browser.
 - The crop data are FAO-56 reference values. They were not checked for Tunisia.
 
-## Setup
+## Develop without Docker
 
 ### 1. Install Prerequisites
 
@@ -100,12 +137,7 @@ The Maven Wrapper is included. You do not need to install Maven separately.
 
 ### 2. Download the Repository
 
-```cmd
-git clone https://github.com/ghadakhadhraoui/AquaWise_Tunisia_DAS_I1.git
-cd AquaWise_Tunisia_DAS_I1
-```
-
-Alternatively, download the main branch ZIP and extract it. Open the extracted project folder in VS Code.
+Clone it as in [Start AquaWise on a Windows PC](#start-aquawise-on-a-windows-pc).
 
 Run the Java commands below from the **project root**, where `mvnw.cmd` and `pom.xml` are located. The folder name may differ if you renamed the download.
 
@@ -187,7 +219,7 @@ npm ci
 npm start
 ```
 
-Open **http://localhost:4200/**. The development proxy forwards requests to the six backend services.
+Open **http://localhost:4200/**. The development proxy forwards requests to the Gateway on port 18080.
 
 ### 4. Stop the Applications
 
@@ -238,6 +270,10 @@ AquaWise_Tunisia/
     package.json
     package-lock.json
 
+  validation/
+    ms4/                 start, test and backup commands
+    leaf-ai/             leaf scenario and notes for the oral
+
   Documentation/
     API-Contracts/
     Diagrams/
@@ -277,6 +313,8 @@ Each Spring Boot service retains its own `pom.xml`, `src/main/java`, `src/main/r
 
 The original architecture proposal and supplied global PNG retain older assumptions. For MS2, the updated handbook specifies dataset-based soil information and planned environmental alerts and notifications. A diagram or contract does not establish that its functionality is implemented.
 
+The folder `Infrastructure/eureka-server` is an older copy that is not built or started; the running one is `Backend/eureka-server`. `monitoring/` is an optional Prometheus and Grafana setup for MS5, outside the normal start.
+
 `Documentation/References/MANIFEST.json` records source provenance and the original/amended MS2 handbook hashes. The final presentation is managed externally; the local Presentation folder currently contains only a placeholder. The previous report files have been removed from this checkout.
 
 ## Quality Checks
@@ -310,6 +348,7 @@ npm run build
 | Angular displays OFFLINE | Open that service's direct Hello URL and check its terminal |
 | Angular reports `ECONNREFUSED` | The corresponding backend is not accepting connections on its configured port |
 | Eureka does not list a service immediately | Wait for startup and registration, then refresh; check that discovery was not disabled |
+| A test fails with `ClassNotFoundException` for a class that moved | Old build output: run `mvnw.cmd clean test` |
 | Windows cannot delete a JAR during `clean` | Stop the application using that JAR before rebuilding |
 | VS Code's Oracle Java extension requests Java 21 | That extension's language-server requirement is separate from the application's Java 17 target |
 

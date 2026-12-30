@@ -39,8 +39,8 @@ The team snapshot is imported by paths with a source reference. The local integr
 * Frontend/src/app/features/season.ts and season.html implement the weekly editor. live.html links to it. core/login.ts supplies the bearer token.
 * Under Backend/water-demand-service/src/main/java/tn/aquawise/waterdemand, start with controller/WeeklyPlanController.java, service/WeeklyPlanService.java, client/FeignWeeklyPlanProvider.java, calculator/WaterDemandCalculator.java, repository/WeeklyPlanStore.java and messaging/publisher/PlanOutbox.java.
 * Backend/water-budget-service/src/main/java/tn/aquawise/waterbudget/IrrigationInbox.java and Backend/irrigation-journal-service/src/main/java/tn/aquawise/journal/JournalMessaging.java consume the events.
-* Backend/leaf-screening/app/main.py measures pixels. Backend/leaf-screening/app/registry.py handles Eureka. The team's separate MobileNetV2 trial reported 15 correct, 12 wrong and 59 uncertain on 86 images. Review Backend/leaf-screening/RESULTS.md on team-local before any model upgrade.
+* Backend/leaf-screening/app/main.py measures pixels, app/classifier.py runs the optional experimental model and app/registry.py handles Eureka. Backend/leaf-screening/RESULTS.md gives the field results, and validation/leaf-ai/README.md the answers for the oral.
 
-## Run from the new worktree root
+## Run from the project root
 
-Use validation/ms4/check.cmd with build, start, status, test, restore or bundle, one at a time. The test creates QA data on the isolated stack and deletes only its own plan. It uses the network and the shared realm file. Do not share tokens. If the test fails, keep the first failing step and inspect the relevant logs. The local script does not exercise every page, click the Keycloak browser login or rate a student. No full-stack result is recorded until the run succeeds.
+Use validation/ms4/check.cmd with build, start, status, test, restore or bundle, one at a time. The test creates QA data in the running application and deletes only its own plan. It uses the network and the shared realm file. Do not share tokens. If the test fails, keep the first failing step and inspect the relevant logs. The local script does not exercise every page, click the Keycloak browser login or rate a student. No full-stack result is recorded until the run succeeds.

@@ -1,20 +1,18 @@
-# Leaf experiment: run it, check it, explain it
+# Leaf suggestion: check it and explain it
 
-## Run it beside the normal application
+The experimental model is part of the normal application. Start AquaWise as the [README](../../README.md) says, open
+<http://localhost:4200/leaf-check>, choose tomato or bell pepper and tick "Also suggest a possible disease". Genuine photos
+to try are in [Backend/leaf-screening/tests/images](../../Backend/leaf-screening/tests/images/ATTRIBUTION.md).
 
-Needs Docker with about 5 GB of free memory, and Git Bash. From the root of this branch:
+From the root of the project, in CMD:
 
+```cmd
+validation\ms4\check.cmd test
+validation\ms4\check.cmd test no-model
 ```
-bash validation/leaf-ai/run.sh start      # builds and starts a second AquaWise, project "aquawise-leaf-ai"
-bash validation/leaf-ai/run.sh test       # the MS4 scenario, then the leaf scenario, with real tokens and photos
-bash validation/leaf-ai/run.sh no-model   # hides the model file: colours must still work
-bash validation/leaf-ai/run.sh model      # brings it back
-bash validation/leaf-ai/run.sh stop       # keeps its data
-```
 
-Open <http://localhost:4300>, in a private window if you also use the normal site. Everything is separate: containers,
-volumes and ports (site 4300, Gateway 18180, Keycloak 8280, Eureka 8861, RabbitMQ 15772). `run.sh` copies the realm and
-the Nginx file to `Backend/isolated/` and changes only their ports.
+The first command checks the whole chain with real tokens and real photos, after the MS4 scenario. The second hides the
+model file for a moment and checks that colours still work, then puts everything back.
 
 Tests without Docker: `python -m pytest` in `Backend/leaf-screening`, `./mvnw -pl Backend/irrigation-journal-service test`,
 and `npx ng test` in `Frontend`.
@@ -45,7 +43,7 @@ change the rule to make it pass.
 blight" with 0.88, and it is wrong.
 
 **What if the model fails?** The colours are still measured and saved, and the page says that the suggestion is not
-available. `run.sh no-model` shows it live.
+available. `check.cmd test no-model` shows it live.
 
 **Accuracy or coverage?** Accuracy: how often an answer is right. Coverage: how often there is an answer. A model that
 answers once and is right has 100 % accuracy and almost no use, so we always give both.

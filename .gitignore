@@ -44,6 +44,3 @@ mysql-data/
 rabbitmq-data/
 keycloak-data/
 /FollowThis/
-
-# Copies made by validation/leaf-ai/run.sh
-/Backend/isolated/

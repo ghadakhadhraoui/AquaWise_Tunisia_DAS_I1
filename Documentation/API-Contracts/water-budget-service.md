@@ -182,7 +182,7 @@ Confirmed only: last covered 7 July, first uncovered 8 July. With the expected 1
 
 
 
-Automated tests cover part of these checks. The full team demo is NOT EXECUTED. See [actual verification](../VERIFICATION.md) and [contract decisions](../REFERENCE-DECISIONS.md). Proposed failure responses include 503 for unavailable required dependencies. A denied owner check propagates 403. Java callers forward the validated user JWT.
+Automated tests cover part of these checks. The full team demo is NOT EXECUTED. Proposed failure responses include 503 for unavailable required dependencies. A denied owner check propagates 403. Java callers forward the validated user JWT.
 
 ## Audit clarification
 

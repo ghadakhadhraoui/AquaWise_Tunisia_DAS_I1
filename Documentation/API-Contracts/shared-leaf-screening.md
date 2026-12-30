@@ -1,6 +1,7 @@
 # Shared FastAPI leaf service: contract
 
-**Status: local experiment on the branch `experiment/leaf-ai-convnext`, waiting for the review of the team.**
+**Status: colours are the normal check. The disease suggestion is an experiment: optional, off by default, and not
+validated in the field. The team still has to review it.**
 The first proposal, written before any code, is in [the handbook](../References/07_SHARED_Python_Plant_Disease_Screening_Handbook.md).
 
 ```
@@ -54,4 +55,4 @@ Without it the answer is the same as before, with new fields that are empty. Wit
 `GET /api/v1/leaf-checks?plotId=` returns the last 20 checks of a plot to its owner. 401 without a token, 403 for another
 farmer or a viewer. The six new columns of `leaf_check` accept null, so older rows stay valid.
 
-Measurements and limits: [RESULTS.md](../../Backend/leaf-screening/RESULTS.md). How to run it: [validation/leaf-ai](../../validation/leaf-ai/README.md).
+Measurements and limits: [RESULTS.md](../../Backend/leaf-screening/RESULTS.md). How to check it: [validation/leaf-ai](../../validation/leaf-ai/README.md).

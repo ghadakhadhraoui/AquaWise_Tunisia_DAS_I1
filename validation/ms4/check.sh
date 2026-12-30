@@ -43,21 +43,34 @@ case "${1:-}" in
   echo 'STACK UP. Now run check.cmd test.'
   ;;
  test)
-  echo 'Creates a dedicated test farm, plot, planting and journal entry. Only its own plan will be deleted.'
+  echo 'Creates dedicated test farms, plots, a planting, a journal entry and leaf checks. Only its own plan will be deleted.'
   image=$(docker inspect -f '{{.Image}}' "$(dc ps -q leaf-screening)")
   root="$PWD"
   if command -v cygpath >/dev/null; then root=$(cygpath -am "$PWD"); fi
-  docker run --rm --network "${project}_default" -v "$root/Documentation/aquawise-realm.json:/realm.json:ro" -i "$image" python -u - < validation/ms4/scenario.py
+  inside(){ docker run --rm --network "${project}_default" -v "$root/Documentation/aquawise-realm.json:/realm.json:ro" \
+    -v "$root/Backend/leaf-screening/tests/images:/images:ro" -i "$image" python -u - "$@"; }
+  if [[ "${2:-}" == no-model ]]; then
+    # Hides the model file for a moment: colours must still work. The container is then created again from its image.
+    trap 'dc up -d --no-build --no-deps --force-recreate --wait leaf-screening' EXIT
+    dc exec -T leaf-screening mv /app/app/model/convnext-tiny-field-int8.onnx /tmp/
+    dc restart leaf-screening
+    dc up -d --no-build --no-deps --wait leaf-screening
+    inside no-model < validation/leaf-ai/leaf_scenario.py
+  else
+    inside < validation/ms4/scenario.py
+    inside < validation/leaf-ai/leaf_scenario.py
+  fi
   ;;
  status) dc ps -a ;;
  restore) restore_previous ;;
  bundle)
-  [[ "$(git branch --show-current)" == integration/ms4-complete && -z "$(git status --porcelain)" ]] || { echo 'Use the clean integration branch.'; exit 1; }
+  branch=$(git branch --show-current)
+  [[ -n "$branch" && -z "$(git status --porcelain)" ]] || { echo 'Commit your changes first, on a branch.'; exit 1; }
   out="$HOME/AquaWise-$(git rev-parse --short HEAD).bundle"
   [[ ! -e "$out" ]] || { echo "File exists: $out"; exit 1; }
-  git bundle create "$out" refs/heads/integration/ms4-complete
+  git bundle create "$out" "refs/heads/$branch"
   git bundle verify "$out"
   echo "Git source and history only: $out"
   ;;
- *) echo 'Use build | start | status | test | restore | bundle'; exit 2 ;;
+ *) echo 'Use build | start | status | test | test no-model | restore | bundle'; exit 2 ;;
 esac

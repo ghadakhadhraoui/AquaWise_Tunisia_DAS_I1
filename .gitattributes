@@ -4,4 +4,4 @@
 Documentation/References/** -text whitespace=cr-at-eol
 *.onnx binary
 *.jpg binary
-validation/leaf-ai/** text eol=lf
+*.sh text eol=lf

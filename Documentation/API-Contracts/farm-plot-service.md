@@ -129,11 +129,11 @@ A possible event later (not MVP): "plot archived". It needs a team decision (cha
 
 
 
-These business acceptance checks are NOT EXECUTED. See [actual verification](../VERIFICATION.md) and [contract decisions](../REFERENCE-DECISIONS.md). Proposed failure responses include 503 for unavailable required dependencies. A denied owner check propagates 403. Java callers forward the validated user JWT.
+These business acceptance checks are NOT EXECUTED. Proposed failure responses include 503 for unavailable required dependencies. A denied owner check propagates 403. Java callers forward the validated user JWT.
 
 ## Audit clarification
 
-The draft create-plot errors include 409 PLOT_AREA_EXCEEDS_FARM, matching the handbook business-rule example. This corrects the source table omission without changing the source handbook or implementing an endpoint. See D06 in REFERENCE-DECISIONS.md.
+The draft create-plot errors include 409 PLOT_AREA_EXCEEDS_FARM, matching the handbook business-rule example. This corrects the source table omission without changing the source handbook or implementing an endpoint.
 
 ## Shared proposed REST integration
 
@@ -183,4 +183,4 @@ Proposed service names in Eureka: `ms1-farm-plot`, `ms2-agro-environment`, `ms3-
 
 ---
 
-See [contract reconciliation](../REFERENCE-DECISIONS.md). The proposed Java REST dependency graph is acyclic. MS1 calls no business service, MS2 calls MS1, MS3 calls MS1/MS2, MS4 calls MS1/MS2/MS3, MS5 calls MS1/MS4, and MS6 calls MS1/MS2/Python. Event feedback is asynchronous and does not create a synchronous call cycle. The all-callers JWT rule has an explicit exception for private-network Python inference, which receives image and cropCode only.
+The proposed Java REST dependency graph is acyclic. MS1 calls no business service, MS2 calls MS1, MS3 calls MS1/MS2, MS4 calls MS1/MS2/MS3, MS5 calls MS1/MS4, and MS6 calls MS1/MS2/Python. Event feedback is asynchronous and does not create a synchronous call cycle. The all-callers JWT rule has an explicit exception for private-network Python inference, which receives image and cropCode only.

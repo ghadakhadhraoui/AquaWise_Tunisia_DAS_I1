@@ -1,4 +1,4 @@
-"""Local acceptance test against the isolated Compose stack. No simulated providers."""
+"""Local acceptance test against the running Compose application. No simulated providers."""
 import json
 import math
 import sys
