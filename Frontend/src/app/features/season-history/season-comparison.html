@@ -1,38 +1,23 @@
 @let c = comparison();
 @let r = result();
-<section class="panel" aria-labelledby="comparison-title">
-  <h3 id="comparison-title">Comparison</h3>
-  <ul class="pairnames">
-    <li>
-      <i class="a"></i><b>A · {{ name(first()) }}</b>
-      <small>climate {{ first().climateFromYear }}–{{ first().climateToYear }}</small>
-    </li>
-    <li>
-      <i class="b"></i><b>B · {{ name(second()) }}</b>
-      <small>climate {{ second().climateFromYear }}–{{ second().climateToYear }}</small>
-    </li>
-  </ul>
-
-  <div class="switches">
-    <div class="switch" role="group" aria-label="Scenario shown">
+@let total = r[volume()];
+<aw-card title="Comparison">
+  <div card-actions class="actions">
+    <div class="segmented" role="group" aria-label="Scenario shown">
       @for (item of scenarios; track item) {
         <button
           type="button"
-          class="btn"
-          [class.selected]="scenario() === item"
           [attr.aria-pressed]="scenario() === item"
           (click)="scenario.set(item)"
         >
-          {{ item.charAt(0) + item.slice(1).toLowerCase() }}
+          {{ names[item] }}
         </button>
       }
     </div>
     @if (grossKnown()) {
-      <div class="switch" role="group" aria-label="Volume shown">
+      <div class="segmented" role="group" aria-label="Volume shown">
         <button
           type="button"
-          class="btn"
-          [class.selected]="volume() === 'grossM3'"
           [attr.aria-pressed]="volume() === 'grossM3'"
           (click)="volume.set('grossM3')"
         >
@@ -40,8 +25,6 @@
         </button>
         <button
           type="button"
-          class="btn"
-          [class.selected]="volume() === 'cropUseM3'"
           [attr.aria-pressed]="volume() === 'cropUseM3'"
           (click)="volume.set('cropUseM3')"
         >
@@ -51,41 +34,54 @@
     }
   </div>
 
-  @let total = r[volume()];
-  <div class="tiles">
-    <div class="tile">
-      A · shared months
-      <strong
-        >{{ total.first == null ? 'Unknown' : (total.first | number: '1.2-2') }}
-        <small>m³</small></strong
+  <dl class="stats totals">
+    <div>
+      <dt><i class="a"></i>A · {{ name(first()) }}</dt>
+      <dd>
+        {{ total.first == null ? 'Unknown' : (total.first | number: '1.2-2') }} <small>m³</small>
+      </dd>
+      <span class="hint"
+        >Past climate {{ first().climateFromYear }}–{{ first().climateToYear }}</span
       >
     </div>
-    <div class="tile">
-      B · shared months
-      <strong
-        >{{ total.second == null ? 'Unknown' : (total.second | number: '1.2-2') }}
-        <small>m³</small></strong
+    <div>
+      <dt><i class="b"></i>B · {{ name(second()) }}</dt>
+      <dd>
+        {{ total.second == null ? 'Unknown' : (total.second | number: '1.2-2') }} <small>m³</small>
+      </dd>
+      <span class="hint"
+        >Past climate {{ second().climateFromYear }}–{{ second().climateToYear }}</span
       >
     </div>
-    <div class="tile main">
-      Difference (B − A)
-      <strong>
+    <div class="main">
+      <dt>Difference, B − A</dt>
+      <dd>
         @if (total.change == null) {
           Unknown
         } @else {
           {{ total.change > 0 ? '+' : '' }}{{ total.change | number: '1.2-2' }} <small>m³</small>
         }
-      </strong>
-      <small>
+      </dd>
+      <span class="hint">
         @if (total.changePercent != null) {
           {{ total.changePercent > 0 ? '+' : '' }}{{ total.changePercent | number: '1.1-2' }} % ·
           {{ direction(total) }}
         } @else {
           No percentage: a value is unknown or zero
         }
-      </small>
+      </span>
     </div>
-  </div>
+  </dl>
+  <p class="notice counted">
+    These totals count {{ sharedMonths() }}, the month{{ r.months.length > 1 ? 's' : '' }} that both
+    estimates have.
+    @if (c.monthsOnlyInFirst.length) {
+      <strong>Only in A, not counted: {{ monthsLeftOut(c.monthsOnlyInFirst) }}.</strong>
+    }
+    @if (c.monthsOnlyInSecond.length) {
+      <strong>Only in B, not counted: {{ monthsLeftOut(c.monthsOnlyInSecond) }}.</strong>
+    }
+  </p>
 
   <aw-bar-chart
     [title]="(volume() === 'grossM3' ? 'Water to apply' : 'Crop water use') + ', shared months'"
@@ -99,10 +95,10 @@
       <thead>
         <tr>
           <th>Month</th>
-          <th>A (m³)</th>
-          <th>B (m³)</th>
-          <th>B − A (m³)</th>
-          <th>B − A (%)</th>
+          <th class="num">A (m³)</th>
+          <th class="num">B (m³)</th>
+          <th class="num">B − A (m³)</th>
+          <th class="num">B − A (%)</th>
           <th>Inputs of the month that changed</th>
         </tr>
       </thead>
@@ -111,10 +107,12 @@
           @let d = month[volume()];
           <tr>
             <td>{{ pair(month) }}</td>
-            <td>{{ d.first == null ? 'Unknown' : (d.first | number: '1.2-2') }}</td>
-            <td>{{ d.second == null ? 'Unknown' : (d.second | number: '1.2-2') }}</td>
-            <td>{{ d.change == null ? 'Unknown' : (d.change | number: '1.2-2') }}</td>
-            <td>{{ d.changePercent == null ? '—' : (d.changePercent | number: '1.1-2') }}</td>
+            <td class="num">{{ d.first == null ? 'Unknown' : (d.first | number: '1.2-2') }}</td>
+            <td class="num">{{ d.second == null ? 'Unknown' : (d.second | number: '1.2-2') }}</td>
+            <td class="num">{{ d.change == null ? 'Unknown' : (d.change | number: '1.2-2') }}</td>
+            <td class="num">
+              {{ d.changePercent == null ? '—' : (d.changePercent | number: '1.1-2') }}
+            </td>
             <td class="wrap">
               @for (change of month.changedInputs; track change.field) {
                 <div>
@@ -130,17 +128,12 @@
       </tbody>
     </table>
   </div>
-  @if (c.monthsOnlyInFirst.length) {
-    <p class="note">Only in A, not counted: {{ monthsLeftOut(c.monthsOnlyInFirst) }}.</p>
-  }
-  @if (c.monthsOnlyInSecond.length) {
-    <p class="note">Only in B, not counted: {{ monthsLeftOut(c.monthsOnlyInSecond) }}.</p>
-  }
+</aw-card>
 
-  <h4>Inputs that are not the same</h4>
+<aw-card title="What is different in the inputs">
   @if (c.changedInputs.length) {
     <div class="tablewrap">
-      <table>
+      <table class="changes">
         <thead>
           <tr>
             <th>Input</th>
@@ -160,11 +153,11 @@
       </table>
     </div>
   } @else {
-    <p class="note">The general inputs are the same.</p>
+    <p>The general inputs are the same.</p>
   }
-  <ul class="limits">
+  <ul class="notes">
     @for (note of c.notes; track note) {
       <li>{{ note }}</li>
     }
   </ul>
-</section>
+</aw-card>

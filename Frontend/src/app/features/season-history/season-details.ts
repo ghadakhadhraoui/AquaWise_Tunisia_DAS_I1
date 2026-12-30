@@ -1,17 +1,21 @@
 import { DatePipe, DecimalPipe, TitleCasePipe } from '@angular/common';
 import { Component, computed, input, linkedSignal } from '@angular/core';
-import { monthName, SavedSeason, Scenario, SeasonMonth } from '../../core/season-api';
+import {
+  monthName,
+  SavedSeason,
+  SCENARIO_COLORS,
+  SCENARIO_NAMES,
+  SeasonMonth,
+} from '../../core/season-api';
 import { BarChart, BarGroup, BarSeries } from '../../shared/bar-chart';
+import { Card } from '../../shared/presentation';
 
 export type Volume = 'grossM3' | 'cropUseM3';
-/** LOW, TYPICAL and HIGH are ordered, so they are three steps of one blue. */
-const COLORS: Record<Scenario, string> = { LOW: '#5aa7d0', TYPICAL: '#0369a1', HIGH: '#071f35' };
-const NAMES: Record<Scenario, string> = { LOW: 'Low', TYPICAL: 'Typical', HIGH: 'High' };
 
 /** One saved estimate exactly as MS4 returned it: totals, charts, inputs and every value in a table. */
 @Component({
   selector: 'aw-season-details',
-  imports: [BarChart, DatePipe, DecimalPipe, TitleCasePipe],
+  imports: [BarChart, Card, DatePipe, DecimalPipe, TitleCasePipe],
   templateUrl: './season-details.html',
   styleUrl: './season-history.css',
 })
@@ -19,7 +23,8 @@ export class SeasonDetails {
   readonly estimate = input.required<SavedSeason>();
   readonly closed = input(false);
 
-  readonly names = NAMES;
+  readonly names = SCENARIO_NAMES;
+  readonly colors = SCENARIO_COLORS;
   readonly monthName = monthName;
   readonly grossKnown = computed(() => this.estimate().inputs.efficiencyFraction != null);
   /** Water to apply when the efficiency is known; else only the crop use can be shown. */
@@ -37,8 +42,8 @@ export class SeasonDetails {
 
   private series(value: (month: SeasonMonth) => number | null): BarSeries[] {
     return this.estimate().scenarios.map(({ scenario, months }) => ({
-      name: NAMES[scenario],
-      color: COLORS[scenario],
+      name: SCENARIO_NAMES[scenario],
+      color: SCENARIO_COLORS[scenario],
       values: months.map(value),
     }));
   }

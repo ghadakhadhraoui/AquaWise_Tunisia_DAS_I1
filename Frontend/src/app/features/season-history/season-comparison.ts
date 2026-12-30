@@ -6,11 +6,13 @@ import {
   MonthComparison,
   monthName,
   Scenario,
+  SCENARIO_NAMES,
   SCENARIOS,
   SeasonComparison,
   SeasonSummary,
 } from '../../core/season-api';
 import { BarChart, BarGroup, BarSeries } from '../../shared/bar-chart';
+import { Card } from '../../shared/presentation';
 import { Volume } from './season-details';
 
 const FIELDS: Record<string, string> = {
@@ -38,7 +40,7 @@ const FIELDS: Record<string, string> = {
 /** Two saved estimates side by side. MS4 calculated every difference: nothing is recalculated here. */
 @Component({
   selector: 'aw-season-comparison',
-  imports: [BarChart, DecimalPipe],
+  imports: [BarChart, Card, DecimalPipe],
   templateUrl: './season-comparison.html',
   styleUrl: './season-history.css',
 })
@@ -48,6 +50,7 @@ export class SeasonComparisonView {
   readonly second = input.required<SeasonSummary>();
 
   readonly scenarios = SCENARIOS;
+  readonly names = SCENARIO_NAMES;
   readonly monthName = monthName;
   readonly scenario = signal<Scenario>('TYPICAL');
   readonly result = computed(() =>
@@ -62,8 +65,16 @@ export class SeasonComparisonView {
   readonly series = computed<BarSeries[]>(() => {
     const months = this.result().months;
     return [
-      { name: 'A', color: '#0369a1', values: months.map((month) => month[this.volume()].first) },
-      { name: 'B', color: '#d97706', values: months.map((month) => month[this.volume()].second) },
+      {
+        name: 'A',
+        color: 'var(--chart-a)',
+        values: months.map((month) => month[this.volume()].first),
+      },
+      {
+        name: 'B',
+        color: 'var(--chart-b)',
+        values: months.map((month) => month[this.volume()].second),
+      },
     ];
   });
 
@@ -91,6 +102,12 @@ export class SeasonComparisonView {
     if (change.field === 'meanKc') return Number(text).toFixed(3);
     if (change.field === 'plantingId') return text.slice(0, 8);
     return text;
+  }
+
+  sharedMonths(): string {
+    return this.result()
+      .months.map((month) => this.pair(month))
+      .join(', ');
   }
 
   monthsLeftOut(months: string[]): string {

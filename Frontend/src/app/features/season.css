@@ -1,0 +1,147 @@
+:host {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+}
+.context {
+  display: grid;
+  grid-template-columns: minmax(220px, 1.2fr) repeat(3, minmax(0, 1fr));
+  gap: 16px 24px;
+  align-items: start;
+}
+.context .fact {
+  min-width: 0;
+  padding-left: 24px;
+  border-left: 1px solid var(--border);
+}
+.fact dt {
+  color: var(--text-3);
+  font-size: 13px;
+}
+.fact dd {
+  color: var(--text);
+  font-weight: 500;
+}
+.fact small {
+  display: block;
+}
+.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font-size: 13px;
+  text-decoration: underline;
+  text-decoration-color: var(--accent-line);
+  text-underline-offset: 3px;
+}
+.editor {
+  grid-column: 1 / -1;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+.editor > p {
+  margin-bottom: 12px;
+}
+.checks {
+  display: grid;
+  gap: 0;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.checks li {
+  display: grid;
+  grid-template-columns: 84px 170px 1fr;
+  gap: 12px;
+  align-items: baseline;
+  padding: 9px 0;
+  border-top: 1px solid var(--border);
+}
+.checks .badge {
+  justify-self: start;
+}
+[role='tabpanel'] {
+  display: grid;
+  gap: 20px;
+}
+.toolbar {
+  grid-template-columns: minmax(180px, 1.4fr) 160px 100px auto;
+}
+.result {
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
+}
+.result .panel-head {
+  margin-bottom: 16px;
+}
+aw-bar-chart {
+  margin: 22px 0 18px;
+}
+.source {
+  display: block;
+  margin-top: 12px;
+}
+.revisions {
+  margin-top: 16px;
+}
+.short {
+  color: var(--bad);
+}
+.received {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+}
+.received input {
+  width: 96px;
+  height: 28px;
+}
+details.how {
+  margin-top: 16px;
+  color: var(--text-2);
+  font-size: 13.5px;
+}
+.split {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px 40px;
+  margin-top: 18px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
+}
+.split form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  align-items: end;
+}
+.split .field {
+  flex: 1 1 150px;
+  max-width: 190px;
+}
+@media (max-width: 900px) {
+  .context {
+    grid-template-columns: 1fr 1fr;
+  }
+  .context > .field {
+    grid-column: 1 / -1;
+  }
+  .context .fact {
+    padding-left: 0;
+    border-left: 0;
+  }
+  .toolbar {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (max-width: 560px) {
+  .checks li {
+    grid-template-columns: 84px 1fr;
+  }
+  .checks p {
+    grid-column: 1 / -1;
+  }
+}

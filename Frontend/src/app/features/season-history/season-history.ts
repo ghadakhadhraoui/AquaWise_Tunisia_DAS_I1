@@ -1,17 +1,8 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { DatePipe, DecimalPipe, TitleCasePipe } from '@angular/common';
-import {
-  Component,
-  computed,
-  effect,
-  ElementRef,
-  inject,
-  input,
-  signal,
-  untracked,
-  viewChild,
-} from '@angular/core';
+import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
 import {
   monthName,
   SavedSeason,
@@ -22,6 +13,9 @@ import {
   SeasonSummary,
 } from '../../core/season-api';
 import { signIn } from '../../core/login';
+import { ConfirmService } from '../../shared/confirm';
+import { Icon } from '../../shared/icon';
+import { Card } from '../../shared/presentation';
 import { SeasonComparisonView } from './season-comparison';
 import { SeasonDetails } from './season-details';
 
@@ -36,7 +30,16 @@ export interface SeasonCrop {
 /** Save, list, open, compare and delete the seasonal estimates of one plot. All the data comes from MS4. */
 @Component({
   selector: 'aw-season-history',
-  imports: [DatePipe, DecimalPipe, TitleCasePipe, FormsModule, SeasonDetails, SeasonComparisonView],
+  imports: [
+    Card,
+    Icon,
+    DatePipe,
+    DecimalPipe,
+    TitleCasePipe,
+    FormsModule,
+    SeasonDetails,
+    SeasonComparisonView,
+  ],
   templateUrl: './season-history.html',
   styleUrl: './season-history.css',
 })
@@ -49,8 +52,8 @@ export class SeasonHistory {
   readonly waiting = input(false);
 
   private readonly api = inject(SeasonApi);
-  private readonly result = viewChild<ElementRef<HTMLElement>>('result');
-  readonly signIn = signIn;
+  private readonly confirm = inject(ConfirmService);
+  private readonly router = inject(Router);
   readonly monthName = monthName;
 
   readonly rows = signal<SeasonSummary[]>([]);
@@ -128,7 +131,7 @@ export class SeasonHistory {
   save(): void {
     const crop = this.crop();
     if (!crop || !this.fromMonth()) return;
-    void this.run('Calculating with MS1, MS2 and MS3', async () => {
+    void this.run('Calculating the season', async () => {
       const { estimate, alreadySaved } = await this.api.save({
         plantingId: crop.plantingId,
         fromMonth: this.fromMonth(),
@@ -140,13 +143,12 @@ export class SeasonHistory {
       this.message.set(
         alreadySaved
           ? `Already in your history as “${estimate.label ?? 'without a label'}”. Nothing new was saved, and its label did not change.`
-          : 'Saved in your history. Below are the values that MS4 saved.',
+          : 'Saved in your history. These are the saved values.',
       );
       if (!alreadySaved) this.label = '';
       this.compared.set(null);
       this.details.set(estimate);
       this.rows.set(await this.api.list(this.plotId()));
-      this.showResult();
     });
   }
 
@@ -155,7 +157,6 @@ export class SeasonHistory {
       const estimate = await this.api.get(row.id);
       this.compared.set(null);
       this.details.set(estimate);
-      this.showResult();
     });
   }
 
@@ -175,14 +176,22 @@ export class SeasonHistory {
       const answer = await this.api.compare(first.id, second.id);
       this.details.set(null);
       this.compared.set({ first, second, answer });
-      this.showResult();
     });
   }
 
-  remove(row: SeasonSummary): void {
+  login(): void {
+    void signIn(this.router.url);
+  }
+
+  async remove(row: SeasonSummary): Promise<void> {
     const name = row.label ?? `${monthName(row.fromMonth)}, without a label`;
-    if (!confirm(`Delete the saved estimate “${name}”? It will disappear from your history.`))
-      return;
+    const question = {
+      title: 'Delete this estimate?',
+      text: `“${name}” will disappear from your saved estimates.`,
+      action: 'Delete estimate',
+      danger: true,
+    };
+    if (!(await this.confirm.ask(question))) return;
     void this.run('Deleting', async () => {
       await this.api.remove(row.id);
       this.forget(row.id);
@@ -233,11 +242,5 @@ export class SeasonHistory {
   private fail(error: unknown): void {
     this.error.set(seasonProblem(error));
     this.expired.set(error instanceof HttpErrorResponse && error.status === 401);
-  }
-
-  private showResult(): void {
-    setTimeout(() =>
-      this.result()?.nativeElement.scrollIntoView?.({ behavior: 'smooth', block: 'nearest' }),
-    );
   }
 }

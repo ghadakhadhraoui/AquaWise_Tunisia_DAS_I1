@@ -10,6 +10,7 @@ import {
   SeasonSummary,
   SeasonTotals,
 } from '../../core/season-api';
+import { ConfirmService } from '../../shared/confirm';
 import { SeasonHistory } from './season-history';
 
 // Test values only. They have the shape of the MS4 answers.
@@ -220,7 +221,7 @@ describe('SeasonHistory', () => {
       months: 2,
       label: 'Before drip',
     });
-    expect(page.querySelector('.tile.main strong')?.textContent).toContain('625.00');
+    expect(page.querySelector('.main dd')?.textContent).toContain('625.00');
     expect(page.textContent).toContain('18 of 28 days');
     expect(page.textContent).toContain('2016–2025');
     expect(page.textContent).toContain('not a forecast');
@@ -228,6 +229,8 @@ describe('SeasonHistory', () => {
 
   it('says clearly that a duplicate was not saved again', async () => {
     await start([summary('a')]);
+    // Without a message there is no empty box.
+    expect(page.querySelector('[role=status]')?.classList.contains('notice')).toBe(false);
     api.save.mockResolvedValue({ estimate: saved('a'), alreadySaved: true });
     view.componentInstance.save();
     await settle();
@@ -235,7 +238,7 @@ describe('SeasonHistory', () => {
     expect(page.querySelector('[role=status]')?.textContent).toContain(
       'Already in your history as “Estimate a”',
     );
-    expect(page.querySelector('[role=status]')?.classList).toContain('same');
+    expect(page.querySelector('[role=status]')?.classList.contains('warn')).toBe(true);
   });
 
   it('offers only the months of the season', async () => {
@@ -258,15 +261,15 @@ describe('SeasonHistory', () => {
     await click('View');
     expect(api.get).toHaveBeenCalledWith('a');
     expect(page.textContent).toContain('The irrigation efficiency was unknown');
-    expect(page.querySelector('.tile.main strong')?.textContent).toContain('500.00');
+    expect(page.querySelector('.main dd')?.textContent).toContain('500.00');
   });
 
   it('deletes only after a confirmation', async () => {
     await start([summary('a'), summary('b')]);
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    const ask = vi.spyOn(TestBed.inject(ConfirmService), 'ask').mockResolvedValue(false);
     await click('Delete');
     expect(api.remove).not.toHaveBeenCalled();
-    confirm.mockReturnValue(true);
+    ask.mockResolvedValue(true);
     api.remove.mockResolvedValue(undefined);
     await click('Delete');
     expect(api.remove).toHaveBeenCalledWith('a');
@@ -287,13 +290,19 @@ describe('SeasonHistory', () => {
     api.compare.mockResolvedValue(comparison(difference(625, 555.5555, -69.4444, -11.1111)));
     await click('Compare two estimates');
     expect(api.compare).toHaveBeenCalledWith('old', 'new');
-    const tile = page.querySelector('.tile.main')!.textContent!;
+    const tile = page.querySelector('.main')!.textContent!;
     expect(tile).toContain('-69.44');
     expect(tile).toContain('-11.11 %');
     expect(tile).toContain('B is lower');
     expect(page.textContent).toContain('Jan 2027 / 2028');
     expect(page.textContent).toContain('80 %');
-    expect(page.textContent).toContain('Only in B, not counted: Feb 2028');
+    // The excluded month is explained beside the totals, and the list is a separate view.
+    expect(page.querySelector('.counted')?.textContent).toContain(
+      'Only in B, not counted: Feb 2028',
+    );
+    expect(page.querySelector('.saved-list')).toBeNull();
+    await click('All saved estimates');
+    expect(page.querySelector('.saved-list')).not.toBeNull();
   });
 
   it('keeps an unknown gross volume unknown in a comparison', async () => {
@@ -313,6 +322,7 @@ describe('SeasonHistory', () => {
     api.get.mockResolvedValueOnce(saved('a'));
     await click('View');
     expect(page.querySelector('aw-season-details')).not.toBeNull();
+    await click('All saved estimates');
     api.get.mockRejectedValue(
       new HttpErrorResponse({ status: 404, error: { code: 'ESTIMATE_NOT_FOUND' } }),
     );

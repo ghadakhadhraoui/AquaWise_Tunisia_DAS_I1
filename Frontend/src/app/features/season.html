@@ -1,160 +1,743 @@
-<aw-heading [title]="budgetOnly ? 'Water Budget' : 'Season & Supply'" description="From your crop to your water: check, plan the week, then see how long your basin lasts." />
-@if (error()) { <strong class="alert" role="alert">{{ error() }}</strong> }
-<p role="status">{{ busy() ? busy() + '…' : message() }}</p>
+<aw-heading
+  [title]="budgetOnly ? 'Water Budget' : 'Season & Supply'"
+  [description]="
+    budgetOnly
+      ? 'The water you can reach, next to what your crop may need.'
+      : 'Plan the water of a crop, check that your supply covers it and look at the whole season.'
+  "
+/>
+@if (error()) {
+  <p class="notice bad" role="alert">{{ error() }}</p>
+}
+@if (message()) {
+  <p class="notice ok" role="status">{{ message() }}</p>
+}
+
 @if (!account()) {
-  <aw-card title="Sign in first"><p>This page uses your own farms and plots.</p><button class="btn primary" (click)="signIn('/season-supply')">Sign in with Keycloak</button></aw-card>
+  <aw-sign-in />
 } @else if (!plots().length) {
-  @if (!busy()) { <aw-card title="No plot yet"><p>Create your first plot in <a routerLink="/my-farm">My Farm</a>.</p></aw-card> }
-} @else if (plot(); as p) {
-  <aw-card title="1 · Plot" subtitle="Your land comes from MS1.">
-    <div class="fields">
-      <label class="field">Your plot<select [ngModel]="plotId()" [disabled]="!!busy()" (ngModelChange)="choose($event)">
-        @for (item of plots(); track item.id) { <option [value]="item.id">{{ item.name }} · {{ item.areaM2 }} m²</option> }
-      </select></label>
-      <label class="field">Irrigation efficiency (%)<input type="number" min="1" max="100" [(ngModel)]="efficiency"></label>
-      <button class="btn" [disabled]="!!busy() || !efficiency" (click)="setEfficiency()">Save efficiency</button>
+  @if (busy()) {
+    <p class="loading" role="status">Loading your plots…</p>
+  } @else if (!error()) {
+    <div class="panel empty">
+      <h3>No plot yet</h3>
+      <p>Add a plot to plan its water.</p>
+      <a class="btn primary" routerLink="/my-farm">Add land</a>
     </div>
-    <small>{{ p.efficiencyFraction ? 'Declared efficiency: ' + (p.efficiencyFraction * 100 | number:'1.0-1') + ' %' : 'Efficiency unknown: the water to apply cannot be computed, only the crop use.' }}
-      Method: {{ p.irrigationMethod ? (p.irrigationMethod | titlecase) : 'not declared' }} · Flow: {{ p.flowLps == null ? 'not declared' : p.flowLps + ' L/s' }}. Change them in <a routerLink="/my-farm">My Farm</a>.</small>
-  </aw-card>
-
-  @if (!budgetOnly) {
-  <aw-card title="2 · Crop" subtitle="MS3 checks the date, the past temperatures of MS2 and the soil. A warning is not a ban.">
-    @if (active(); as planting) {
-      <p><strong>{{ cropName(planting.cropId) }}</strong>, planted on {{ planting.plantedOn | date:'d MMM y' }}.</p>
-      <div class="fields">
-        <button class="btn" [disabled]="!!busy()" (click)="close('HARVESTED')">Harvested</button>
-        <button class="btn" [disabled]="!!busy()" (click)="close('ABANDONED')">Abandoned</button>
-      </div>
-    } @else {
-      <div class="fields">
-        <label class="field">Crop<select [(ngModel)]="cropId" (ngModelChange)="checks.set([])">@for (crop of crops(); track crop.id) { <option [ngValue]="crop.id">{{ crop.name }} · {{ crop.seasonDays }} days</option> }</select></label>
-        <label class="field">Planting date<input type="date" [(ngModel)]="plantedOn" (ngModelChange)="checks.set([])"></label>
-        <button class="btn" [disabled]="!!busy() || !cropId || !plantedOn" (click)="assess()">Check this crop</button>
-        <button class="btn primary" [disabled]="!!busy() || !cropId || !plantedOn" (click)="plant()">Register planting</button>
-      </div>
-      <ul class="checks">@for (check of checks(); track check.name) {
-        <li><span class="result {{ check.result }}">{{ check.result }}</span> <strong>{{ check.name.replaceAll('_', ' ') }}</strong><p>{{ check.reason }}</p><small>{{ check.source }}</small></li>
-      }</ul>
-    }
-  </aw-card>
-
-  @if (active()) {
-    <aw-card title="3 · Weekly water plans" subtitle="MS4 multiplies the ET₀ of MS2 by the daily Kc of MS3. Rain is shown separately and is not deducted from gross demand.">
-      <div class="fields">
-        <label class="field">Saved plan
-          <select [disabled]="!!busy()" [ngModel]="plan()?.planId ?? ''" (ngModelChange)="selectWeek($event)">
-            <option value="">New plan</option>
-            @for (row of plans(); track row.planId) {
-              <option [value]="row.planId">{{ row.days[0].date }} · {{ row.days.length }} day(s) · v{{ row.revision }}</option>
-            }
-          </select>
-        </label>
-        <label class="field">First day<input type="date" [min]="today" [disabled]="!!busy() || !!plan()" [(ngModel)]="startDate"></label>
-        <label class="field">Days (1–7)<input type="number" min="1" max="7" step="1" [disabled]="!!busy()" [(ngModel)]="days"></label>
-        <button class="btn primary" [disabled]="!!busy() || !startDate || startDate < today || !validLength()" (click)="week()">{{ plan() ? 'Recalculate and save' : 'Save plan' }}</button>
-      </div>
-      @if (plan(); as w) {
-        <div class="fields">
-          <strong>Saved · {{ w.days[0].date }} · {{ w.days.length }} day(s) · Revision {{ w.revision }}</strong>
-          <button class="btn" [disabled]="!!busy()" (click)="selectWeek('')">New plan</button>
-          <button class="btn" [disabled]="!!busy()" (click)="history(w)">Revision history</button>
-          <button class="btn alert" [disabled]="!!busy()" (click)="removeWeek(w)">Delete plan</button>
-        </div>
-        @if (versions().length) {
-          <div class="tablewrap"><table>
-            <caption>Revision history</caption>
-            <thead><tr><th>Revision</th><th>Days</th><th>Crop use (m³)</th><th>Gross (m³)</th></tr></thead>
-            <tbody>@for (v of versions(); track v.revision) {
-              <tr><td>{{ v.revision }}</td><td>{{ v.days.length }}</td><td>{{ v.totals.cropUseM3 | number:'1.1-2' }}</td>
-              <td>{{ v.totals.grossM3 == null ? 'Unknown' : (v.totals.grossM3 | number:'1.1-2') }}</td></tr>
-            }</tbody>
-          </table></div>
-        }
-        <div class="tablewrap"><table>
-          <thead><tr><th>Day</th><th>ET₀ (mm)</th><th>Kc</th><th>Rain (mm)</th><th>Crop use (m³)</th><th>Estimated gross (m³)</th></tr></thead>
-          <tbody>@for (day of w.days; track day.date) {
-            <tr><td>{{ day.date | date:'EEE d MMM' }}</td><td>{{ day.et0Mm | number:'1.1-1' }}</td><td>{{ day.kc | number:'1.2-2' }}</td><td>{{ day.rainMm == null ? '—' : (day.rainMm | number:'1.0-1') }}</td>
-              <td>{{ day.cropUseM3 | number:'1.1-1' }}</td><td>{{ day.grossM3 == null ? 'Unknown' : (day.grossM3 | number:'1.1-1') }}</td></tr>
-          }</tbody>
-          <tfoot><tr><th colspan="4">Total</th><th>{{ w.totals.cropUseM3 | number:'1.1-1' }}</th><th>{{ w.totals.grossM3 == null ? 'Unknown' : (w.totals.grossM3 | number:'1.1-1') }}</th></tr></tfoot>
-        </table></div>
-        <small>Revision {{ w.revision }} · {{ w.inputs.weatherProvider }}{{ w.demoData ? ' · simulated weather' : w.inputs.weatherStale ? ' · saved forecast' : '' }}. Rain is shown, not subtracted.</small>
-      }
-    </aw-card>
   }
+} @else if (plot(); as p) {
+  <section class="panel context" aria-label="Plot">
+    <label class="field"
+      >Plot
+      <select [ngModel]="plotId()" [disabled]="!!busy()" (ngModelChange)="choose($event)">
+        @for (item of plots(); track item.id) {
+          <option [value]="item.id">{{ item.name }} · {{ item.areaM2 | number }} m²</option>
+        }
+      </select>
+    </label>
+    <dl class="fact">
+      <dt>Crop</dt>
+      <dd>
+        @if (active(); as planting) {
+          {{ cropName(planting.cropId)
+          }}<small>Planted {{ planting.plantedOn | date: 'd MMM y' }}</small>
+        } @else {
+          {{ loaded() ? 'None planted' : '…' }}
+        }
+      </dd>
+      @if (active()) {
+        @if (budgetOnly) {
+          <a class="link" routerLink="/season-supply">Manage crop</a>
+        } @else {
+          <button
+            type="button"
+            class="link"
+            [attr.aria-expanded]="editing() === 'crop'"
+            (click)="edit('crop')"
+          >
+            Manage crop
+          </button>
+        }
+      }
+    </dl>
+    <dl class="fact">
+      <dt>Irrigation</dt>
+      <dd>
+        {{ p.irrigationMethod ? (p.irrigationMethod | titlecase) : 'Method not declared'
+        }}<small>Flow {{ p.flowLps == null ? 'not declared' : p.flowLps + ' L/s' }}</small>
+      </dd>
+    </dl>
+    <dl class="fact">
+      <dt>Efficiency</dt>
+      <dd>
+        {{
+          p.efficiencyFraction == null
+            ? 'Unknown'
+            : (p.efficiencyFraction * 100 | number: '1.0-4') + ' %'
+        }}
+      </dd>
+      <button
+        type="button"
+        class="link"
+        [attr.aria-expanded]="editing() === 'irrigation'"
+        (click)="edit('irrigation')"
+      >
+        Change efficiency
+      </button>
+    </dl>
 
-  } @else { <a routerLink="/season-supply">Manage planting and weekly demand</a> }
-  <aw-card title="Water supply" subtitle="MS5 compares your basin with the plan of MS4 and the journal of MS6.">
-    @if (supply(); as s) {
-      <p><strong>{{ s.source.name }}</strong> · {{ s.source.hasStorage ? 'basin' + (s.source.capacityM3 ? ' of ' + s.source.capacityM3 + ' m³' : '') : 'no storage' }}@if (s.latestReading; as r) { · {{ r.volumeM3 | number:'1.0-1' }} m³ on {{ r.readAt | date:'d MMM, HH:mm':'+0100' }} }</p>
-      @if (s.storageProjection; as projection) {
-        @if (projection.status === 'PROJECTED') {
-          <div class="cover">
-            <div class="box">With received water only<strong>{{ projection.confirmedOnly!.firstUncoveredDate ? 'Not enough on ' + (projection.confirmedOnly!.firstUncoveredDate | date:'d MMM') : 'Lasts to the end of the plan' }}</strong></div>
-            <div class="box">With expected deliveries<strong>{{ projection.withExpected!.firstUncoveredDate ? 'Not enough on ' + (projection.withExpected!.firstUncoveredDate | date:'d MMM') : 'Lasts to the end of the plan' }}</strong></div>
+    @if (editing() === 'irrigation') {
+      <div class="editor">
+        <form class="fields" (ngSubmit)="setEfficiency()">
+          <label class="field"
+            >Irrigation efficiency (%)<input
+              name="efficiency"
+              type="number"
+              min="1"
+              max="100"
+              step="any"
+              [(ngModel)]="efficiency"
+          /></label>
+          <div class="actions">
+            <button class="btn primary" [disabled]="!!busy() || !efficiency">
+              Save efficiency
+            </button>
+            <button type="button" class="btn" (click)="editing.set('')">Cancel</button>
           </div>
-        } @else { @for (key of projection.missing; track key) { <p class="box">{{ missing(key) }}</p> } }
-      }
-      @if (s.plannedDemandContext; as demand) { <p class="box">Planned from {{ demand.from | date:'d MMM' }} to {{ demand.to | date:'d MMM' }}: {{ demand.grossM3 == null ? 'unknown volume' : (demand.grossM3 | number:'1.0-1') + ' m³' }}</p> }
-      <div class="fields">
-        @if (s.source.hasStorage) {
-          <label class="field">Level now (m³)<input type="number" min="0" step="any" [(ngModel)]="level"></label>
-          <button class="btn" [disabled]="!!busy() || level == null" (click)="read()">Save level</button>
-        }
-        <label class="field">Next delivery<input type="date" [(ngModel)]="turn.date"></label>
-        <label class="field">Volume (m³, if known)<input type="number" min="0.1" step="any" [(ngModel)]="turn.volume"></label>
-        <button class="btn" [disabled]="!!busy() || !turn.date" (click)="addTurn()">Add delivery</button>
+        </form>
+        <small class="source"
+          >The part of the water that reaches the roots. The method and the flow are changed in
+          <a routerLink="/my-farm">My Farm</a>.</small
+        >
       </div>
-      @for (item of s.deliveries; track item.id) {
-        <div class="turn">
-          <span class="result {{ item.status }}">{{ item.status }}</span>
-          <span>{{ item.expectedDate | date:'EEE d MMM' }} · {{ item.status === 'RECEIVED' ? (item.receivedVolumeM3 == null ? 'unknown volume received' : (item.receivedVolumeM3 | number:'1.0-1') + ' m³ received') : (item.expectedVolumeM3 == null ? 'unknown volume' : (item.expectedVolumeM3 | number:'1.0-1') + ' m³ expected') }}{{ item.daysLate > 0 ? ' · ' + item.daysLate + (item.daysLate === 1 ? ' day late' : ' days late') : '' }}</span>
-          @if (item.status !== 'RECEIVED') {
-            <input type="number" min="0.1" step="any" placeholder="m³ received" [attr.aria-label]="'Volume received for ' + item.expectedDate" [ngModel]="item.id in received ? received[item.id] : item.expectedVolumeM3" (ngModelChange)="received[item.id] = $event">
-            <button class="btn" [disabled]="!!busy()" (click)="confirmTurn(item.id, item.expectedVolumeM3)">Received today</button>
-          }
-          <button class="btn" [disabled]="!!busy()" (click)="removeTurn(item.id)">Delete</button>
-        </div>
-      }
-      <ul class="notes">@for (note of s.notes; track note) { <li><small>{{ note }}</small></li> }</ul>
-    } @else {
-      <form class="fields" (ngSubmit)="addSource()" #form="ngForm">
-        <label class="field">Name<input name="sourceName" required maxlength="200" [(ngModel)]="source.name"></label>
-        <label class="field">Can it keep water?<select name="storage" [(ngModel)]="source.hasStorage"><option [ngValue]="true">Yes, a basin</option><option [ngValue]="false">No, a canal turn</option></select></label>
-        @if (source.hasStorage) {
-          <label class="field">Capacity (m³)<input name="capacity" type="number" min="1" step="any" [(ngModel)]="source.capacityM3"></label>
-          <label class="field">Level now (m³)<input name="level" type="number" min="0" step="any" [(ngModel)]="source.levelM3"></label>
-        }
-        <button class="btn primary" [disabled]="!!busy() || form.invalid">Save source</button>
-      </form>
     }
-  </aw-card>
-
-  @if (active()) {
-    <aw-card title="Season scenarios" subtitle="Low, typical and high years, from the climate of MS2. Not a prediction.">
-      <div class="fields">
-        <label class="field">Months<input type="number" min="1" max="12" [(ngModel)]="months"></label>
-        <button class="btn" [disabled]="!!busy() || !months" (click)="loadSeason()">Show the season</button>
-      </div>
-      @if (season(); as year) {
-        @if (year.months.length) {
-          <div class="tablewrap"><table>
-            <thead><tr><th>Month</th><th>Crop days</th><th>Low year (m³)</th><th>Typical year (m³)</th><th>High year (m³)</th><th>Declared deliveries (m³)</th></tr></thead>
-            <tbody>@for (month of year.months; track month.month) {
-              <tr><td>{{ month.month + '-01' | date:'MMMM y' }}</td><td>{{ month.seasonDays }}</td><td>{{ month.lowM3 | number:'1.0-0' }}</td><td>{{ month.typicalM3 | number:'1.0-0' }}</td><td>{{ month.highM3 | number:'1.0-0' }}</td>
-                <td>{{ month.declaredDeliveriesM3 | number:'1.0-1' }}{{ month.deliveriesWithUnknownVolume ? ' + ' + month.deliveriesWithUnknownVolume + ' unknown' : '' }}</td></tr>
-            }</tbody>
-          </table></div>
-          <small>{{ year.climateSource }}{{ year.demoData ? ' · simulated climate' : '' }}</small>
+    @if (showCrop()) {
+      <div class="editor">
+        @if (active(); as planting) {
+          <p>
+            Close the planting of {{ cropName(planting.cropId) }} when it leaves the field. New
+            plans then need a new planting.
+          </p>
+          <div class="actions">
+            <button class="btn" [disabled]="!!busy()" (click)="close('HARVESTED')">
+              Harvested
+            </button>
+            <button class="btn danger" [disabled]="!!busy()" (click)="close('ABANDONED')">
+              Abandoned
+            </button>
+          </div>
+        } @else {
+          <p>
+            Choose a crop and its planting date. The check uses the date, past temperatures and your
+            soil. A warning is advice, not a refusal.
+          </p>
+          <div class="fields">
+            <label class="field"
+              >Crop<select [(ngModel)]="cropId" (ngModelChange)="checks.set([])">
+                @for (crop of crops(); track crop.id) {
+                  <option [ngValue]="crop.id">{{ crop.name }} · {{ crop.seasonDays }} days</option>
+                }
+              </select></label
+            >
+            <label class="field"
+              >Planting date<input
+                type="date"
+                [(ngModel)]="plantedOn"
+                (ngModelChange)="checks.set([])"
+            /></label>
+            <div class="actions">
+              <button class="btn" [disabled]="!!busy() || !cropId || !plantedOn" (click)="assess()">
+                Check this crop
+              </button>
+              <button
+                class="btn primary"
+                [disabled]="!!busy() || !cropId || !plantedOn"
+                (click)="plant()"
+              >
+                Register planting
+              </button>
+            </div>
+          </div>
+          <ul class="checks">
+            @for (check of checks(); track check.name) {
+              <li>
+                <span
+                  class="badge"
+                  [class.ok]="check.result === 'PASS'"
+                  [class.warn]="check.result === 'WARNING'"
+                  >{{ check.result | titlecase }}</span
+                >
+                <strong>{{ check.name.replaceAll('_', ' ') | titlecase }}</strong>
+                <p>
+                  {{ check.reason }} <small>{{ check.source }}</small>
+                </p>
+              </li>
+            }
+          </ul>
         }
-        <ul class="notes">@for (note of year.notes; track note) { <li><small>{{ note }}</small></li> }</ul>
+      </div>
+    }
+  </section>
+
+  <aw-tabs
+    label="Sections of this page"
+    [tabs]="tabs()"
+    [selected]="tab()"
+    (chosen)="openTab($event)"
+  />
+
+  <div role="tabpanel" [id]="'panel-' + tab()" [attr.aria-labelledby]="'tab-' + tab()">
+    @switch (tab()) {
+      @case ('weekly') {
+        @if (active()) {
+          <aw-card
+            title="Weekly water plans"
+            subtitle="Up to seven days, from the weather forecast and the growth stage of the crop."
+          >
+            <div class="fields toolbar">
+              <label class="field"
+                >Saved plan
+                <select
+                  [disabled]="!!busy()"
+                  [ngModel]="plan()?.planId ?? ''"
+                  (ngModelChange)="selectWeek($event)"
+                >
+                  <option value="">New plan</option>
+                  @for (row of plans(); track row.planId) {
+                    <option [value]="row.planId">
+                      {{ row.days[0].date | date: 'd MMM y' }} · {{ row.days.length }} day{{
+                        row.days.length > 1 ? 's' : ''
+                      }}
+                    </option>
+                  }
+                </select>
+              </label>
+              <label class="field"
+                >First day<input
+                  type="date"
+                  [min]="today"
+                  [disabled]="!!busy() || !!plan()"
+                  [(ngModel)]="startDate"
+              /></label>
+              <label class="field"
+                >Days (1–7)<input
+                  type="number"
+                  min="1"
+                  max="7"
+                  step="1"
+                  [disabled]="!!busy()"
+                  [(ngModel)]="days"
+              /></label>
+              <button
+                class="btn primary"
+                [disabled]="!!busy() || !startDate || startDate < today || !validLength()"
+                (click)="week()"
+              >
+                {{
+                  busy() === 'Planning'
+                    ? 'Calculating…'
+                    : plan()
+                      ? 'Recalculate and save'
+                      : 'Save plan'
+                }}
+              </button>
+            </div>
+            @if (plan(); as w) {
+              <div class="result">
+                <div class="panel-head">
+                  <h3>
+                    {{ w.days[0].date | date: 'd MMM' }} –
+                    {{ w.days[w.days.length - 1].date | date: 'd MMM y' }}
+                  </h3>
+                  <div class="actions">
+                    <button class="btn small" [disabled]="!!busy()" (click)="selectWeek('')">
+                      New plan
+                    </button>
+                    <button class="btn small" [disabled]="!!busy()" (click)="history(w)">
+                      Revision history
+                    </button>
+                    <button class="btn small danger" [disabled]="!!busy()" (click)="removeWeek(w)">
+                      Delete plan
+                    </button>
+                  </div>
+                </div>
+                <dl class="stats">
+                  <div>
+                    <dt>Water to apply</dt>
+                    <dd>
+                      @if (w.totals.grossM3 == null) {
+                        Unknown
+                      } @else {
+                        {{ w.totals.grossM3 | number: '1.1-1' }} <small>m³</small>
+                      }
+                    </dd>
+                    @if (w.totals.grossM3 == null) {
+                      <span class="hint">Declare the efficiency first</span>
+                    }
+                  </div>
+                  <div>
+                    <dt>Crop use</dt>
+                    <dd>{{ w.totals.cropUseM3 | number: '1.1-1' }} <small>m³</small></dd>
+                  </div>
+                  <div>
+                    <dt>Forecast rain</dt>
+                    <dd>
+                      @if (planRain() == null) {
+                        Unknown
+                      } @else {
+                        {{ planRain() | number: '1.0-1' }} <small>mm</small>
+                      }
+                    </dd>
+                    <span class="hint">Not deducted</span>
+                  </div>
+                  <div>
+                    <dt>Revision</dt>
+                    <dd>{{ w.revision }}</dd>
+                    <span class="hint"
+                      >{{
+                        w.demoData
+                          ? 'Simulated weather'
+                          : w.inputs.weatherStale
+                            ? 'Saved forecast'
+                            : 'Forecast'
+                      }}, {{ w.inputs.weatherProvider }}</span
+                    >
+                  </div>
+                </dl>
+                <aw-bar-chart
+                  [title]="planSeries()[0].name + ' by day'"
+                  unit="m³"
+                  [groups]="planGroups()"
+                  [series]="planSeries()"
+                />
+                <div class="tablewrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Day</th>
+                        <th class="num">ET₀ (mm)</th>
+                        <th class="num">Kc</th>
+                        <th class="num">Rain (mm)</th>
+                        <th class="num">Crop use (m³)</th>
+                        <th class="num">Water to apply (m³)</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      @for (day of w.days; track day.date) {
+                        <tr>
+                          <td>{{ day.date | date: 'EEE d MMM' }}</td>
+                          <td class="num">{{ day.et0Mm | number: '1.1-1' }}</td>
+                          <td class="num">{{ day.kc | number: '1.2-2' }}</td>
+                          <td class="num">
+                            {{ day.rainMm == null ? '—' : (day.rainMm | number: '1.0-1') }}
+                          </td>
+                          <td class="num">{{ day.cropUseM3 | number: '1.1-1' }}</td>
+                          <td class="num">
+                            {{ day.grossM3 == null ? 'Unknown' : (day.grossM3 | number: '1.1-1') }}
+                          </td>
+                        </tr>
+                      }
+                    </tbody>
+                    <tfoot>
+                      <tr>
+                        <th colspan="4">Total</th>
+                        <th class="num">{{ w.totals.cropUseM3 | number: '1.1-1' }}</th>
+                        <th class="num">
+                          {{
+                            w.totals.grossM3 == null
+                              ? 'Unknown'
+                              : (w.totals.grossM3 | number: '1.1-1')
+                          }}
+                        </th>
+                      </tr>
+                    </tfoot>
+                  </table>
+                </div>
+                @if (versions().length) {
+                  <div class="tablewrap revisions">
+                    <table>
+                      <caption>
+                        Revision history
+                      </caption>
+                      <thead>
+                        <tr>
+                          <th>Revision</th>
+                          <th class="num">Days</th>
+                          <th class="num">Crop use (m³)</th>
+                          <th class="num">Water to apply (m³)</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        @for (v of versions(); track v.revision) {
+                          <tr>
+                            <td>
+                              {{ v.revision }}
+                              @if (v.revision === w.revision) {
+                                <span class="badge ok">Current</span>
+                              }
+                            </td>
+                            <td class="num">{{ v.days.length }}</td>
+                            <td class="num">{{ v.totals.cropUseM3 | number: '1.1-2' }}</td>
+                            <td class="num">
+                              {{
+                                v.totals.grossM3 == null
+                                  ? 'Unknown'
+                                  : (v.totals.grossM3 | number: '1.1-2')
+                              }}
+                            </td>
+                          </tr>
+                        }
+                      </tbody>
+                    </table>
+                  </div>
+                }
+              </div>
+            } @else {
+              <p class="empty">
+                No plan is open. Choose the first day and the number of days, then save.
+              </p>
+            }
+          </aw-card>
+        } @else if (loaded()) {
+          <div class="panel empty">
+            <h3>No crop on this plot</h3>
+            <p>Register a planting above. A weekly plan follows the growth of a crop.</p>
+          </div>
+        }
       }
-    </aw-card>
-  }
-  @if (!budgetOnly) {
-    <aw-card title="Seasonal estimate history" subtitle="Save a season, read it later and compare two of them. MS4 keeps the values even after the harvest.">
-      <aw-season-history [plotId]="p.id" [crop]="seasonCrop()" [closedPlantings]="closedPlantings()" [waiting]="!!busy()" />
-    </aw-card>
-  }
+
+      @case ('supply') {
+        @if (supply(); as s) {
+          <aw-card
+            [title]="s.source.name"
+            [subtitle]="
+              s.source.hasStorage
+                ? 'Basin' +
+                  (s.source.capacityM3 ? ' of ' + (s.source.capacityM3 | number) + ' m³' : '')
+                : 'Water turns, without storage'
+            "
+          >
+            <dl class="stats">
+              @if (s.source.hasStorage) {
+                <div>
+                  <dt>Water in the basin</dt>
+                  <dd>
+                    @if (s.latestReading; as r) {
+                      {{ r.volumeM3 | number: '1.0-1' }} <small>m³</small>
+                    } @else {
+                      Unknown
+                    }
+                  </dd>
+                  @if (s.latestReading; as r) {
+                    <span class="hint">{{ r.readAt | date: 'd MMM, HH:mm' : '+0100' }}</span>
+                  }
+                </div>
+              }
+              @if (s.storageProjection; as projection) {
+                @if (projection.status === 'PROJECTED') {
+                  <div>
+                    <dt>With received water only</dt>
+                    <dd [class.short]="projection.confirmedOnly!.firstUncoveredDate">
+                      {{
+                        projection.confirmedOnly!.firstUncoveredDate
+                          ? 'Not enough on ' +
+                            (projection.confirmedOnly!.firstUncoveredDate | date: 'd MMM')
+                          : 'Lasts to the end of the plan'
+                      }}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>With expected deliveries</dt>
+                    <dd [class.short]="projection.withExpected!.firstUncoveredDate">
+                      {{
+                        projection.withExpected!.firstUncoveredDate
+                          ? 'Not enough on ' +
+                            (projection.withExpected!.firstUncoveredDate | date: 'd MMM')
+                          : 'Lasts to the end of the plan'
+                      }}
+                    </dd>
+                  </div>
+                }
+              }
+              @if (s.plannedDemandContext; as demand) {
+                <div>
+                  <dt>Planned water</dt>
+                  <dd>
+                    @if (demand.grossM3 == null) {
+                      Unknown
+                    } @else {
+                      {{ demand.grossM3 | number: '1.0-1' }} <small>m³</small>
+                    }
+                  </dd>
+                  <span class="hint"
+                    >{{ demand.from | date: 'd MMM' }} to {{ demand.to | date: 'd MMM' }}</span
+                  >
+                </div>
+              }
+            </dl>
+            @if (s.storageProjection && s.storageProjection.status !== 'PROJECTED') {
+              @for (key of s.storageProjection.missing; track key) {
+                <p class="notice warn">{{ missing(key) }}</p>
+              }
+            }
+            <div class="split">
+              @if (s.source.hasStorage) {
+                <form (ngSubmit)="read()">
+                  <label class="field"
+                    >Basin level now (m³)<input
+                      name="level"
+                      type="number"
+                      min="0"
+                      step="any"
+                      [(ngModel)]="level"
+                  /></label>
+                  <button class="btn" [disabled]="!!busy() || level == null">Save level</button>
+                </form>
+              }
+              <form (ngSubmit)="addTurn()">
+                <label class="field"
+                  >Next delivery<input name="date" type="date" [(ngModel)]="turn.date"
+                /></label>
+                <label class="field"
+                  >Volume (m³), if known<input
+                    name="volume"
+                    type="number"
+                    min="0.1"
+                    step="any"
+                    [(ngModel)]="turn.volume"
+                /></label>
+                <button class="btn" [disabled]="!!busy() || !turn.date">Add delivery</button>
+              </form>
+            </div>
+          </aw-card>
+          <aw-card title="Deliveries">
+            @if (s.deliveries.length) {
+              <div class="tablewrap stackable">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Date</th>
+                      <th>Status</th>
+                      <th class="num">Volume (m³)</th>
+                      <th><span class="visually-hidden">Actions</span></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (item of s.deliveries; track item.id) {
+                      <tr>
+                        <td class="row-title">{{ item.expectedDate | date: 'EEE d MMM' }}</td>
+                        <td data-label="Status">
+                          <span
+                            class="badge"
+                            [class.ok]="item.status === 'RECEIVED'"
+                            [class.warn]="item.status === 'OVERDUE'"
+                            >{{ item.status | titlecase }}</span
+                          >
+                          @if (item.daysLate > 0) {
+                            <small
+                              >{{ item.daysLate }} day{{
+                                item.daysLate === 1 ? '' : 's'
+                              }}
+                              late</small
+                            >
+                          }
+                        </td>
+                        <td class="num" data-label="Volume (m³)">
+                          {{
+                            (item.status === 'RECEIVED'
+                              ? item.receivedVolumeM3
+                              : item.expectedVolumeM3) == null
+                              ? 'Unknown'
+                              : ((item.status === 'RECEIVED'
+                                  ? item.receivedVolumeM3
+                                  : item.expectedVolumeM3
+                                ) | number: '1.0-1')
+                          }}
+                        </td>
+                        <td>
+                          <div class="received">
+                            @if (item.status !== 'RECEIVED') {
+                              <input
+                                type="number"
+                                min="0.1"
+                                step="any"
+                                placeholder="m³"
+                                [attr.aria-label]="'Volume received for ' + item.expectedDate"
+                                [ngModel]="
+                                  item.id in received ? received[item.id] : item.expectedVolumeM3
+                                "
+                                (ngModelChange)="received[item.id] = $event"
+                              />
+                              <button
+                                class="btn small"
+                                [disabled]="!!busy()"
+                                (click)="confirmTurn(item.id, item.expectedVolumeM3)"
+                              >
+                                Received today
+                              </button>
+                            }
+                            <button
+                              class="btn small danger"
+                              [disabled]="!!busy()"
+                              (click)="removeTurn(item.id)"
+                            >
+                              Delete
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            } @else {
+              <p class="muted">No delivery declared.</p>
+            }
+            <details class="how">
+              <summary>How the supply is calculated</summary>
+              <ul class="notes">
+                @for (note of s.notes; track note) {
+                  <li>{{ note }}</li>
+                }
+              </ul>
+            </details>
+          </aw-card>
+        } @else if (loaded()) {
+          <aw-card
+            title="Declare your water source"
+            subtitle="A basin that keeps water, or turns from a canal. AquaWise then tells you until when it covers your plans."
+          >
+            <form class="fields" (ngSubmit)="addSource()" #form="ngForm">
+              <label class="field"
+                >Name<input name="sourceName" required maxlength="200" [(ngModel)]="source.name"
+              /></label>
+              <label class="field"
+                >Can it keep water?<select name="storage" [(ngModel)]="source.hasStorage">
+                  <option [ngValue]="true">Yes, a basin</option>
+                  <option [ngValue]="false">No, a canal turn</option>
+                </select></label
+              >
+              @if (source.hasStorage) {
+                <label class="field"
+                  >Capacity (m³)<input
+                    name="capacity"
+                    type="number"
+                    min="1"
+                    step="any"
+                    [(ngModel)]="source.capacityM3"
+                /></label>
+                <label class="field"
+                  >Level now (m³)<input
+                    name="level"
+                    type="number"
+                    min="0"
+                    step="any"
+                    [(ngModel)]="source.levelM3"
+                /></label>
+              }
+              <button class="btn primary" [disabled]="!!busy() || form.invalid">Save source</button>
+            </form>
+          </aw-card>
+        }
+      }
+
+      @case ('scenarios') {
+        @if (active()) {
+          <aw-card
+            title="Seasonal scenarios"
+            subtitle="What the crop may need in low, typical and high years of the past. This is not a forecast."
+          >
+            <form class="fields" (ngSubmit)="loadSeason()">
+              <label class="field"
+                >Months from now<input
+                  name="months"
+                  type="number"
+                  min="1"
+                  max="12"
+                  [(ngModel)]="months"
+              /></label>
+              <button class="btn primary" [disabled]="!!busy() || !months">
+                {{ busy() ? 'Reading past years…' : 'Show the season' }}
+              </button>
+            </form>
+            @if (season(); as year) {
+              @if (year.months.length) {
+                <div class="result">
+                  <aw-bar-chart
+                    [title]="
+                      year.volumeBasis === 'CROP_USE_M3'
+                        ? 'Crop water use by month'
+                        : 'Water to apply by month'
+                    "
+                    unit="m³"
+                    [groups]="seasonGroups()"
+                    [series]="seasonSeries()"
+                  />
+                  <div class="tablewrap">
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>Month</th>
+                          <th class="num">Crop days</th>
+                          <th class="num">Low (m³)</th>
+                          <th class="num">Typical (m³)</th>
+                          <th class="num">High (m³)</th>
+                          <th class="num">Declared deliveries (m³)</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        @for (month of year.months; track month.month) {
+                          <tr>
+                            <td>{{ monthName(month.month) }}</td>
+                            <td class="num">{{ month.seasonDays }}</td>
+                            <td class="num">{{ month.lowM3 | number: '1.0-0' }}</td>
+                            <td class="num">{{ month.typicalM3 | number: '1.0-0' }}</td>
+                            <td class="num">{{ month.highM3 | number: '1.0-0' }}</td>
+                            <td class="num">
+                              {{ month.declaredDeliveriesM3 | number: '1.0-1'
+                              }}{{
+                                month.deliveriesWithUnknownVolume
+                                  ? ' + ' + month.deliveriesWithUnknownVolume + ' unknown'
+                                  : ''
+                              }}
+                            </td>
+                          </tr>
+                        }
+                      </tbody>
+                    </table>
+                  </div>
+                  <small class="source"
+                    >Climate: {{ year.climateSource
+                    }}{{ year.demoData ? ' · simulated' : '' }}</small
+                  >
+                </div>
+              }
+              <ul class="notes">
+                @for (note of year.notes; track note) {
+                  <li>{{ note }}</li>
+                }
+              </ul>
+            }
+          </aw-card>
+        } @else if (loaded()) {
+          <div class="panel empty">
+            <h3>No crop on this plot</h3>
+            <p>A season needs an active planting.</p>
+            @if (budgetOnly) {
+              <a class="btn" routerLink="/season-supply">Register a planting</a>
+            }
+          </div>
+        }
+      }
+
+      @case ('saved') {
+        <aw-season-history
+          [plotId]="p.id"
+          [crop]="seasonCrop()"
+          [closedPlantings]="closedPlantings()"
+          [waiting]="!loaded()"
+        />
+      }
+    }
+  </div>
 }
