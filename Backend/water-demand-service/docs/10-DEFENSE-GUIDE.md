@@ -37,6 +37,23 @@ Say: "A controller never calls the database. It calls a service."
 **Why is UPDATE a new revision?** The old numbers stay for history. MS5 and MS6 get `water.plan.revised`.
 **Why soft delete?** The history stays in MySQL. The API answers 404 after the delete. MS5/MS6 get `water.plan.deleted`.
 
+## 3b. Seasonal history ([13](13-SEASONAL-HISTORY.md))
+
+**What:** the farmer saves a season (LOW, TYPICAL, HIGH), reads it later and compares two of them.
+**Why save?** After the harvest MS3 gives no Kc, and MS2 replaces its climate with newer years. The saved row stays the same.
+**Where:** `SeasonalHistoryService.save` → `SeasonEstimateService.readInputs` + `calculate` → `SeasonalEstimateStore.save`.
+
+| Question | Answer |
+|---|---|
+| Does looking at the MS5 budget save something? | No. MS5 calls the internal endpoint. Only `POST /season` saves. |
+| Double click? | A fingerprint (SHA-256) and a unique key: one row. The second request gets 200 with the same id. |
+| Why two tables? | The inputs once, the results for each month and scenario. One transaction saves both. |
+| Why does a comparison not say the cause? | Several inputs can change together. MS4 lists the facts and does not guess. |
+| Efficiency unknown? | Gross volume `null`, and the gross difference is `null` too. Never 0. |
+
+**Practice change:** set `LABEL_LIMIT` to 50 in `SeasonalHistoryService`, or refuse to compare two different crops in
+`SeasonalComparison.compare` (add one `obstacles` line). Run the tests after it.
+
 ## 4. Eureka and Gateway
 
 - MS4 registers with the name `ms4-water-demand` (`application.properties`, `spring.application.name`).

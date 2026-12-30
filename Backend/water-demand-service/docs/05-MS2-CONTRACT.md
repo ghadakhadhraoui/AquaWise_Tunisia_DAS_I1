@@ -62,7 +62,8 @@ Answer 200 (your `DailyWeather` record, unchanged — one entry per day, here 2 
 
 ### 1.2 `GET /api/v1/climate/historical?lat={lat}&lon={lon}`
 
-Used only by the season estimate that MS5 asks for. Answer 200:
+Used by the season estimate that MS5 asks for, and when a farmer saves a season
+([13](13-SEASONAL-HISTORY.md)). Answer 200:
 
 ```json
 {
@@ -79,10 +80,10 @@ Used only by the season estimate that MS5 asks for. Answer 200:
 }
 ```
 
-MS4 reads only `provider`, `fromYear`, `toYear`, `demoData`, `months[].month`, `et0LowMm`, `et0TypicalMm`,
+MS4 reads only `provider`, `fromYear`, `toYear`, `computedAt` (saved seasons only), `demoData`, `months[].month`, `et0LowMm`, `et0TypicalMm`,
 `et0HighMm` (record `ClimateClient.Climate`); the other fields are ignored. `month` 1–12; ET0 values are
 **monthly totals in mm**. A month that MS4 needs and that is missing → MS4 answers
-422 `ET0_MISSING`.
+422 `ET0_MISSING`. A missing `provider`, year or `demoData`, a negative total or the same month twice → 422 too.
 
 ### 1.3 Status codes MS4 expects from MS2
 

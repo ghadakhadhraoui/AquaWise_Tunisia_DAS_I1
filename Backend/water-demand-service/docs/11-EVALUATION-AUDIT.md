@@ -11,7 +11,7 @@ Legend: ✅ done and verified · 🟡 done, not verified end-to-end here · ❌ 
 | 2 | Documentation via Gateway (1 pt) | `/ms4/v3/api-docs` and `/ms4/swagger-ui/index.html` → 200 through the Gateway (local run); bearer scheme, schemas with units, error codes | ✅ (local) | In Docker the URL is `http://localhost:18080/ms4/swagger-ui/index.html` (expected, not tested) |
 | 3 | Git contribution (1 pt) | Own commits 883ed50, 90e4ab3/2395cdc, 888d175, f4a94a8, a6e932a, bc40f8e; branches `feature/ms4-water-demand`, `review/ms4-individual`, `integration/ms4-local-demo` | 🟡 | This work is not committed yet: see the suggested commits in the final report |
 | 4 | Answers + live change (4 pts) | `10-DEFENSE-GUIDE.md` (questions, 5 practice changes) | 🟡 | Practice the changes once; run the tests after each |
-| 5 | Added value (2 pts) | 62 automated tests incl. real HTTP mock servers and JWT; transactional outbox with retry; Actuator health/info/metrics; existing Angular MS4 monitoring panel | 🟡 | Strongest quick wins: GitHub Actions + Prometheus/Grafana (below) |
+| 5 | Added value (2 pts) | 96 automated tests; saved seasonal history with explained comparison ([13](13-SEASONAL-HISTORY.md)); tests incl. real HTTP mock servers and JWT; transactional outbox with retry; Actuator health/info/metrics; existing Angular MS4 monitoring panel | 🟡 | Strongest quick wins: GitHub Actions + Prometheus/Grafana (below) |
 
 ## Team work (11 pts) — what MS4 brings
 

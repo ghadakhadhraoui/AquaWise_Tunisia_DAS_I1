@@ -75,6 +75,8 @@ class SecurityRulesTest {
                 post("/api/v1/water-plans").contentType(APPLICATION_JSON).content("{}"),
                 get("/api/v1/water-estimates/week/" + UUID.randomUUID()),
                 post("/internal/water-estimates/season").contentType(APPLICATION_JSON).content("{}"),
+                get("/api/v1/water-estimates/season?plotId=" + UUID.randomUUID()),
+                post("/api/v1/water-estimates/season").contentType(APPLICATION_JSON).content("{}"),
                 get("/actuator/metrics"))) {
             mvc.perform(request).andExpect(status().isUnauthorized())
                     .andExpect(header().string(HttpHeaders.WWW_AUTHENTICATE, org.hamcrest.Matchers.startsWith("Bearer")))

@@ -121,7 +121,7 @@ public class WeeklyPlanController {
     }
 
     /** The owner is the "sub" of the token. A header or a body field is never trusted. */
-    private static String owner(Principal principal) {
+    static String owner(Principal principal) {
         String subject = principal == null ? null : principal.getName();
         if (subject == null || subject.isBlank() || subject.length() > 255) {
             throw new ApiException(HttpStatus.UNAUTHORIZED, "AUTHENTICATION_REQUIRED",

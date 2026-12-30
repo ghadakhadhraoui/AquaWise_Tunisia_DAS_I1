@@ -18,7 +18,8 @@ MS4 owns:
 | Preview (nothing saved) | `GET /api/v1/water-estimates/preview` | the caller |
 | One-day water plan | `POST /api/v1/water-plans` | MS1 (+ MS2 when ET0 is not given) |
 | Weekly plan CRUD + revisions | `/api/v1/water-estimates/week/**` | MS3 → MS1 → MS2 |
-| Seasonal scenario (for MS5) | `POST /internal/water-estimates/season` | MS3, MS1, MS2 climate |
+| Seasonal scenario (for MS5, not saved) | `POST /internal/water-estimates/season` | MS3, MS1, MS2 climate |
+| Seasonal history: save, list, read, compare, delete ([13](13-SEASONAL-HISTORY.md)) | `/api/v1/water-estimates/season/**` | MS3, MS1, MS2 climate to save; only the MS4 database for the rest |
 
 MS4 does **not** own plots (MS1), weather (MS2), crops (MS3), water supply (MS5) or irrigation records (MS6).
 
@@ -69,6 +70,8 @@ MS4 does **not** own plots (MS1), weather (MS2), crops (MS3), water supply (MS5)
 | `week_estimate` | `WeekEstimate` | One row per revision, with the inputs (area, efficiency, crop, weather source). Never updated |
 | `daily_estimate` | `DailyEstimate` | One row per day of a revision |
 | `water_plan` | `WaterPlan` | One-day plans |
+| `seasonal_estimate` | `SeasonalEstimate` | One saved season with its inputs. Unique `owner_sub` + `fingerprint`; `deleted_at` |
+| `seasonal_estimate_month` | `SeasonalEstimateMonth` | One month of one scenario of a saved season |
 | `plan_event` | `PlanEvent` | Outbox: event JSON and whether RabbitMQ accepted it |
 
 The schema comes from Hibernate `ddl-auto=update` (set by Docker Compose). It only adds tables or columns.
@@ -78,7 +81,7 @@ MS4 never reads another service's database: it only uses the APIs of MS1, MS2 an
 
 | From → To | Kind | What |
 |---|---|---|
-| Front end → MS4 | HTTP via Gateway | preview, water-plans, week CRUD |
+| Front end → MS4 | HTTP via Gateway | preview, water-plans, week CRUD, season history |
 | MS4 → MS1 | OpenFeign `ms1-farm-plot` | `/internal/plots/{id}/access`, `/api/v1/plots/{id}` |
 | MS4 → MS2 | OpenFeign `ms2-agro-environment` | `/internal/weather/daily`, `/api/v1/climate/historical` |
 | MS4 → MS3 | OpenFeign `ms3-crop-suitability` | `/internal/plantings/{id}`, `/internal/plantings/{id}/kc` |

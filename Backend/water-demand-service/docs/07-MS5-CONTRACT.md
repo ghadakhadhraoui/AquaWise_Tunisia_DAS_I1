@@ -124,6 +124,10 @@ efficiency is unknown.
 
 Error body: Spring `ProblemDetail` (`{"type","title","status","detail","instance"}`).
 
+This endpoint **never saves**. The seasons that a farmer saves use another, public endpoint of MS4
+([13](13-SEASONAL-HISTORY.md)); nothing changes for MS5. Since then MS4 also answers 422 when MS3 gives a missing or
+duplicate Kc day (before, the total was silently too low), and `demoData` is true when MS1, MS2 **or** MS3 says so.
+
 ### 1.3 `GET /api/v1/water-estimates/preview?et0&kc&areaM2&efficiency`
 
 Called by your `WaterDemandClient` (used by `GET /api/water-budget/daily-need`).

@@ -46,7 +46,7 @@ final class WeeklyPlanMapper {
     }
 
     /** 34.500000 becomes 34.5, and 3E+1 becomes 30. */
-    private static BigDecimal decimal(BigDecimal value) {
+    static BigDecimal decimal(BigDecimal value) {
         if (value == null) {
             return null;
         }

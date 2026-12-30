@@ -37,7 +37,7 @@ class SeasonEstimatesTest {
         List<ClimateClient.Month> months = new ArrayList<>();
         for (int month = 1; month <= 12; month++)
             months.add(new ClimateClient.Month(month, new BigDecimal("175"), new BigDecimal("186"), new BigDecimal("201")));
-        when(climates.getHistoricalClimate(any(), any(), eq("t"))).thenReturn(new ClimateClient.Climate("OPEN_METEO", 2017, 2026, false, months));
+        when(climates.getHistoricalClimate(any(), any(), eq("t"))).thenReturn(new ClimateClient.Climate("OPEN_METEO", 2017, 2026, null, false, months));
     }
 
     private SeasonEstimateResponse july(SeasonScenario scenario) {

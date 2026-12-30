@@ -14,6 +14,7 @@ Spring Boot 4.0.9 · Java 17 · Spring Cloud 2025.1.4 · MySQL · RabbitMQ · Ke
 | [04 MS1 Yesmine](docs/04-MS1-CONTRACT.md) · [05 MS2 Ghada](docs/05-MS2-CONTRACT.md) · [06 MS3 Noor](docs/06-MS3-CONTRACT.md) · [07 MS5 Emna](docs/07-MS5-CONTRACT.md) · [08 MS6 Firas](docs/08-MS6-CONTRACT.md) | one integration package per teammate (JSON, codes, tests, message) |
 | [09-TEAM-SCENARIO](docs/09-TEAM-SCENARIO.md) | one business flow through all six services, PowerShell script |
 | [SHARED-INFRASTRUCTURE-STANDARD](docs/SHARED-INFRASTRUCTURE-STANDARD.md) | the shared Gateway, Eureka, Config, Keycloak, Compose, RabbitMQ rules (send to all) |
+| [13-SEASONAL-HISTORY](docs/13-SEASONAL-HISTORY.md) | saved seasonal estimates: rules, examples, codes, comparison |
 | [10-DEFENSE-GUIDE](docs/10-DEFENSE-GUIDE.md), [11-EVALUATION-AUDIT](docs/11-EVALUATION-AUDIT.md), [12-INTEGRATION-READINESS-REPORT](docs/12-INTEGRATION-READINESS-REPORT.md) | evaluation preparation and current state |
 
 ## API (all need a Keycloak token with role `farmer`)
@@ -28,7 +29,12 @@ Spring Boot 4.0.9 · Java 17 · Spring Cloud 2025.1.4 · MySQL · RabbitMQ · Ke
 | GET | `/api/v1/water-estimates/week/{planId}/revisions` | 200 all revisions |
 | PUT | `/api/v1/water-estimates/week/{planId}` body `{"days":3}` | 200 new revision |
 | DELETE | `/api/v1/water-estimates/week/{planId}` | 204 soft delete |
-| POST | `/internal/water-estimates/season` | MS5 only (Gateway refuses `/internal`) |
+| POST | `/api/v1/water-estimates/season` | 201 season calculated and saved (LOW, TYPICAL, HIGH); 200 already saved |
+| GET | `/api/v1/water-estimates/season?plotId=` | 200 your saved seasons of a plot |
+| GET | `/api/v1/water-estimates/season/{id}` | 200 inputs and three scenarios |
+| GET | `/api/v1/water-estimates/season/compare?first=&second=` | 200 differences of two saved seasons |
+| DELETE | `/api/v1/water-estimates/season/{id}` | 204 soft delete |
+| POST | `/internal/water-estimates/season` | MS5 only, nothing saved (Gateway refuses `/internal`) |
 
 Public on MS4 (no token): `/hello`, `/actuator/health`, `/v3/api-docs`, `/swagger-ui/index.html`. Through the Gateway only `/ms4/v3/api-docs` and `/ms4/swagger-ui/**` are public.
 
@@ -47,7 +53,7 @@ $env:JAVA_HOME = 'C:\Program Files\Java\jdk-17'
 .\mvnw.cmd -o -pl Backend/water-demand-service test     # -o: offline, uses ~/.m2 only
 ```
 
-Expected: 62 tests, 0 failures. No Docker, MySQL, RabbitMQ or Keycloak is needed (H2 + mocks + HTTP mock servers).
+Expected: 96 tests, 0 failures. No Docker, MySQL, RabbitMQ or Keycloak is needed (H2 + mocks + HTTP mock servers).
 
 ## Run with the whole project (Docker)
 
