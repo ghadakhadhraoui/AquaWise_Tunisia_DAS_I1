@@ -30,6 +30,7 @@ State: ✔ works and was tested · ◐ works, with a limit written below.
 
 | Problem | Fix |
 |---|---|
+| After a new build, the site could answer 502: Nginx kept the old address of the Gateway | Nginx asks Docker for the address every 10 seconds. Checked by giving the Gateway a new address |
 | From 1 January 2027, a December that is not complete could be saved in the climate of a whole year | MS2 changes the period on 6 January, and only when the last year is complete |
 | MS6 accepted applied water for a future day | 400, and the button is off for a future day |
 | Any farmer could add values to the shared FAO-56 crops | 403 for these crops |
