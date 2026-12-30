@@ -1,0 +1,168 @@
+@let e = estimate();
+<section class="panel" aria-labelledby="details-title">
+  <h3 id="details-title">{{ e.label ?? 'Estimate without a label' }}</h3>
+  <p class="meta">
+    <span class="chip">Scenario from past years, not a forecast</span>
+    @if (e.demoData) {
+      <span class="chip warn">Demonstration data</span>
+    }
+    @if (closed()) {
+      <span class="chip">Planting closed</span>
+    }
+    Calculated on {{ e.createdAt | date: 'd MMM y, HH:mm' }}
+  </p>
+
+  <div class="tiles">
+    @for (result of e.scenarios; track result.scenario) {
+      <div class="tile" [class.main]="result.scenario === 'TYPICAL'">
+        {{ names[result.scenario] }} years
+        <strong>
+          @if (result.totals[volume()] == null) {
+            Unknown
+          } @else {
+            {{ result.totals[volume()] | number: '1.2-2' }} <small>m³</small>
+          }
+        </strong>
+        <small>{{
+          volume() === 'grossM3' ? 'Total water to apply (estimate)' : 'Total crop water use'
+        }}</small>
+      </div>
+    }
+  </div>
+
+  @if (grossKnown()) {
+    <div class="switch" role="group" aria-label="Volume shown">
+      <button
+        type="button"
+        class="btn"
+        [class.selected]="volume() === 'grossM3'"
+        [attr.aria-pressed]="volume() === 'grossM3'"
+        (click)="volume.set('grossM3')"
+      >
+        Water to apply
+      </button>
+      <button
+        type="button"
+        class="btn"
+        [class.selected]="volume() === 'cropUseM3'"
+        [attr.aria-pressed]="volume() === 'cropUseM3'"
+        (click)="volume.set('cropUseM3')"
+      >
+        Crop use
+      </button>
+    </div>
+  } @else {
+    <p class="note">
+      The irrigation efficiency was unknown, so MS4 gives the crop use only. The water to apply
+      stays unknown.
+    </p>
+  }
+
+  <div class="charts">
+    <aw-bar-chart
+      [title]="volume() === 'grossM3' ? 'Water to apply by month' : 'Crop water use by month'"
+      unit="m³"
+      [groups]="groups()"
+      [series]="demand()"
+    />
+    <aw-bar-chart
+      title="Past reference evapotranspiration (ET₀), whole month"
+      unit="mm"
+      [groups]="groups()"
+      [series]="et0()"
+    />
+  </div>
+  @if (hasPartialMonth()) {
+    <p class="note">
+      Partial month: the crop is in the field for only some of its days. The demand counts only
+      those days; the ET₀ chart shows the whole month.
+    </p>
+  }
+
+  <dl>
+    <div>
+      <dt>Crop</dt>
+      <dd>{{ e.inputs.cropCode.replaceAll('_', ' ') | titlecase }}</dd>
+    </div>
+    <div>
+      <dt>Period asked</dt>
+      <dd>{{ monthName(e.fromMonth) }}, {{ e.months }} month{{ e.months > 1 ? 's' : '' }}</dd>
+    </div>
+    <div>
+      <dt>Season in the field</dt>
+      <dd>
+        {{ e.inputs.seasonFirstDay | date: 'd MMM y' }} –
+        {{ e.inputs.seasonLastDay | date: 'd MMM y' }}
+      </dd>
+    </div>
+    <div>
+      <dt>Area</dt>
+      <dd>{{ e.inputs.areaM2 | number }} m²</dd>
+    </div>
+    <div>
+      <dt>Irrigation efficiency</dt>
+      <dd>
+        {{
+          e.inputs.efficiencyFraction == null
+            ? 'Unknown'
+            : (e.inputs.efficiencyFraction * 100 | number: '1.0-4') + ' % (declared)'
+        }}
+      </dd>
+    </div>
+    <div>
+      <dt>Climate source</dt>
+      <dd>{{ e.inputs.climateProvider }}</dd>
+    </div>
+    <div>
+      <dt>Historical period</dt>
+      <dd>{{ e.inputs.climateFromYear }}–{{ e.inputs.climateToYear }}</dd>
+    </div>
+    <div>
+      <dt>Crop coefficients</dt>
+      <dd>{{ e.inputs.kcSource }}</dd>
+    </div>
+  </dl>
+
+  <details>
+    <summary>Every value, by scenario and month</summary>
+    <div class="tablewrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Scenario</th>
+            <th>Month</th>
+            <th>Crop days</th>
+            <th>ET₀, whole month (mm)</th>
+            <th>ET₀, crop days (mm)</th>
+            <th>Mean Kc</th>
+            <th>ETc (mm)</th>
+            <th>Crop use (m³)</th>
+            <th>Water to apply (m³)</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (result of e.scenarios; track result.scenario) {
+            @for (month of result.months; track month.month) {
+              <tr>
+                <td>{{ names[result.scenario] }}</td>
+                <td>{{ monthName(month.month) }}</td>
+                <td>{{ month.seasonDays }} of {{ month.daysInMonth }}</td>
+                <td>{{ month.pastMonthEt0Mm | number: '1.2-2' }}</td>
+                <td>{{ month.et0Mm | number: '1.2-2' }}</td>
+                <td>{{ month.meanKc | number: '1.3-3' }}</td>
+                <td>{{ month.etcMm | number: '1.2-2' }}</td>
+                <td>{{ month.cropUseM3 | number: '1.2-2' }}</td>
+                <td>{{ month.grossM3 == null ? 'Unknown' : (month.grossM3 | number: '1.2-2') }}</td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+  </details>
+  <ul class="limits">
+    @for (limit of e.limits; track limit) {
+      <li>{{ limit }}</li>
+    }
+  </ul>
+</section>

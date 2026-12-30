@@ -10,6 +10,7 @@ from uuid import UUID, uuid4
 G = 'http://gateway:8080'
 K = 'http://keycloak:8080/realms/aquawise/protocol/openid-connect/token'
 W = '/ms4/api/v1/water-estimates/week'
+H = '/ms4/api/v1/water-estimates/season'
 tokens = {}
 
 def require(ok, message):
@@ -106,6 +107,33 @@ def validate(p,revision,length,day):
     require(close(p['totals']['grossM3'],sum(d['grossM3'] for d in p['days'])), 'Weekly total')
     passed(f"MS4 revision {revision}, {length} days, {p['totals']['grossM3']:.2f} m3, live forecast")
 
+def history(planting,plot,budget):
+    """Saved seasonal estimates of MS4, only on the test plot of this run."""
+    body=dict(plantingId=planting,fromMonth=budget['months'][0]['month'],months=3,label='QA season')
+    listed=H+'?plotId='+plot
+    require(api(listed)==[],'The MS5 budget must not save an estimate')
+    saved=api(H,'POST',body,201)
+    url=H+'/'+str(UUID(saved['id']))
+    require(saved['demoData'] is False and saved['plotId']==plot and saved['inputs']['climateProvider']=='Open-Meteo archive'
+            and [s['scenario'] for s in saved['scenarios']]==['LOW','TYPICAL','HIGH'],'Saved season inputs or scenarios')
+    for s,key in zip(saved['scenarios'],('lowM3','typicalM3','highM3')):
+        require([m['month'] for m in s['months']]==[m['month'] for m in budget['months']]
+                and all(close(m['grossM3'],b[key]) for m,b in zip(s['months'],budget['months'])),'MS4 history differs from MS5 budget')
+    require(api(H,'POST',body)['id']==saved['id'] and len(api(listed))==1,'Duplicate season')
+    require(api(url)==saved,'Saved season changed')
+    other=api(H,'POST',dict(body,months=1),201)
+    result=api(H+'/compare?first='+saved['id']+'&second='+other['id'])
+    require([c['field'] for c in result['changedInputs']]==['months'] and close(result['scenarios'][1]['grossM3']['change'],0),
+            'Season comparison')
+    for path,method in ((url,'GET'),(url,'DELETE'),(H+'/compare?first='+saved['id']+'&second='+other['id'],'GET')):
+        api(path,method,user='farmer2',expected=403)
+        api(path,method,user='viewer',expected=403)
+        api(path,method,user=None,expected=401)
+    api(url,'DELETE',expected=204)
+    api(url,expected=404)
+    require(api(H,'POST',body,201)['id']==saved['id'],'A deleted season was not restored')
+    passed('MS4 seasonal history: save, duplicate, read, compare, ownership, delete and restore')
+
 def run():
     wait_for(ready,'Eureka, Keycloak, Gateway, crop catalogue and leaf health')
     api('/leaf/health',user=None,expected=401)
@@ -156,6 +184,7 @@ def run():
             and all(all(m.get(k) is not None for k in ('lowM3','typicalM3','highM3')) for m in season['months']),
             'Seasonal climate is unavailable or uses demonstration data')
     passed('MS5 seasonal budget via MS4 and climate inputs')
+    history(pid,plot['id'],season)
     records='/ms6/api/v1/irrigation-records'
     entry=api(records,'POST',dict(plotId=plot['id'],date=str(day),volumeM3=12,note='QA '+tag),201)
     wait_for(lambda:api('/ms5/api/v1/irrigation-receipts/'+entry['id'])['recordId']==entry['id'],'MS6 journal event reached MS5')

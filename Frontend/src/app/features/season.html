@@ -152,4 +152,9 @@
       }
     </aw-card>
   }
+  @if (!budgetOnly) {
+    <aw-card title="Seasonal estimate history" subtitle="Save a season, read it later and compare two of them. MS4 keeps the values even after the harvest.">
+      <aw-season-history [plotId]="p.id" [crop]="seasonCrop()" [closedPlantings]="closedPlantings()" [waiting]="!!busy()" />
+    </aw-card>
+  }
 }

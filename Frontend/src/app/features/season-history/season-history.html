@@ -1,0 +1,173 @@
+@if (crop(); as c) {
+  <form class="fields" (ngSubmit)="save()">
+    <label class="field"
+      >First month
+      <select
+        name="fromMonth"
+        [ngModel]="fromMonth()"
+        (ngModelChange)="chooseStart($event)"
+        [disabled]="!!busy()"
+      >
+        @for (month of startMonths(); track month) {
+          <option [value]="month">{{ monthName(month) }}</option>
+        }
+      </select>
+    </label>
+    <label class="field"
+      >Months
+      <select
+        name="months"
+        [ngModel]="months()"
+        (ngModelChange)="months.set($event)"
+        [disabled]="!!busy()"
+      >
+        @for (length of lengths(); track length) {
+          <option [ngValue]="length">{{ length }}</option>
+        }
+      </select>
+    </label>
+    <label class="field wide"
+      >Label (optional)
+      <input
+        name="label"
+        maxlength="100"
+        placeholder="For example: before the new drip lines"
+        [(ngModel)]="label"
+        [disabled]="!!busy()"
+      />
+    </label>
+    <button class="btn primary" [disabled]="!!busy() || !fromMonth()">
+      Save seasonal estimate
+    </button>
+  </form>
+  <small>
+    MS4 calculates {{ c.cropName }} for low, typical and high past years and saves the three
+    scenarios with their inputs. Only this button saves.
+  </small>
+} @else if (!waiting()) {
+  <p class="note">
+    No active planting on this plot, so a new season cannot be calculated. The estimates you saved
+    before stay here.
+  </p>
+}
+
+<p class="status" role="status" [class.info]="message()" [class.same]="duplicate()">
+  {{ busy() ? busy() + '…' : message() }}
+</p>
+@if (error()) {
+  <p class="alert" role="alert">
+    {{ error() }}
+    @if (expired()) {
+      <button type="button" class="btn" (click)="signIn('/season-supply')">Sign in</button>
+    }
+  </p>
+}
+
+@switch (state()) {
+  @case ('loading') {
+    <p class="empty-list">Loading your saved estimates…</p>
+  }
+  @case ('failed') {
+    <p class="empty-list">
+      Your saved estimates could not be loaded.
+      <button type="button" class="btn" (click)="closePanels(); load()">Try again</button>
+    </p>
+  }
+  @default {
+    @if (!rows().length) {
+      <p class="empty-list">No saved estimate for this plot yet.</p>
+    } @else {
+      <div class="tablewrap saved-list">
+        <table>
+          <thead>
+            <tr>
+              <th>Compare</th>
+              <th>Estimate</th>
+              <th>Period</th>
+              <th>Climate</th>
+              <th>Typical total (m³)</th>
+              <th>Saved</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of rows(); track row.id) {
+              @let typical = row.totals.TYPICAL;
+              <tr [class.chosen]="details()?.id === row.id">
+                <td>
+                  <input
+                    type="checkbox"
+                    [attr.aria-label]="'Compare ' + (row.label ?? monthName(row.fromMonth))"
+                    [checked]="selected().includes(row.id)"
+                    [disabled]="
+                      !!busy() || (selected().length === 2 && !selected().includes(row.id))
+                    "
+                    (change)="toggle(row.id)"
+                  />
+                </td>
+                <td class="wrap">
+                  <strong>{{ row.label ?? 'No label' }}</strong>
+                  <small>
+                    {{ row.cropCode.replaceAll('_', ' ') | titlecase
+                    }}{{ closedPlantings().includes(row.plantingId) ? ' · planting closed' : ''
+                    }}{{ row.demoData ? ' · demonstration data' : '' }}
+                  </small>
+                </td>
+                <td>
+                  {{ monthName(row.fromMonth) }} · {{ row.months }} month{{
+                    row.months > 1 ? 's' : ''
+                  }}
+                </td>
+                <td>{{ row.climateFromYear }}–{{ row.climateToYear }}</td>
+                <td>
+                  {{ typical.grossM3 ?? typical.cropUseM3 | number: '1.2-2' }}
+                  <small>{{ typical.grossM3 == null ? 'crop use' : 'to apply' }}</small>
+                </td>
+                <td>{{ row.createdAt | date: 'd MMM y' }}</td>
+                <td>
+                  <button type="button" class="btn" [disabled]="!!busy()" (click)="open(row)">
+                    View
+                  </button>
+                  <button
+                    type="button"
+                    class="btn danger"
+                    [disabled]="!!busy()"
+                    (click)="remove(row)"
+                  >
+                    Delete
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <div class="actions">
+        <button
+          type="button"
+          class="btn"
+          [disabled]="!!busy() || selected().length !== 2"
+          (click)="compare()"
+        >
+          Compare two estimates
+        </button>
+        <small>{{ selected().length }} of 2 selected</small>
+      </div>
+    }
+  }
+}
+
+<div #result>
+  @if (details(); as estimate) {
+    <aw-season-details
+      [estimate]="estimate"
+      [closed]="closedPlantings().includes(estimate.plantingId)"
+    />
+  }
+  @if (compared(); as pair) {
+    <aw-season-comparison [comparison]="pair.answer" [first]="pair.first" [second]="pair.second" />
+  }
+  @if (details() || compared()) {
+    <button type="button" class="btn" (click)="closePanels()">Close</button>
+  }
+</div>

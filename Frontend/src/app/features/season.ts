@@ -8,6 +8,7 @@ import { firstValueFrom } from 'rxjs';
 import { efficiencyPercent, loadPlots, Plot, problem, saveEfficiency } from '../core/farm-api';
 import { account, signIn, token } from '../core/login';
 import { Card, Heading } from '../shared/presentation';
+import { SeasonCrop, SeasonHistory } from './season-history/season-history';
 
 interface Crop { id: number; name: string; code: string | null; seasonDays: number | null; plantingMonths: string | null }
 interface Check { name: string; result: string; reason: string; source: string }
@@ -39,7 +40,7 @@ const MISSING: Record<string, string> = {
 
 /** From the crop to the water supply: MS1, MS3, MS4 (with MS2) and MS5, for one plot. */
 @Component({
-  imports: [Card, Heading, FormsModule, RouterLink, DatePipe, DecimalPipe, TitleCasePipe],
+  imports: [Card, Heading, FormsModule, RouterLink, DatePipe, DecimalPipe, TitleCasePipe, SeasonHistory],
   templateUrl: './season.html',
   styles: `
     :host {display:grid;gap:18px}
@@ -87,6 +88,14 @@ export class SeasonPage {
   readonly plotId = signal('');
   readonly plot = computed(() => this.plots().find(plot => plot.id === this.plotId()));
   readonly active = computed(() => this.plantings().find(planting => planting.status === 'ACTIVE'));
+  /** What the seasonal history needs to calculate a new estimate. */
+  readonly seasonCrop = computed<SeasonCrop | null>(() => {
+    const planting = this.active();
+    const crop = this.crops().find(item => item.id === planting?.cropId);
+    return planting && crop?.seasonDays
+      ? { plantingId: planting.publicId, cropName: crop.name, firstDay: planting.plantedOn, days: crop.seasonDays } : null;
+  });
+  readonly closedPlantings = computed(() => this.plantings().filter(row => row.status !== 'ACTIVE').map(row => row.publicId));
   readonly today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Africa/Tunis' });
   cropId = 0;
   plantedOn = this.today;

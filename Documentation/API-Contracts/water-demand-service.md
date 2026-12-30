@@ -1,18 +1,32 @@
 # MS4 Water Demand Estimates
 
-PROPOSED business contract. Only GET /hello and GET /actuator/health are implemented. The reference handbook's statement that no endpoints exist refers to its proposed business paths.
+Business contract of MS4. **Implemented** in `Backend/water-demand-service` (every endpoint needs a JWT with the role `farmer`).
+The sections below were written as the design. Where they differ, Swagger shows the real API:
+`http://localhost:18080/ms4/swagger-ui/index.html`.
 
 Database ownership is water_estimate_db (MySQL proposed). See [source handbook](../References/04_MS4_Water_Demand_Estimates_Student_Handbook.md).
 
 ## 7. API contract
 
-All endpoints are PROPOSED. They do not exist in a repository yet. All need a JWT.
+All need a JWT. Paths are shown without the Gateway prefix `/ms4`.
 
 | Method and path | Purpose | Called by | Success | Errors |
 |---|---|---|---|---|
 | `POST /api/v1/water-estimates/week` | Compute, save and publish a plan for 1 to 7 days | Front end | 201 | 400, 401, 403, 404, 422, 503 |
 | `GET /api/v1/water-estimates/week/{planId}` | Read a saved plan with its inputs | Front end | 200 | 401, 403, 404 |
-| `POST /internal/water-estimates/season` | Compute one seasonal scenario for a planting | MS5 | 200 | 400, 401, 403, 404, 422, 503 |
+| `GET /api/v1/water-estimates/week?plotId=` | Latest revision of each plan of a plot | Front end | 200 | 400, 401, 403 |
+| `GET /api/v1/water-estimates/week/{planId}/revisions` | All revisions, oldest first | Front end | 200 | 401, 403, 404 |
+| `PUT /api/v1/water-estimates/week/{planId}` | Calculate again: new revision, `water.plan.revised` | Front end | 200 | 400, 401, 403, 404, 422, 503 |
+| `DELETE /api/v1/water-estimates/week/{planId}` | Soft delete, `water.plan.deleted` | Front end | 204 | 401, 403, 404 |
+| `POST /api/v1/water-estimates/season` | Calculate and save LOW, TYPICAL and HIGH together | Front end | 201; 200 already saved | 400, 401, 403, 404, 422, 503 |
+| `GET /api/v1/water-estimates/season?plotId=` | Saved seasons of a plot, newest first | Front end | 200 | 400, 401, 403 |
+| `GET /api/v1/water-estimates/season/{id}` | Inputs and three scenarios of a saved season | Front end | 200 | 401, 403, 404 |
+| `GET /api/v1/water-estimates/season/compare?first=&second=` | Differences of two saved seasons of one plot | Front end | 200 | 400, 401, 403, 404, 422 |
+| `DELETE /api/v1/water-estimates/season/{id}` | Soft delete; saving the same season again restores it | Front end | 204 | 401, 403, 404 |
+| `POST /internal/water-estimates/season` | Compute one seasonal scenario for a planting. Never saves | MS5 | 200 | 400, 401, 403, 404, 422, 503 |
+
+The bodies, rules and error codes of the saved seasons are in
+[13-SEASONAL-HISTORY.md](../../Backend/water-demand-service/docs/13-SEASONAL-HISTORY.md).
 
 Notes: "a saved week estimate is a plan" and the `GET` are small clarifications of v1 (file 00, section 7). The seasonal answer contains `farmId` and `plotId`, because MS5 needs them.
 

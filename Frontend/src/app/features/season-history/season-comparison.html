@@ -1,0 +1,170 @@
+@let c = comparison();
+@let r = result();
+<section class="panel" aria-labelledby="comparison-title">
+  <h3 id="comparison-title">Comparison</h3>
+  <ul class="pairnames">
+    <li>
+      <i class="a"></i><b>A · {{ name(first()) }}</b>
+      <small>climate {{ first().climateFromYear }}–{{ first().climateToYear }}</small>
+    </li>
+    <li>
+      <i class="b"></i><b>B · {{ name(second()) }}</b>
+      <small>climate {{ second().climateFromYear }}–{{ second().climateToYear }}</small>
+    </li>
+  </ul>
+
+  <div class="switches">
+    <div class="switch" role="group" aria-label="Scenario shown">
+      @for (item of scenarios; track item) {
+        <button
+          type="button"
+          class="btn"
+          [class.selected]="scenario() === item"
+          [attr.aria-pressed]="scenario() === item"
+          (click)="scenario.set(item)"
+        >
+          {{ item.charAt(0) + item.slice(1).toLowerCase() }}
+        </button>
+      }
+    </div>
+    @if (grossKnown()) {
+      <div class="switch" role="group" aria-label="Volume shown">
+        <button
+          type="button"
+          class="btn"
+          [class.selected]="volume() === 'grossM3'"
+          [attr.aria-pressed]="volume() === 'grossM3'"
+          (click)="volume.set('grossM3')"
+        >
+          Water to apply
+        </button>
+        <button
+          type="button"
+          class="btn"
+          [class.selected]="volume() === 'cropUseM3'"
+          [attr.aria-pressed]="volume() === 'cropUseM3'"
+          (click)="volume.set('cropUseM3')"
+        >
+          Crop use
+        </button>
+      </div>
+    }
+  </div>
+
+  @let total = r[volume()];
+  <div class="tiles">
+    <div class="tile">
+      A · shared months
+      <strong
+        >{{ total.first == null ? 'Unknown' : (total.first | number: '1.2-2') }}
+        <small>m³</small></strong
+      >
+    </div>
+    <div class="tile">
+      B · shared months
+      <strong
+        >{{ total.second == null ? 'Unknown' : (total.second | number: '1.2-2') }}
+        <small>m³</small></strong
+      >
+    </div>
+    <div class="tile main">
+      Difference (B − A)
+      <strong>
+        @if (total.change == null) {
+          Unknown
+        } @else {
+          {{ total.change > 0 ? '+' : '' }}{{ total.change | number: '1.2-2' }} <small>m³</small>
+        }
+      </strong>
+      <small>
+        @if (total.changePercent != null) {
+          {{ total.changePercent > 0 ? '+' : '' }}{{ total.changePercent | number: '1.1-2' }} % ·
+          {{ direction(total) }}
+        } @else {
+          No percentage: a value is unknown or zero
+        }
+      </small>
+    </div>
+  </div>
+
+  <aw-bar-chart
+    [title]="(volume() === 'grossM3' ? 'Water to apply' : 'Crop water use') + ', shared months'"
+    unit="m³"
+    [groups]="groups()"
+    [series]="series()"
+  />
+
+  <div class="tablewrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Month</th>
+          <th>A (m³)</th>
+          <th>B (m³)</th>
+          <th>B − A (m³)</th>
+          <th>B − A (%)</th>
+          <th>Inputs of the month that changed</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (month of r.months; track month.firstMonth) {
+          @let d = month[volume()];
+          <tr>
+            <td>{{ pair(month) }}</td>
+            <td>{{ d.first == null ? 'Unknown' : (d.first | number: '1.2-2') }}</td>
+            <td>{{ d.second == null ? 'Unknown' : (d.second | number: '1.2-2') }}</td>
+            <td>{{ d.change == null ? 'Unknown' : (d.change | number: '1.2-2') }}</td>
+            <td>{{ d.changePercent == null ? '—' : (d.changePercent | number: '1.1-2') }}</td>
+            <td class="wrap">
+              @for (change of month.changedInputs; track change.field) {
+                <div>
+                  {{ field(change) }}: {{ value(change, change.first) }} →
+                  {{ value(change, change.second) }}
+                </div>
+              } @empty {
+                None
+              }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  @if (c.monthsOnlyInFirst.length) {
+    <p class="note">Only in A, not counted: {{ monthsLeftOut(c.monthsOnlyInFirst) }}.</p>
+  }
+  @if (c.monthsOnlyInSecond.length) {
+    <p class="note">Only in B, not counted: {{ monthsLeftOut(c.monthsOnlyInSecond) }}.</p>
+  }
+
+  <h4>Inputs that are not the same</h4>
+  @if (c.changedInputs.length) {
+    <div class="tablewrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Input</th>
+            <th>A</th>
+            <th>B</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (change of c.changedInputs; track change.field) {
+            <tr>
+              <td>{{ field(change) }}</td>
+              <td class="wrap">{{ value(change, change.first) }}</td>
+              <td class="wrap">{{ value(change, change.second) }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else {
+    <p class="note">The general inputs are the same.</p>
+  }
+  <ul class="limits">
+    @for (note of c.notes; track note) {
+      <li>{{ note }}</li>
+    }
+  </ul>
+</section>

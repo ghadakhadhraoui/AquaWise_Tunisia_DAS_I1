@@ -1,0 +1,77 @@
+<figure>
+  <figcaption>
+    <strong>{{ title() }}</strong
+    ><span class="unit">({{ unit() }})</span>
+    @if (series().length > 1) {
+      <ul>
+        @for (item of series(); track item.name) {
+          <li><i [style.background]="item.color"></i>{{ item.name }}</li>
+        }
+      </ul>
+    }
+  </figcaption>
+  <div class="chart-frame">
+    <div class="scale" aria-hidden="true">
+      @for (value of ticks(); track value) {
+        <span [style.bottom.%]="percent(value)">{{ tick(value) }}</span>
+      }
+    </div>
+    <div class="scroller" #scroller (scroll)="hide()">
+      <div class="canvas">
+        <div class="rules" aria-hidden="true">
+          @for (value of ticks(); track value) {
+            <i [class.zero]="value === 0" [style.bottom.%]="percent(value)"></i>
+          }
+        </div>
+        @for (group of groups(); track group.label; let index = $index) {
+          <div
+            class="cluster"
+            tabindex="0"
+            role="img"
+            [attr.aria-label]="spoken(index)"
+            [class.active]="active()?.index === index"
+            (pointerenter)="show(index, $event)"
+            (pointerleave)="hide()"
+            (focus)="show(index, $event)"
+            (blur)="hide()"
+          >
+            <div class="columns">
+              @for (item of series(); track item.name) {
+                @if (item.values[index]; as value) {
+                  <i
+                    class="column"
+                    [style.height.%]="percent(value)"
+                    [style.background]="item.color"
+                  ></i>
+                } @else {
+                  <span class="no-value">{{ item.values[index] === 0 ? '0' : '?' }}</span>
+                }
+              }
+            </div>
+            <div class="caption">
+              {{ group.label }}
+              @if (group.note) {
+                <small>{{ group.note }}</small>
+              }
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+    @if (active(); as tip) {
+      <div class="readout-tip" aria-hidden="true" [style.left.px]="tip.left">
+        <b>{{ groups()[tip.index].label }}</b>
+        @if (groups()[tip.index].note; as note) {
+          <small>{{ note }}</small>
+        }
+        @for (item of series(); track item.name) {
+          <div>
+            <i [style.background]="item.color"></i
+            ><strong>{{ text(item.values[tip.index]) }}</strong>
+            {{ item.name }}
+          </div>
+        }
+      </div>
+    }
+  </div>
+</figure>

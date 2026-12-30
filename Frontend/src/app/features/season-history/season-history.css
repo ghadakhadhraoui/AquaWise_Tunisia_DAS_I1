@@ -1,0 +1,212 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+.fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  align-items: end;
+  margin-block: 14px 8px;
+}
+.fields label {
+  flex: 1;
+  min-width: 130px;
+  margin: 0;
+}
+.fields .wide {
+  flex: 2;
+  min-width: 220px;
+}
+.status:empty {
+  display: none;
+}
+.info,
+.note,
+.empty-list,
+.alert {
+  margin: 14px 0;
+  padding: 11px 14px;
+  border: 1.5px solid #071f35;
+  border-radius: 12px;
+  background: #d3f1ee;
+  color: #071f35;
+}
+.note,
+.empty-list {
+  background: #eef7fb;
+  border-color: #bfd5e0;
+}
+.same {
+  background: #f8e9ad;
+}
+.alert {
+  background: #fdeceb;
+  border-color: #a33f42;
+  color: #7c2529;
+}
+td,
+th {
+  white-space: nowrap;
+}
+.wrap {
+  white-space: normal;
+  min-width: 170px;
+  overflow-wrap: anywhere;
+}
+td small {
+  display: block;
+}
+td .btn + .btn {
+  margin-inline-start: 6px;
+}
+tr.chosen td {
+  background: #d3f1ee;
+}
+input[type='checkbox'] {
+  width: 20px;
+  height: 20px;
+  accent-color: #087f7a;
+}
+.danger {
+  color: #8b3219;
+}
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.panel {
+  margin: 22px 0 14px;
+  padding-top: 18px;
+  border-top: 1.5px solid #071f35;
+}
+h3 {
+  font-size: 21px;
+}
+h4 {
+  margin: 20px 0 0;
+}
+.meta {
+  font-size: 14px;
+}
+.chip {
+  display: inline-block;
+  margin: 0 6px 4px 0;
+  padding: 2px 10px;
+  border: 1px solid #071f35;
+  border-radius: 20px;
+  background: #b9ead6;
+  color: #123e45;
+  font-size: 12px;
+  font-weight: 650;
+}
+.warn {
+  background: #f8e9ad;
+}
+.tiles,
+.charts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 14px;
+  margin: 16px 0;
+}
+.charts {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: 24px;
+}
+.tile {
+  padding: 13px 15px;
+  background: #eef7fb;
+  border: 1.5px solid #bfd5e0;
+  border-radius: 14px;
+}
+.tile.main {
+  border-color: #071f35;
+  background: #fff;
+}
+.tile strong {
+  display: block;
+  font-size: 1.5rem;
+  color: #071f35;
+}
+.switches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 26px;
+}
+.switch .btn.selected:hover {
+  background: #6de8d4;
+}
+.switch .btn + .btn {
+  margin-inline-start: 6px;
+}
+dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px 20px;
+  margin: 18px 0;
+}
+dt {
+  font-size: 13px;
+  color: #365a70;
+}
+dd {
+  margin: 0;
+  font-weight: 650;
+}
+summary {
+  font-weight: 650;
+}
+.limits {
+  margin: 14px 0 0;
+  padding-left: 18px;
+  font-size: 13px;
+  color: #365a70;
+}
+.pairnames {
+  display: grid;
+  gap: 4px;
+  margin: 8px 0 14px;
+  padding: 0;
+  list-style: none;
+}
+.pairnames small {
+  margin-left: 8px;
+}
+.pairnames i {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: 8px;
+  border-radius: 3px;
+  background: #0369a1;
+}
+.pairnames .b {
+  background: #d97706;
+}
+/* On a phone each saved estimate is a block, so its name stays next to its buttons. */
+@media (max-width: 640px) {
+  .saved-list thead {
+    display: none;
+  }
+  .saved-list tr {
+    display: grid;
+    grid-template-columns: 34px 1fr 1fr;
+    padding: 10px 0;
+    border-bottom: 1px solid #bfd5e0;
+  }
+  .saved-list td {
+    padding: 4px;
+    border: 0;
+    white-space: normal;
+  }
+  .saved-list td:nth-child(2),
+  .saved-list td:last-child {
+    grid-column: 2 / -1;
+  }
+  .saved-list td:nth-child(3),
+  .saved-list td:nth-child(5) {
+    grid-column-start: 2;
+  }
+}

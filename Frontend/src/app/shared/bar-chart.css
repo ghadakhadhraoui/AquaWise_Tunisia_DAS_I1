@@ -1,0 +1,146 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+figure {
+  margin: 0;
+}
+figcaption {
+  font-size: 14px;
+  color: #071f35;
+}
+.unit {
+  margin-left: 5px;
+  color: #365a70;
+}
+ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  color: #365a70;
+}
+li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+li i {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+}
+.chart-frame {
+  position: relative;
+  padding: 14px 0 0 46px;
+}
+.scale {
+  position: absolute;
+  left: 0;
+  top: 14px;
+  width: 40px;
+  height: 200px;
+  font-size: 12px;
+  color: #365a70;
+  font-variant-numeric: tabular-nums;
+}
+.scale span {
+  position: absolute;
+  right: 0;
+  transform: translateY(50%);
+}
+.scroller {
+  overflow-x: auto;
+}
+.canvas {
+  position: relative;
+  display: flex;
+  height: 250px;
+  min-width: min-content;
+}
+/* The lines and the bars use the first 200 px of the plot; the names use the rest. */
+.rules {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 200px;
+}
+.rules i {
+  position: absolute;
+  inset-inline: 0;
+  height: 1px;
+  background: #d3e4ec;
+}
+.rules .zero {
+  background: #365a70;
+}
+.cluster {
+  position: relative;
+  flex: 1 0 86px;
+  outline-offset: -3px;
+  border-radius: 8px;
+}
+.cluster.active {
+  background: #0369a112;
+}
+.columns {
+  height: 200px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 2px;
+}
+.column {
+  flex: 0 1 22px;
+  min-height: 1px;
+  border-radius: 4px 4px 0 0;
+}
+.no-value {
+  flex: 0 1 22px;
+  text-align: center;
+  font-size: 12px;
+  color: #365a70;
+}
+.caption {
+  padding-top: 6px;
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.25;
+  color: #071f35;
+}
+.caption small {
+  display: block;
+  font-size: 11.5px;
+  color: #365a70;
+}
+.readout-tip {
+  position: absolute;
+  top: 0;
+  margin-left: 46px;
+  transform: translateX(-50%);
+  width: 190px;
+  padding: 8px 11px;
+  font-size: 12.5px;
+  color: #365a70;
+  background: #fff;
+  border: 1.5px solid #071f35;
+  border-radius: 12px;
+  box-shadow: 3px 3px 0 #b3d3e2;
+  pointer-events: none;
+}
+.readout-tip b,
+.readout-tip strong {
+  color: #071f35;
+}
+.readout-tip small {
+  display: block;
+}
+.readout-tip i {
+  display: inline-block;
+  width: 12px;
+  height: 3px;
+  margin-right: 6px;
+  vertical-align: middle;
+}
