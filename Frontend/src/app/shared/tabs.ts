@@ -39,7 +39,10 @@ export class Tabs {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   constructor() {
-    afterRenderEffect(() => this.reveal(this.selected()));
+    afterRenderEffect(() => {
+      this.tabs(); // A counter that arrives later moves the tabs.
+      this.reveal(this.selected());
+    });
     // The labels become wider when the font arrives.
     void document.fonts?.ready.then(() => this.reveal(this.selected()));
   }
