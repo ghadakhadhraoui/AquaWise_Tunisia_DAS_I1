@@ -126,29 +126,36 @@
               Abandoned
             </button>
           </div>
-        } @else {
-          <p>
-            Choose a crop and its planting date. The check uses the date, past temperatures and your
-            soil. A warning is advice, not a refusal.
-          </p>
-          <div class="fields">
-            <label class="field"
-              >Crop<select [(ngModel)]="cropId" (ngModelChange)="checks.set([])">
-                @for (crop of crops(); track crop.id) {
-                  <option [ngValue]="crop.id">{{ crop.name }} · {{ crop.seasonDays }} days</option>
-                }
-              </select></label
-            >
-            <label class="field"
-              >Planting date<input
-                type="date"
-                [(ngModel)]="plantedOn"
-                (ngModelChange)="checks.set([])"
-            /></label>
-            <div class="actions">
-              <button class="btn" [disabled]="!!busy() || !cropId || !plantedOn" (click)="assess()">
-                Check this crop
-              </button>
+          <hr class="divider" />
+        }
+        <p>
+          {{
+            active()
+              ? 'Or check a crop for a later season.'
+              : 'Choose a crop and its planting date.'
+          }}
+          The check uses the date, past temperatures and your soil. A warning is advice, not a
+          refusal.
+        </p>
+        <div class="fields">
+          <label class="field"
+            >Crop<select [(ngModel)]="cropId" (ngModelChange)="checks.set([])">
+              @for (crop of crops(); track crop.id) {
+                <option [ngValue]="crop.id">{{ crop.name }} · {{ crop.seasonDays }} days</option>
+              }
+            </select></label
+          >
+          <label class="field"
+            >Planting date<input
+              type="date"
+              [(ngModel)]="plantedOn"
+              (ngModelChange)="checks.set([])"
+          /></label>
+          <div class="actions">
+            <button class="btn" [disabled]="!!busy() || !cropId || !plantedOn" (click)="assess()">
+              Check this crop
+            </button>
+            @if (!active()) {
               <button
                 class="btn primary"
                 [disabled]="!!busy() || !cropId || !plantedOn"
@@ -156,25 +163,27 @@
               >
                 Register planting
               </button>
-            </div>
-          </div>
-          <ul class="checks">
-            @for (check of checks(); track check.name) {
-              <li>
-                <span
-                  class="badge"
-                  [class.ok]="check.result === 'PASS'"
-                  [class.warn]="check.result === 'WARNING'"
-                  >{{ check.result | titlecase }}</span
-                >
-                <strong>{{ check.name.replaceAll('_', ' ') | titlecase }}</strong>
-                <p>
-                  {{ check.reason }} <small>{{ check.source }}</small>
-                </p>
-              </li>
             }
-          </ul>
-        }
+          </div>
+        </div>
+        <ul class="checks">
+          @for (check of checks(); track check.name) {
+            <li>
+              <span
+                class="badge"
+                [class.ok]="check.result === 'PASS'"
+                [class.warn]="check.result === 'WARNING'"
+                >{{ check.result | titlecase }}</span
+              >
+              <strong>{{
+                check.name === 'SOIL_PH' ? 'Soil pH' : (check.name.replaceAll('_', ' ') | titlecase)
+              }}</strong>
+              <p>
+                {{ check.reason }} <small>{{ check.source }}</small>
+              </p>
+            </li>
+          }
+        </ul>
       </div>
     }
   </section>

@@ -191,6 +191,7 @@ export class SeasonPage {
         this.cropId = this.crops().find((c) => c.id === requested)?.id ?? this.crops()[0]?.id ?? 0;
         this.plots.set(plots);
         if (plots.length) await this.open(chosenPlot(plots));
+        if (requested === this.cropId) this.editing.set('crop'); // From Crop Advisor: show the check, planted or not.
       });
   }
 

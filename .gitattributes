@@ -6,3 +6,4 @@ Documentation/References/** -text whitespace=cr-at-eol
 *.jpg binary
 *.sh text eol=lf
 *.cmd text eol=crlf
+mvnw text eol=lf
