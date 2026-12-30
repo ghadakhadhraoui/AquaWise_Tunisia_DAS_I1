@@ -1,0 +1,6 @@
+From PowerShell at the integration worktree root, run each step separately.
+.\validation\ms4\check.cmd build
+.\validation\ms4\check.cmd start
+.\validation\ms4\check.cmd test
+The start action temporarily stops aquawise-cp2. The test action creates QA records on the isolated project and deletes only its test plan.
+Use .\validation\ms4\check.cmd restore to stop the new stack and restart the old containers.
