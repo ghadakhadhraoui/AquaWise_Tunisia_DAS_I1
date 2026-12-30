@@ -16,7 +16,7 @@
     <a class="btn primary" routerLink="/my-farm">Add land</a>
   </div>
 } @else if (plots().length) {
-  <div class="side-by-side">
+  <div class="columns">
     <aw-card title="Photo">
       <form class="stack" (ngSubmit)="check()">
         <aw-photo-drop [busy]="!!progress()" (chosen)="photo.set($event); changed()" />

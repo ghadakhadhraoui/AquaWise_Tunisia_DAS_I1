@@ -76,6 +76,7 @@ const MEGABYTE = 1024 * 1024;
       gap: 10px;
     }
     .zone {
+      position: relative; /* Keeps the hidden file input inside. */
       display: grid;
       justify-items: center;
       align-content: center;

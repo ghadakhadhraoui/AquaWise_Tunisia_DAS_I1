@@ -33,6 +33,12 @@ import { PhotoDrop } from './leaf-check/photo-drop';
       grid-template-columns: minmax(0, 1fr);
       gap: 20px;
     }
+    .columns {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr));
+      gap: 20px;
+      align-items: start;
+    }
     .option {
       display: grid;
       gap: 3px;
