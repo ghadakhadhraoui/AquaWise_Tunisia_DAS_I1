@@ -17,6 +17,8 @@ All endpoints are PROPOSED. They do not exist in a repository yet. All need a JW
 
 The `GET` list is a small addition to v1 (file 00, section 7).
 
+`POST /api/v1/leaf-checks` also accepts `laboratory=true` for an experimental disease suggestion, and `GET /api/v1/leaf-checks?plotId=` lists the last 20 checks of a plot. See [the leaf contract](shared-leaf-screening.md).
+
 **Exchange 1: record an irrigation** (ILLUSTRATIVE / NOT EXECUTED)
 
 ```

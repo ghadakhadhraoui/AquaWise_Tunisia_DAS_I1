@@ -82,7 +82,7 @@ The page **Season & Supply** of the site follows one plot through MS1, MS3, MS4 
 ### Known Limits
 
 - Soil pH and texture are estimates of a 250 m map (SoilGrids 2.0, ISRIC, CC BY 4.0), not measurements. Without the map server, or farther than 5 km from mapped soil, they are `UNKNOWN`.
-- The leaf check measures visible colours. It never names a disease.
+- The leaf check measures visible colours. Its disease suggestion is an experiment, off by default: it did not pass our field test ([results](Backend/leaf-screening/RESULTS.md)).
 - Forecast rain is shown, not subtracted from the water plan.
 - The pages marked "Demo data" in the site use sample data kept in the browser.
 - The crop data are FAO-56 reference values. They were not checked for Tunisia.

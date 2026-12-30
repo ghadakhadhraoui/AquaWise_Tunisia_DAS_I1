@@ -2,3 +2,6 @@
 *.pptx binary
 *.png binary
 Documentation/References/** -text whitespace=cr-at-eol
+*.onnx binary
+*.jpg binary
+validation/leaf-ai/** text eol=lf

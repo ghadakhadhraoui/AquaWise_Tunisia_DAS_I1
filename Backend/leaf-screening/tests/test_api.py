@@ -4,11 +4,12 @@ from app.main import app
 client = TestClient(app)
 
 
-def test_health_marks_model_unavailable():
+def test_health_separates_a_loaded_model_from_a_validated_one():
     response = client.get("/health")
     assert response.status_code == 200
     assert response.json()["screeningEnabled"] is True
-    assert response.json()["modelAvailable"] is False
+    assert response.json()["modelAvailable"] is True
+    assert response.json()["fieldValidated"] is False
 
 
 def test_rejects_non_image_content_type():

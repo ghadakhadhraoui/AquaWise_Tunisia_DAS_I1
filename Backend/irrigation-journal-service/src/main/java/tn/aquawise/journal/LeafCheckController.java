@@ -26,10 +26,13 @@ class LeafCheckController {
         this.access = access; this.python = python; this.checks = checks;
     }
 
-    @Operation(summary = "Measure the visible colours of a leaf photo. It never names a disease.")
+    @Operation(summary = "Measure the visible colours of a leaf photo, and optionally ask for an experimental suggestion",
+            description = "laboratory=true also compares the photo with the known classes of tomato or bell pepper. "
+                    + "The model did not pass the team's field test: its answer is a candidate, never a diagnosis.")
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
-    LeafCheck check(@RequestParam UUID plotId, @RequestParam String cropCode, @RequestPart("file") MultipartFile file) {
+    LeafCheck check(@RequestParam UUID plotId, @RequestParam String cropCode,
+            @RequestParam(defaultValue = "false") boolean laboratory, @RequestPart("file") MultipartFile file) {
         if (cropCode.isBlank() || cropCode.length() > 40) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "cropCode is required.");
         FarmPlotClient.PlotAccess owner = access.check(plotId);
         Map<String, Object> answer;
@@ -53,7 +56,28 @@ class LeafCheckController {
         check.yellowPercent = percent(answer.get("yellowPercent"));
         check.brownPercent = percent(answer.get("brownPercent"));
         check.message = String.valueOf(answer.get("message"));
+        if (laboratory) addSuggestion(check, file);
         return checks.save(check);
+    }
+
+    /** The colours are already measured. If the model does not answer, the check is saved without a suggestion. */
+    private void addSuggestion(LeafCheck check, MultipartFile file) {
+        check.experimental = true;
+        LeafClient.Suggestion suggestion;
+        try {
+            suggestion = python.getObject().suggest(check.cropCode, file);
+        } catch (RuntimeException e) {
+            check.status = "MODEL_UNAVAILABLE";
+            return;
+        }
+        check.status = suggestion.status();
+        check.reason = suggestion.reason();
+        check.candidateLabel = suggestion.label();
+        check.modelScore = suggestion.modelScore();
+        check.alternatives = suggestion.alternatives();
+        check.modelThreshold = suggestion.threshold();
+        check.modelName = suggestion.modelName();
+        check.modelVersion = suggestion.modelVersion();
     }
 
     @Operation(summary = "The last leaf checks of a plot")
