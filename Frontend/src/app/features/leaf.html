@@ -1,82 +1,150 @@
 <aw-heading
   title="Leaf Check"
-  description="Measures the visible colours of a leaf in a close, well-lit photo. It does not diagnose a disease."
+  description="Measures the visible colours of one leaf in a close, well-lit photo. It does not diagnose a disease."
 />
+@if (error()) {
+  <p class="notice bad" role="alert">{{ error() }}</p>
+}
 @if (!account()) {
   <aw-sign-in reason="Each check is saved with one of your plots." />
-} @else {
-  <div class="columns">
+} @else if (!loaded()) {
+  <p class="loading" role="status">Loading your plots…</p>
+} @else if (!plots().length && !error()) {
+  <div class="panel empty">
+    <h3>No plot yet</h3>
+    <p>Each check is saved with one of your plots.</p>
+    <a class="btn primary" routerLink="/my-farm">Add land</a>
+  </div>
+} @else if (plots().length) {
+  <div class="side-by-side">
     <aw-card title="Photo">
-      <div class="stack">
-        @if (plots().length) {
+      <form class="stack" (ngSubmit)="check()">
+        <aw-photo-drop [busy]="!!progress()" (chosen)="photo.set($event); changed()" />
+        <div class="fields">
           <label class="field"
             >Plot
-            <select [formControl]="plot">
-              @for (item of plots(); track item.id) {
-                <option [value]="item.id">{{ item.name }}</option>
+            <select
+              name="plot"
+              [ngModel]="plotId()"
+              (ngModelChange)="choosePlot($event)"
+              [disabled]="!!progress()"
+            >
+              @for (plot of plots(); track plot.id) {
+                <option [value]="plot.id">{{ plot.name }}</option>
               }
             </select>
           </label>
-        } @else {
-          <p class="notice">
-            <a routerLink="/my-farm">Add a plot</a> first: each check is saved with its plot.
-          </p>
-        }
-        <label class="field"
-          >Crop
-          <select [formControl]="crop">
-            <option value="" disabled>Choose the crop on the photo</option>
-            @for (name of crops(); track name) {
-              <option [value]="name">{{ name.replaceAll('_', ' ') | titlecase }}</option>
+          <label class="field"
+            >Crop on the photo
+            <select
+              name="crop"
+              [ngModel]="crop()"
+              (ngModelChange)="crop.set($event); changed()"
+              [disabled]="!!progress()"
+            >
+              <option value="" disabled>Choose a crop</option>
+              @for (code of crops(); track code) {
+                <option [value]="code">{{ cropName(code) }}</option>
+              }
+            </select>
+          </label>
+        </div>
+        <div class="option">
+          <label class="check">
+            <input
+              type="checkbox"
+              name="suggestion"
+              aria-describedby="suggestion-hint"
+              [ngModel]="suggestion() && canSuggest()"
+              (ngModelChange)="suggestion.set($event); changed()"
+              [disabled]="!canSuggest() || !!progress()"
+            />
+            Also suggest a possible disease (experimental)
+          </label>
+          <small id="suggestion-hint">
+            @if (crop() && !canSuggest()) {
+              Not available for {{ cropName(crop()).toLowerCase() }}. The model knows only tomato
+              and bell pepper.
+            } @else {
+              For tomato and bell pepper. It often gives no answer, and its answers can be wrong.
             }
-          </select>
-        </label>
-        <label class="field"
-          >Image
-          <input
-            type="file"
-            accept="image/jpeg,image/png,image/webp"
-            [disabled]="busy()"
-            (change)="preview($any($event.target).files?.[0])"
-          />
-          <small>JPEG, PNG or WebP, up to 5 MB. The photo is not kept.</small>
-        </label>
-        <button
-          class="btn primary"
-          [disabled]="!crop.value || !image() || busy() || !plots().length"
-          (click)="screen()"
-        >
-          {{ busy() ? 'Checking…' : 'Check leaf' }}
+          </small>
+        </div>
+        <button class="btn primary" [disabled]="!photo() || !crop() || !!progress()">
+          Check leaf
         </button>
-      </div>
+      </form>
     </aw-card>
-    <aw-card title="Result">
-      @if (message()) {
-        <p role="status">{{ message() }}</p>
-      }
-      @if (image(); as url) {
-        <img [src]="url" alt="Selected leaf" (load)="loaded()" (error)="failed()" />
-      }
-      @if (colours(); as c) {
-        <dl class="stats">
-          <div>
-            <dt>Green</dt>
-            <dd>{{ c.green }} <small>%</small></dd>
-          </div>
-          <div>
-            <dt>Yellow</dt>
-            <dd>{{ c.yellow }} <small>%</small></dd>
-          </div>
-          <div>
-            <dt>Brown</dt>
-            <dd>{{ c.brown }} <small>%</small></dd>
-          </div>
-        </dl>
-      }
-      <p role="status" [class.notice]="result()">{{ result() }}</p>
-      @if (!image() && !result() && !message()) {
-        <p class="empty">Choose a photo to see its colours here.</p>
+
+    <aw-card #resultCard title="Result" [attr.aria-busy]="!!progress()">
+      @if (progress()) {
+        <p class="loading" role="status">{{ progress() }}</p>
+      } @else if (result(); as r) {
+        <div class="stack" role="status">
+          @if (r.greenPercent == null) {
+            <p class="notice warn">{{ r.message }}</p>
+          } @else {
+            <div>
+              <aw-colour-bar [check]="r" />
+              <p class="hint">
+                Share of the leaf-coloured part of the photo. Soil, shade and light can change it.
+              </p>
+            </div>
+          }
+          @if (r.experimental) {
+            <hr class="divider" />
+            <aw-leaf-suggestion [check]="r" />
+          }
+        </div>
+      } @else {
+        <p class="empty">Choose a photo and a crop, then check the leaf.</p>
       }
     </aw-card>
   </div>
+
+  <aw-card title="Previous checks" subtitle="The last 20 of this plot. Photos are not kept.">
+    @if (historyError()) {
+      <p class="notice bad" role="alert">{{ historyError() }}</p>
+    } @else if (history().length) {
+      <div class="tablewrap stackable">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Crop</th>
+              <th>Green, yellow, brown</th>
+              <th>Suggestion (experimental)</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of history(); track row.id) {
+              <tr>
+                <td class="row-title">{{ row.createdAt | date: 'd MMM y, HH:mm' }}</td>
+                <td data-label="Crop">{{ cropName(row.cropCode) }}</td>
+                <td data-label="Green, yellow, brown">
+                  @if (row.greenPercent == null) {
+                    Not measured
+                  } @else {
+                    <aw-colour-bar [check]="row" small />
+                  }
+                </td>
+                <td class="wrap" data-label="Suggestion">
+                  @if (!row.experimental) {
+                    <span class="muted">Not asked</span>
+                  } @else if (row.status === 'CLASSIFIED') {
+                    {{ row.candidateLabel }}
+                    <small>score {{ row.modelScore | number: '1.2-2' }}</small>
+                  } @else {
+                    None. <small>{{ whyNoSuggestion(row) }}</small>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <p class="muted">No check for this plot yet.</p>
+    }
+  </aw-card>
 }

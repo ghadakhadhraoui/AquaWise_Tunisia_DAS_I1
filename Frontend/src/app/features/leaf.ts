@@ -1,16 +1,31 @@
-import { chosenPlot, selectPlot } from '../core/farm-api';
-import { HttpClient } from '@angular/common/http';
-import { account } from '../core/login';
-import { Component, DestroyRef, inject, signal } from '@angular/core';
-import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { DatePipe, DecimalPipe } from '@angular/common';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { Component, ElementRef, inject, signal, viewChild } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { loadPlots, Plot } from '../core/farm-api';
+import { firstValueFrom } from 'rxjs';
+import { chosenPlot, loadPlots, Plot, problem, selectPlot } from '../core/farm-api';
+import { cropName, LeafApi, LeafCheck, SUGGESTION_CROPS, whyNoSuggestion } from '../core/leaf-api';
+import { account } from '../core/login';
 import { Card, Heading } from '../shared/presentation';
 import { SignIn } from '../shared/sign-in';
-import { TitleCasePipe } from '@angular/common';
+import { ColourBar } from './leaf-check/colour-bar';
+import { LeafSuggestion } from './leaf-check/leaf-suggestion';
+import { PhotoDrop } from './leaf-check/photo-drop';
 
 @Component({
-  imports: [ReactiveFormsModule, Card, Heading, RouterLink, SignIn, TitleCasePipe],
+  imports: [
+    FormsModule,
+    RouterLink,
+    DatePipe,
+    DecimalPipe,
+    Card,
+    Heading,
+    SignIn,
+    PhotoDrop,
+    ColourBar,
+    LeafSuggestion,
+  ],
   templateUrl: './leaf.html',
   styles: `
     :host {
@@ -18,132 +33,129 @@ import { TitleCasePipe } from '@angular/common';
       grid-template-columns: minmax(0, 1fr);
       gap: 20px;
     }
-    .columns {
+    .option {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
-      gap: 20px;
-      align-items: start;
+      gap: 3px;
     }
-    .btn {
+    .option small {
+      padding-left: 25px;
+    }
+    .btn.primary {
       justify-self: start;
     }
-    img {
-      display: block;
-      max-width: 100%;
-      max-height: 300px;
-      margin-bottom: 16px;
-      border-radius: var(--radius-s);
+    .divider {
+      width: 100%;
+      margin: 0;
     }
-    .stats {
-      margin-bottom: 14px;
+    .hint {
+      margin-top: 12px;
+      color: var(--text-3);
+      font-size: 13px;
     }
   `,
 })
 export class LeafPage {
   readonly account = account;
-  readonly result = signal('');
-  readonly colours = signal<{ green: number; yellow?: number; brown?: number } | null>(null);
-  readonly busy = signal(false);
-  private http = inject(HttpClient);
-  private file?: File;
-  screen() {
-    if (!this.file || this.busy() || !this.plot.value || !this.crop.value) return;
-    selectPlot(this.plot.value);
-    const body = new FormData();
-    body.append('file', this.file);
-    body.append('plotId', this.plot.value);
-    body.append('cropCode', this.crop.value.toUpperCase().replaceAll(' ', '_'));
-    this.busy.set(true);
-    this.http
-      .post<{
-        status: string;
-        message: string;
-        greenPercent?: number;
-        yellowPercent?: number;
-        brownPercent?: number;
-      }>('/api/ms6/api/v1/leaf-checks', body)
-      .subscribe({
-        next: (r) => {
-          this.colours.set(
-            r.greenPercent == null
-              ? null
-              : { green: r.greenPercent, yellow: r.yellowPercent, brown: r.brownPercent },
-          );
-          this.result.set(
-            (r.status === 'UNCERTAIN'
-              ? 'Uncertain. '
-              : r.status.replaceAll('_', ' ').toLowerCase() + '. ') + r.message,
-          );
-          this.busy.set(false);
-        },
-        error: (e) => {
-          this.busy.set(false);
-          this.result.set(
-            e.error?.detail ?? 'Screening unavailable. Check your farmer session and file size.',
-          );
-        },
-      });
-  }
-  readonly crops = signal<string[]>([]);
+  readonly cropName = cropName;
+  readonly whyNoSuggestion = whyNoSuggestion;
+  private readonly http = inject(HttpClient);
+  private readonly api = inject(LeafApi);
+
   readonly plots = signal<Plot[]>([]);
-  readonly plot = new FormControl('', { nonNullable: true });
-  readonly crop = new FormControl('', { nonNullable: true });
-  readonly image = signal<string | null>(null);
-  readonly message = signal('');
-  private objectUrl: string | null = null;
+  readonly crops = signal<string[]>([]);
+  readonly loaded = signal(false);
+  readonly plotId = signal('');
+  readonly crop = signal('');
+  readonly photo = signal<File | null>(null);
+  /** Off until the farmer asks for it. */
+  readonly suggestion = signal(false);
+
+  readonly progress = signal('');
+  readonly error = signal('');
+  readonly result = signal<LeafCheck | null>(null);
+  readonly history = signal<LeafCheck[]>([]);
+  readonly historyError = signal('');
+  private readonly resultCard = viewChild('resultCard', { read: ElementRef });
 
   constructor() {
-    inject(DestroyRef).onDestroy(() => this.release());
-    if (account())
-      this.http.get<{ code: string | null }[]>('/api/ms3/api/v1/crops').subscribe({
-        next: (rows) => this.crops.set(rows.flatMap((row) => (row.code ? [row.code] : []))),
-        error: () => this.result.set('Cannot load the crop catalogue.'),
-      });
-    if (account())
-      loadPlots(this.http).then(
-        (plots) => {
-          this.plots.set(plots);
-          this.plot.setValue(chosenPlot(plots));
-        },
-        () => this.result.set('Your plots could not be loaded. Sign in again.'),
+    if (account()) void this.load();
+  }
+
+  private async load(): Promise<void> {
+    try {
+      const [plots, crops] = await Promise.all([
+        loadPlots(this.http),
+        firstValueFrom(this.http.get<{ code: string | null }[]>('/api/ms3/api/v1/crops')),
+      ]);
+      this.plots.set(plots);
+      this.crops.set(crops.flatMap((row) => (row.code ? [row.code] : [])));
+      this.plotId.set(chosenPlot(plots));
+      await this.readHistory();
+    } catch (error) {
+      this.fail(error);
+    } finally {
+      this.loaded.set(true);
+    }
+  }
+
+  canSuggest(): boolean {
+    return SUGGESTION_CROPS.includes(this.crop());
+  }
+
+  choosePlot(id: string): void {
+    this.plotId.set(id);
+    selectPlot(id);
+    this.changed();
+    void this.readHistory();
+  }
+
+  /** A result belongs to one photo, plot and crop. It disappears when one of them changes. */
+  changed(): void {
+    this.result.set(null);
+    this.error.set('');
+  }
+
+  async check(): Promise<void> {
+    const photo = this.photo();
+    if (!photo || !this.crop() || !this.plotId() || this.progress()) return;
+    const withSuggestion = this.suggestion() && this.canSuggest();
+    this.changed();
+    this.progress.set('Sending the photo…');
+    try {
+      this.result.set(
+        await this.api.check(photo, this.plotId(), this.crop(), withSuggestion, () =>
+          this.progress.set(
+            withSuggestion
+              ? 'Measuring the colours and comparing the leaf…'
+              : 'Measuring the colours…',
+          ),
+        ),
       );
-  }
-
-  preview(file: File | undefined): void {
-    this.file = file;
-    this.result.set('');
-    this.colours.set(null);
-    this.release();
-    this.image.set(null);
-    if (!file) {
-      this.message.set('');
-      return;
+      await this.readHistory();
+    } catch (error) {
+      this.fail(error);
+    } finally {
+      this.progress.set('');
+      // On a phone the result is below the form: show it as soon as it is drawn.
+      setTimeout(() => this.resultCard()?.nativeElement.scrollIntoView?.({ block: 'nearest' }));
     }
-    if (
-      !['image/jpeg', 'image/png', 'image/webp'].includes(file.type) ||
-      file.size > 5 * 1024 * 1024
-    ) {
-      this.file = undefined;
-      this.message.set('Choose a supported image file.');
-      return;
+  }
+
+  private async readHistory(): Promise<void> {
+    const plotId = this.plotId();
+    this.history.set([]);
+    this.historyError.set('');
+    if (!plotId) return;
+    try {
+      const checks = await this.api.history(plotId);
+      if (plotId === this.plotId()) this.history.set(checks);
+    } catch (error) {
+      this.historyError.set(problem(error));
     }
-    this.objectUrl = URL.createObjectURL(file);
-    this.message.set('Loading image…');
-    this.image.set(this.objectUrl);
   }
 
-  loaded(): void {
-    this.message.set('');
-  }
-
-  failed(): void {
-    this.image.set(null);
-    this.release();
-    this.message.set('Unable to preview this image.');
-  }
-
-  private release(): void {
-    if (this.objectUrl) URL.revokeObjectURL(this.objectUrl);
-    this.objectUrl = null;
+  private fail(error: unknown): void {
+    if (error instanceof HttpErrorResponse && error.status === 401) account.set('');
+    this.error.set(problem(error));
   }
 }

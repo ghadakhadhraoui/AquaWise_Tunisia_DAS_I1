@@ -47,6 +47,11 @@
   --chart-grid: #e6ecef;
   --chart-axis: #9fb0b9;
 
+  /* Colours seen on a leaf, see features/leaf-check */
+  --leaf-green: #4f9a55;
+  --leaf-yellow: #d8a72c;
+  --leaf-brown: #8c5b36;
+
   /* Background lines, see layout/backdrop.css */
   --contour-near: rgb(24 150 142 / 42%);
   --contour-far: rgb(74 124 160 / 26%);
@@ -102,6 +107,9 @@
   --chart-grid: #22303a;
   --chart-axis: #4a5e6a;
 
+  --leaf-green: #63b56b;
+  --leaf-yellow: #e2ba4f;
+  --leaf-brown: #ad7a50;
   --contour-near: rgb(46 150 144 / 40%);
   --contour-far: rgb(98 190 214 / 20%);
 
